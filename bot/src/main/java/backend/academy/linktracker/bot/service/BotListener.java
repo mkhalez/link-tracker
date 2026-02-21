@@ -6,11 +6,13 @@ import com.pengrad.telegrambot.UpdatesListener;
 import com.pengrad.telegrambot.request.BaseRequest;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.BaseResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.io.IOException;
 
 @Service
+@Slf4j
 public class BotListener {
     @Autowired
     private TelegramBot bot;
@@ -26,10 +28,12 @@ public class BotListener {
                     return UpdatesListener.CONFIRMED_UPDATES_ALL;
                 }, e -> {
                     if (e.response() != null) {
-                        e.response().errorCode();
-                        e.response().description();
+                        log.atError()
+                            .addKeyValue("error_code", e.response().errorCode())
+                            .addKeyValue("description", e.response().description())
+                            .log("telegram API error during updates listening");
                     } else {
-                        e.printStackTrace();
+                        log.atError().setCause(e).log("unknown error in updates listener");
                     }
                 });
     }

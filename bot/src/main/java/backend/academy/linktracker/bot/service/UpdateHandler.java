@@ -7,11 +7,13 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.BaseRequest;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.BaseResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.io.IOException;
 
 @Service
+@Slf4j
 public class UpdateHandler {
     @Autowired
     private TelegramBot bot;
@@ -20,23 +22,31 @@ public class UpdateHandler {
 
     public void processUpdate(Update update) {
         if (update.message() != null) {
-            messageHandler(update);
+            messageHandler(update.message().chat().id(), update.message().text());
         }
     }
 
-    private void messageHandler(Update update) {
-        long chatId = update.message().chat().id();
-        String text = update.message().text();
+    private void messageHandler(long chatId, String text) {
+
         SendMessage request = new SendMessage(chatId, repository.getResponseFromMessage(text));
 
         bot.execute(request, new Callback() {
             @Override
             public void onResponse(BaseRequest request, BaseResponse response) {
-
+                log.atInfo()
+                    .addKeyValue("chat_id", chatId)
+                    .addKeyValue("request_text", text)
+                    .addKeyValue("telegram_ok", response.isOk())
+                    .addKeyValue("telegram_description", response.description())
+                    .log("telegram request processed successfully");
             }
             @Override
             public void onFailure(BaseRequest request, IOException e) {
-
+                log.atError()
+                    .addKeyValue("chat_id", chatId)
+                    .addKeyValue("request_text", text)
+                    .setCause(e)
+                    .log("failed to send message to Telegram");;
             }
         });
     }
