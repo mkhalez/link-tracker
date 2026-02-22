@@ -1,23 +1,16 @@
 package backend.academy.linktracker.bot.service.handlers;
 
 import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
-import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.request.BaseRequest;
-import com.pengrad.telegrambot.request.SendMessage;
-import com.pengrad.telegrambot.response.BaseResponse;
 import jakarta.validation.constraints.NotEmpty;
-import java.io.IOException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 @RequiredArgsConstructor
 @ConfigurationProperties(prefix = "app.handlers.start")
-@Slf4j
 @Validated
 public class StartCommandHandler implements CommandHandler {
     @NotEmpty
@@ -34,31 +27,7 @@ public class StartCommandHandler implements CommandHandler {
 
     @Override
     public void handle(Update update) {
-        long chatId = update.message().chat().id();
-        String requestText = update.message().text();
-        SendMessage request = new SendMessage(chatId, response);
-
-        bot.execute(request, new Callback() {
-            @Override
-            public void onResponse(BaseRequest request, BaseResponse response) {
-                log.atInfo()
-                        .addKeyValue("chat_id", chatId)
-                        .addKeyValue("request_text", requestText)
-                        .addKeyValue("telegram_ok", response.isOk())
-                        .addKeyValue("telegram_description", response.description())
-                        .log("telegram request processed successfully");
-            }
-
-            @Override
-            public void onFailure(BaseRequest request, IOException e) {
-                log.atError()
-                        .addKeyValue("chat_id", chatId)
-                        .addKeyValue("request_text", requestText)
-                        .setCause(e)
-                        .log("failed to send message to Telegram");
-                ;
-            }
-        });
+        TelegramSenderTool.senMessage(update, bot, response);
     }
 
     @Override
