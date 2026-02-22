@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.repository;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+import java.util.List;
 
 @Repository
 public class BotRepository implements IRepository {
@@ -19,5 +20,10 @@ public class BotRepository implements IRepository {
         }
 
         return responseAndDescriptionDTO.response();
+    }
+
+    @Override
+    public List<CommandAndDescriptionDTO> getCommandAndDescriptionDTO() {
+        return storage.getCommandAndDescription();
     }
 }

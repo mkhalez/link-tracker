@@ -3,10 +3,13 @@ package backend.academy.linktracker.bot.service;
 import backend.academy.linktracker.bot.repository.IRepository;
 import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
+import com.pengrad.telegrambot.model.BotCommand;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.BaseRequest;
 import com.pengrad.telegrambot.request.SendMessage;
+import com.pengrad.telegrambot.request.SetMyCommands;
 import com.pengrad.telegrambot.response.BaseResponse;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -49,6 +52,16 @@ public class UpdateHandler {
                     .log("failed to send message to Telegram");;
             }
         });
+    }
+
+    @PostConstruct
+    private void init() {
+        BotCommand[] botCommands = repository.getCommandAndDescriptionDTO().stream()
+            .map(commandAndDescriptionDTO -> new BotCommand(commandAndDescriptionDTO.command(), commandAndDescriptionDTO.description()))
+            .toList().toArray(new BotCommand[0]);
+
+        SetMyCommands setMyCommands = new SetMyCommands(botCommands);
+        bot.execute(setMyCommands);
     }
 }
 

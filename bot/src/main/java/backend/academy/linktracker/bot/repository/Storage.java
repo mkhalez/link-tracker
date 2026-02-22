@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.repository;
 
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,5 +40,11 @@ public class Storage {
         }
         stringBuilder.append("\n").append(HELP_DESCRIPTION).append(": ").append(HELP_COMMAND);
         commands.put(HELP_COMMAND, new ResponseAndDescriptionDTO(stringBuilder.toString(), HELP_DESCRIPTION));
+    }
+
+    public List<CommandAndDescriptionDTO> getCommandAndDescription() {
+        return commands.entrySet().stream()
+            .map(entry -> new CommandAndDescriptionDTO(entry.getKey(), entry.getValue().description()))
+            .toList();
     }
 }
