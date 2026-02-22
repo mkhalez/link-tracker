@@ -17,13 +17,13 @@ public class BotListener {
     @Autowired
     private TelegramBot bot;
     @Autowired
-    private UpdateHandler updateHandler;
+    private CommandDispatcher dispatcher;
 
     public void run() {
         bot.setUpdatesListener(
                 updates -> {
                     for (var update : updates) {
-                        updateHandler.processUpdate(update);
+                        dispatcher.processUpdate(update);
                     }
                     return UpdatesListener.CONFIRMED_UPDATES_ALL;
                 }, e -> {
