@@ -7,31 +7,32 @@ import com.pengrad.telegrambot.model.BotCommand;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SetMyCommands;
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Service;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Service;
 
 @Service
 public class CommandDispatcher {
     private final Map<String, CommandHandler> handlers;
+
     @Autowired
     private InternalHandler errorHandler;
+
     @Autowired
     private TelegramBot bot;
+
     @Autowired
     private Environment environment;
 
     @Autowired
     public CommandDispatcher(List<CommandHandler> handlersList) {
-        this.handlers = handlersList.stream()
-            .collect(Collectors.toMap(
-                CommandHandler::getCommand, Function.identity()));
+        this.handlers =
+                handlersList.stream().collect(Collectors.toMap(CommandHandler::getCommand, Function.identity()));
     }
 
     public void processUpdate(Update update) {
@@ -44,7 +45,7 @@ public class CommandDispatcher {
     private void dispatch(String command, Update update) {
         CommandHandler handler = handlers.get(command);
 
-        if(handler != null) {
+        if (handler != null) {
             handler.handle(update);
             return;
         }
@@ -55,15 +56,15 @@ public class CommandDispatcher {
         return text.split(" ")[0];
     }
 
-
     @PostConstruct
     private void init() {
-        if(Arrays.stream(environment.getActiveProfiles()).toList().contains("test")) {
+        if (Arrays.stream(environment.getActiveProfiles()).toList().contains("test")) {
             return;
         }
         BotCommand[] botCommands = handlers.values().stream()
-            .map(handler -> new BotCommand(handler.getCommand(), handler.getDescription()))
-            .toList().toArray(new BotCommand[0]);
+                .map(handler -> new BotCommand(handler.getCommand(), handler.getDescription()))
+                .toList()
+                .toArray(new BotCommand[0]);
 
         SetMyCommands setMyCommands = new SetMyCommands(botCommands);
         bot.execute(setMyCommands);

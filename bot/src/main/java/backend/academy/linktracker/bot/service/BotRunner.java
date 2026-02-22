@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 public class BotRunner implements CommandLineRunner {
     @Autowired
     private BotListener botService;
+
     @Override
     public void run(String @NonNull ... args) throws Exception {
         botService.run();

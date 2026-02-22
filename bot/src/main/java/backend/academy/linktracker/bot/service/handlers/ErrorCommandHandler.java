@@ -8,12 +8,12 @@ import com.pengrad.telegrambot.request.BaseRequest;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.BaseResponse;
 import jakarta.validation.constraints.NotEmpty;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
-import java.io.IOException;
 
 @ConfigurationProperties(prefix = "app.handlers.error")
 @RequiredArgsConstructor
@@ -22,8 +22,10 @@ import java.io.IOException;
 public class ErrorCommandHandler implements InternalHandler {
     @Autowired
     private TelegramBot bot;
+
     @NotEmpty
     private final String response;
+
     @Override
     public void handle(Update update) {
         long chatId = update.message().chat().id();
@@ -34,19 +36,21 @@ public class ErrorCommandHandler implements InternalHandler {
             @Override
             public void onResponse(BaseRequest request, BaseResponse response) {
                 log.atInfo()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("request_text", requestText)
-                    .addKeyValue("telegram_ok", response.isOk())
-                    .addKeyValue("telegram_description", response.description())
-                    .log("telegram request processed successfully");
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("request_text", requestText)
+                        .addKeyValue("telegram_ok", response.isOk())
+                        .addKeyValue("telegram_description", response.description())
+                        .log("telegram request processed successfully");
             }
+
             @Override
             public void onFailure(BaseRequest request, IOException e) {
                 log.atError()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("request_text", requestText)
-                    .setCause(e)
-                    .log("failed to send message to Telegram");;
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("request_text", requestText)
+                        .setCause(e)
+                        .log("failed to send message to Telegram");
+                ;
             }
         });
     }
