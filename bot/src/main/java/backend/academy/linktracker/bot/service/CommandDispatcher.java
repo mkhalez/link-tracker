@@ -1,14 +1,17 @@
 package backend.academy.linktracker.bot.service;
 
-import backend.academy.linktracker.bot.service.handlers.CommandHandler;
-import backend.academy.linktracker.bot.service.handlers.InternalHandler;
+import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
+import backend.academy.linktracker.bot.service.handlers.interfaces.InternalHandler;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.BotCommand;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SetMyCommands;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -21,6 +24,8 @@ public class CommandDispatcher {
     private InternalHandler errorHandler;
     @Autowired
     private TelegramBot bot;
+    @Autowired
+    private Environment environment;
 
     @Autowired
     public CommandDispatcher(List<CommandHandler> handlersList) {
@@ -50,8 +55,12 @@ public class CommandDispatcher {
         return text.split(" ")[0];
     }
 
+
     @PostConstruct
     private void init() {
+        if(Arrays.stream(environment.getActiveProfiles()).toList().contains("test")) {
+            return;
+        }
         BotCommand[] botCommands = handlers.values().stream()
             .map(handler -> new BotCommand(handler.getCommand(), handler.getDescription()))
             .toList().toArray(new BotCommand[0]);

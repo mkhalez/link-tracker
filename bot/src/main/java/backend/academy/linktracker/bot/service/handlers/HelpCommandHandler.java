@@ -1,5 +1,7 @@
 package backend.academy.linktracker.bot.service.handlers;
 
+import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
+import backend.academy.linktracker.bot.service.handlers.interfaces.CommandMeta;
 import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
@@ -12,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 import java.io.IOException;
 import java.util.List;
@@ -21,7 +22,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Validated
 @ConfigurationProperties(prefix = "app.handlers.help")
-public class HelpCommandHandler implements CommandHandler{
+public class HelpCommandHandler implements CommandHandler {
     @NotEmpty
     private final String name;
     @NotEmpty

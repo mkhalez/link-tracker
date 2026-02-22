@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.service.handlers;
 
+import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
 import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
@@ -18,7 +19,7 @@ import java.io.IOException;
 @ConfigurationProperties(prefix = "app.handlers.start")
 @Slf4j
 @Validated
-public class StartCommandHandler implements CommandHandler{
+public class StartCommandHandler implements CommandHandler {
     @NotEmpty
     private final String name;
     @NotEmpty
