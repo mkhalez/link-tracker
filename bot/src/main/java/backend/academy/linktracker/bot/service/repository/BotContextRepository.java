@@ -1,9 +1,11 @@
 package backend.academy.linktracker.bot.service.repository;
 
 import backend.academy.linktracker.bot.service.repository.interfaces.UserContextRepository;
+import org.springframework.stereotype.Repository;
 import java.util.HashMap;
 import java.util.Map;
 
+@Repository
 public class BotContextRepository implements UserContextRepository {
     private final Map<Long, UserContext> contexts = new HashMap<>();
     @Override

@@ -5,6 +5,7 @@ import backend.academy.linktracker.bot.service.repository.UserContext;
 import backend.academy.linktracker.bot.service.repository.interfaces.UserContextRepository;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import backend.academy.linktracker.bot.service.repository.UserState;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -32,9 +33,35 @@ public class TrackLinkHandler implements CommandHandler {
 
     @Override
     public SendMessage handle(Update update) {
-        UserContext state = repository.getContext(update.message().chat().id());
+        UserContext context = repository.getContext(update.message().chat().id());
 
-        String text = update.message().text();
-        //List tags = Arrays.stream(text.split(",")).map(String::trim).toList();
+        return switch (context.state()) {
+            case DEFAULT -> handleDefaultState(update);
+            case WAITING_FOR_LINK -> handleWaitingLinkState(update);
+            case WAITING_FOR_TAGS -> handleWaitingTagsState(update);
+        };
+    }
+
+    private SendMessage handleDefaultState(Update update) {
+        repository.updateState(update.message().chat().id(), UserState.WAITING_FOR_LINK, null, NAME);
+
+        return new SendMessage((long)update.message().chat().id(), LINK_REQUEST);
+    }
+
+    private SendMessage handleWaitingLinkState(Update update) {
+        repository.updateState(
+                update.message().chat().id(),
+                UserState.WAITING_FOR_TAGS,
+                update.message().text(),
+                NAME);
+        return new SendMessage((long)update.message().chat().id(), TAGS_REQUEST);
+    }
+
+    private SendMessage handleWaitingTagsState(Update update) {
+        StringBuilder builder = new StringBuilder("link: " + repository.getContext(update.message().chat().id()).temporaryLink() + "tags:\n");
+        for(String tag : update.message().text().split(",")) {
+            builder.append(tag.trim()).append("\n");
+        }
+        return new SendMessage((long)update.message().chat().id(), builder.toString());
     }
 }
