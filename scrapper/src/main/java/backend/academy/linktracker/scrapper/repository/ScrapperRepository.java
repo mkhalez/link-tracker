@@ -14,7 +14,7 @@ public class ScrapperRepository implements IRepository {
     private final Map<Long, Set<ChatDomain>> links = new HashMap<>();
 
     @Override
-    public void addChat(long chatId) {
+    public void registerChat(long chatId) {
         links.put(chatId, new HashSet<>());
     }
 
@@ -42,7 +42,7 @@ public class ScrapperRepository implements IRepository {
     }
 
     @Override
-    public boolean isChatExist(long chatId) {
+    public boolean containsChat(long chatId) {
         return links.containsKey(chatId);
     }
 }

@@ -13,9 +13,9 @@ import java.util.List;
 public class ChatDomain {
     @Getter
     @Setter
-    @EqualsAndHashCode.Exclude
     private String link;
     @Getter
     @Setter
+    @EqualsAndHashCode.Exclude
     private List<String> tags;
 }

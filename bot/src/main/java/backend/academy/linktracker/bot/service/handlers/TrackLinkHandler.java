@@ -56,9 +56,10 @@ public class TrackLinkHandler implements CommandHandler {
                 NAME);
         return new SendMessage((long)update.message().chat().id(), TAGS_REQUEST);
     }
-
+    
     private SendMessage handleWaitingTagsState(Update update) {
-        StringBuilder builder = new StringBuilder("link: " + repository.getContext(update.message().chat().id()).temporaryLink() + "tags:\n");
+        StringBuilder builder = new StringBuilder("link: " +
+            repository.getContext(update.message().chat().id()).temporaryLink() + "tags:\n");
         for(String tag : update.message().text().split(",")) {
             builder.append(tag.trim()).append("\n");
         }

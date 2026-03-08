@@ -5,10 +5,11 @@ import java.util.List;
 
 
 public interface IRepository {
-    boolean isChatExist(long chatId);
-    void addChat(long chatId);
+    void registerChat(long chatId);
     void removeChat(long chatId);
+    boolean containsChat(long chatId);
+    List<LinkDTO> getLinks(long chatId);
     void addLink(long chatId, LinkDTO linkDTO);
     void removeLink(long chatId, String link);
-    List<LinkDTO> getLinks(long chatId);
+
 }
