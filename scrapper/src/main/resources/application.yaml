@@ -14,10 +14,11 @@ app:
 
   error:
     scrapper-controller:
-      massage-is-less-than-one: Id должно быть больше 0
-      description-incorrect-response-parameter: Некорректные параметры запроса
-      massage-id-exist: Данный чат уже существует
-      description-id-exist: Чат уже существует
-      massage-success: Чат зарегистрирован
-
+      incorrect-registered-response-parameter: Некорректные параметры запроса
+      chat-exist: Чат уже существует
+      chat-success-registered: Чат зарегистрирован
+      link-success-adding: Ссылка успешно добавлена
+      incorrect-add-link-response-parameter: Некорректные параметры запроса
+      chat-not-exist: Чат не существует
+      link-being-track: Ссылка уже отслеживается
 

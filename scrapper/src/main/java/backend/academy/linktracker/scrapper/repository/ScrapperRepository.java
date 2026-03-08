@@ -45,4 +45,9 @@ public class ScrapperRepository implements IRepository {
     public boolean containsChat(long chatId) {
         return links.containsKey(chatId);
     }
+
+    @Override
+    public boolean containsLink(long chatId, String link) {
+        return links.get(chatId).contains(new ChatDomain(link, null));
+    }
 }

@@ -77,7 +77,7 @@ public class CommandDispatcher {
 
         }
     }
-    
+
     private void invoke(String command, Update update) {
         CommandHandler handler = handlers.get(command);
         if (handler != null) {

@@ -10,15 +10,20 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @Getter
 @Setter
-public class ScrapperErrorProperties {
+public class ScrapperProperties {
     @NotEmpty
-    private String massageIsLessThanOne;
+    private String incorrectRegisteredResponseParameter;
     @NotEmpty
-    private String descriptionIncorrectResponseParameter;
+    private String chatExist;
     @NotEmpty
-    private String massageIdExist;
+    private String chatSuccessRegistered;
     @NotEmpty
-    private String descriptionIdExist;
+    private String linkSuccessAdding;
     @NotEmpty
-    private String massageSuccess;
+    private String incorrectAddLinkResponseParameter;
+    @NotEmpty
+    private String chatNotExist;
+    @NotEmpty String linkBeingTrack;
+
+
 }

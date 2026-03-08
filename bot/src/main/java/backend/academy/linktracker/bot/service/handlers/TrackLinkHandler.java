@@ -7,6 +7,9 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import backend.academy.linktracker.bot.service.repository.UserState;
 import org.springframework.stereotype.Service;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 @Service
 public class TrackLinkHandler implements CommandHandler {
@@ -58,11 +61,13 @@ public class TrackLinkHandler implements CommandHandler {
     }
 
     private SendMessage handleWaitingTagsState(Update update) {
-        StringBuilder builder = new StringBuilder("link: " +
-            repository.getContext(update.message().chat().id()).temporaryLink() + "tags:\n");
-        for(String tag : update.message().text().split(",")) {
-            builder.append(tag.trim()).append("\n");
+        String text = update.message().text();
+        List<String> tags = new ArrayList<>();
+
+        if(!text.equals("*")) {
+            Arrays.stream(text.split(",")).forEach(tag -> tags.add(tag.trim()));
         }
-        return new SendMessage((long)update.message().chat().id(), builder.toString());
+
+        return null;
     }
 }

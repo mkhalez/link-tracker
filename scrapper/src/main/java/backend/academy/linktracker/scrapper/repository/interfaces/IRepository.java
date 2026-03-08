@@ -8,6 +8,7 @@ public interface IRepository {
     void registerChat(long chatId);
     void removeChat(long chatId);
     boolean containsChat(long chatId);
+    boolean containsLink(long chatId, String link);
     List<LinkDTO> getLinks(long chatId);
     void addLink(long chatId, LinkDTO linkDTO);
     void removeLink(long chatId, String link);
