@@ -21,8 +21,6 @@ public class ScrapperClientConfig {
             .builderFor(adapter)
             .build();
 
-        System.out.println(scrapperProperties.url());
-
         return httpServiceProxyFactory.createClient(ScrapperClient.class);
     }
 

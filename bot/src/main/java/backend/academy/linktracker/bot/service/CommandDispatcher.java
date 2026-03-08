@@ -28,9 +28,9 @@ public class CommandDispatcher {
     private final Map<String, CommandHandler> handlers;
     private final TelegramBot bot;
     private final Environment environment;
+    private final UserContextRepository repository;
     private static final String UNDEFINED_COMMAND =
             "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
-    private final UserContextRepository repository;
 
     public CommandDispatcher(List<CommandHandler> handlersList, TelegramBot bot, Environment environment, UserContextRepository repository) {
         this.handlers =
@@ -46,20 +46,38 @@ public class CommandDispatcher {
             long chatId = update.message().chat().id();
             UserContext context = repository.getContext(chatId);
             UserState state = context.state();
+            boolean isCommand = handlers.containsKey(command);
 
-            if (!command.startsWith("/") && state != UserState.DEFAULT) {
-                invoke(context.initiatorCommand(), update);
-            } else if(command.startsWith("/")) {
+            if (!isCommand && state != UserState.DEFAULT) {
+                String usedCommand = context.initiatorCommand();
+                log.atInfo()
+                    .addKeyValue("text", update.message().text())
+                    .addKeyValue("command", usedCommand)
+                    .log("process text");
+
+                invoke(usedCommand, update);
+                return;
+            }
+
+            if (isCommand) {
+                log.atInfo().addKeyValue("command", command).log("process command");
                 repository.reset(chatId);
                 invoke(command, update);
-            } else {
+                return;
+            }
+
+            if (command.startsWith("/")) {
+                log.atInfo().log("process unknown command");
+                repository.reset(chatId);
+
                 SendMessage notFoundHandlerMessage =
                     new SendMessage((long) update.message().chat().id(), UNDEFINED_COMMAND);
                 sendMessageToUser(update, notFoundHandlerMessage);
             }
+
         }
     }
-
+    
     private void invoke(String command, Update update) {
         CommandHandler handler = handlers.get(command);
         if (handler != null) {
