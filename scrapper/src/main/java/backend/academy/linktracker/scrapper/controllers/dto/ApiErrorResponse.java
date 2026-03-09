@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.handlers.dto;
+package backend.academy.linktracker.scrapper.controllers.dto;
 
 import java.util.List;
 

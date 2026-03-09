@@ -1,0 +1,54 @@
+package backend.academy.linktracker.scrapper.controllers;
+
+import backend.academy.linktracker.scrapper.controllers.dto.AddLinkRequest;
+import backend.academy.linktracker.scrapper.controllers.dto.LinkResponse;
+import backend.academy.linktracker.scrapper.controllers.dto.ListLinksResponse;
+import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
+import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
+import backend.academy.linktracker.scrapper.services.ILinkService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import java.util.List;
+
+@RestController
+@RequestMapping("/links")
+@AllArgsConstructor
+@Slf4j
+public class LinksScrapperController {
+    private final ILinkService linkService;
+
+    @PostMapping(produces = "application/json")
+    public ResponseEntity<?> addLink(
+        @RequestHeader("Tg-Chat-Id") @Positive long id,
+        @RequestBody @Valid AddLinkRequest addLinkRequest) {
+
+        linkService.registerLink(id, addLinkRequest.link(), addLinkRequest.tags());
+        return ResponseEntity.ok().body(new LinkResponse(id, addLinkRequest.link(), addLinkRequest.tags()));
+    }
+
+    @GetMapping(produces = "application/json")
+    public ResponseEntity<?> getLinks(
+        @RequestHeader("Tg-Chat-Id") @Positive long id
+    ) {
+        checkChatExisting(id);
+
+        List<LinkResponse> linkResponses = repository.getLinks(id)
+            .stream()
+            .map(linkDomain -> new LinkResponse(id, linkDomain.link(), linkDomain.tags()))
+            .toList();
+
+        return ResponseEntity.ok().body(new ListLinksResponse(linkResponses, linkResponses.size()));
+    }
+
+
+}

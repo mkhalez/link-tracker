@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.handlers.dto;
+package backend.academy.linktracker.scrapper.properties;
 
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Getter;
@@ -23,7 +23,8 @@ public class ScrapperProperties {
     private String incorrectAddLinkResponseParameter;
     @NotEmpty
     private String chatNotExist;
-    @NotEmpty String linkBeingTrack;
+    @NotEmpty
+    private String linkBeingTrack;
 
 
 }

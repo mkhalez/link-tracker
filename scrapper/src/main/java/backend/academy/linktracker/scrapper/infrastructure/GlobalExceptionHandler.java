@@ -1,12 +1,11 @@
-package backend.academy.linktracker.scrapper.handlers;
+package backend.academy.linktracker.scrapper.infrastructure;
 
-import backend.academy.linktracker.scrapper.handlers.dto.ApiErrorResponse;
-import backend.academy.linktracker.scrapper.handlers.dto.ScrapperProperties;
-import backend.academy.linktracker.scrapper.handlers.tools.ScrapperControllerException;
+import backend.academy.linktracker.scrapper.controllers.dto.ApiErrorResponse;
+import backend.academy.linktracker.scrapper.properties.ScrapperProperties;
+import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import lombok.Setter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;

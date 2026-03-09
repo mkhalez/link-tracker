@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.repository;
+package backend.academy.linktracker.scrapper.domain.models;
 
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.util.List;
 
-@NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class ChatDomain {

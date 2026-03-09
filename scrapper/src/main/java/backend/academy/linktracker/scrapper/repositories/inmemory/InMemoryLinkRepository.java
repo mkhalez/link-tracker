@@ -1,16 +1,18 @@
-package backend.academy.linktracker.scrapper.repository;
+package backend.academy.linktracker.scrapper.repositories.inmemory;
 
-import backend.academy.linktracker.scrapper.repository.dto.LinkDomain;
-import backend.academy.linktracker.scrapper.repository.interfaces.IRepository;
+import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import backend.academy.linktracker.scrapper.domain.models.ChatDomain;
+import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class ScrapperRepository implements IRepository {
+public class InMemoryLinkRepository implements IRepository {
     private final Map<Long, Set<ChatDomain>> links = new HashMap<>();
 
     @Override
@@ -19,8 +21,8 @@ public class ScrapperRepository implements IRepository {
     }
 
     @Override
-    public void addLink(long chatId, LinkDomain linkDTO) {
-        links.get(chatId).add(new ChatDomain(linkDTO.link(), linkDTO.tags()));
+    public void addLink(long chatId, ChatDomain chatDomain) {
+        links.get(chatId).add(chatDomain);
     }
 
     @Override
@@ -34,11 +36,8 @@ public class ScrapperRepository implements IRepository {
     }
 
     @Override
-    public List<LinkDomain> getLinks(long chatId) {
-        return links.get(chatId)
-            .stream()
-            .map(entity -> new LinkDomain(entity.getLink(), entity.getTags()))
-            .toList();
+    public Set<ChatDomain> getLinks(long chatId) {
+        return links.get(chatId);
     }
 
     @Override
@@ -48,7 +47,6 @@ public class ScrapperRepository implements IRepository {
 
     @Override
     public boolean containsLink(long chatId, String link) {
-        boolean value =  links.get(chatId).contains(new ChatDomain(link, null));
-        return value;
+        return links.get(chatId).contains(new ChatDomain(link, null));;
     }
 }

@@ -1,7 +1,8 @@
-package backend.academy.linktracker.scrapper.repository.interfaces;
+package backend.academy.linktracker.scrapper.domain.repositories;
 
-import backend.academy.linktracker.scrapper.repository.dto.LinkDomain;
+import backend.academy.linktracker.scrapper.domain.models.ChatDomain;
 import java.util.List;
+import java.util.Set;
 
 
 public interface IRepository {
@@ -9,8 +10,8 @@ public interface IRepository {
     void removeChat(long chatId);
     boolean containsChat(long chatId);
     boolean containsLink(long chatId, String link);
-    List<LinkDomain> getLinks(long chatId);
-    void addLink(long chatId, LinkDomain linkDTO);
+    Set<ChatDomain> getLinks(long chatId);
+    void addLink(long chatId, ChatDomain chatDomain);
     void removeLink(long chatId, String link);
 
 }
