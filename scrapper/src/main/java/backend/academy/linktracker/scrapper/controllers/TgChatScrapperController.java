@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,9 +18,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class TgChatScrapperController {
     private final IChatService chatService;
 
-    @PostMapping(value = "/{id}", produces = "application/json")
-    public ResponseEntity<?> registerChat(@PathVariable("id") @Positive long id) {
+    @PostMapping(value = "/{id}")
+    public void registerChat(@PathVariable("id") @Positive long id) {
         chatService.registerChat(id);
-        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping(value = "/{id}")
+    public void removeChat(@PathVariable("id") @Positive long id) {
+        chatService.removeChat(id);
     }
 }

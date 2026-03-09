@@ -35,8 +35,13 @@ public class LinkServiceImpl implements ILinkService {
     @Override
     public List<LinkDomain>  getLinks(long chatId) {
         checkChatExisting(chatId);
-
         return repository.getLinks(chatId).stream().toList();
+    }
+
+    @Override
+    public LinkDomain removeLink(long chatId, String link) {
+        checkChatExisting(chatId);
+        return repository.removeLink(chatId, link);
     }
 
     private void checkChatExisting(long chatId) {

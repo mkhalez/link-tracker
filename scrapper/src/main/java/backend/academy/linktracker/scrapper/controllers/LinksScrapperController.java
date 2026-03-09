@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.controllers;
 import backend.academy.linktracker.scrapper.controllers.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.controllers.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.controllers.dto.ListLinksResponse;
+import backend.academy.linktracker.scrapper.controllers.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.services.ILinkService;
@@ -12,6 +13,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,19 +29,18 @@ import java.util.List;
 public class LinksScrapperController {
     private final ILinkService linkService;
 
-    @PostMapping(produces = "application/json")
-    public ResponseEntity<?> addLink(
+    @PostMapping
+    public LinkResponse addLink(
         @RequestHeader("Tg-Chat-Id") @Positive long id,
         @RequestBody @Valid AddLinkRequest addLinkRequest) {
 
         linkService.registerLink(id, addLinkRequest.link(), addLinkRequest.tags());
-        return ResponseEntity.ok().body(new LinkResponse(id, addLinkRequest.link(), addLinkRequest.tags()));
+        return new LinkResponse(id, addLinkRequest.link(), addLinkRequest.tags();
     }
 
-    @GetMapping(produces = "application/json")
-    public ResponseEntity<?> getLinks(
-        @RequestHeader("Tg-Chat-Id") @Positive long id
-    ) {
+    @GetMapping
+    public ListLinksResponse getLinks(
+        @RequestHeader("Tg-Chat-Id") @Positive long id) {
 
         List<LinkResponse> linkResponses =  linkService.
             getLinks(id)
@@ -48,7 +49,18 @@ public class LinksScrapperController {
                 new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags()))
             .toList();
 
-        return ResponseEntity.ok().body(new ListLinksResponse(linkResponses, linkResponses.size()));
+        return new ListLinksResponse(linkResponses, linkResponses.size())
+    }
+
+    @DeleteMapping
+    public LinkResponse removeLink(
+        @RequestHeader("Tg-Chat-Id") @Positive long id,
+        @RequestBody @Valid RemoveLinkRequest removeLinkRequest) {
+
+            LinkDomain linkDomain = linkService.removeLink(id, removeLinkRequest.link());
+            return new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags());
+        }
+
     }
 
 

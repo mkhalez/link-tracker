@@ -8,7 +8,7 @@ import java.util.Set;
 public interface IRepository {
     void registerChat(long chatId);
     void addLink(long chatId, LinkDomain linkDomain);
-    void removeLink(long chatId, String link);
+    LinkDomain removeLink(long chatId, String link);
     void removeChat(long chatId);
     Set<LinkDomain> getLinks(long chatId);
     boolean containsChat(long chatId);

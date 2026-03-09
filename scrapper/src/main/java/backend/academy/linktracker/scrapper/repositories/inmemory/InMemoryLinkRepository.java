@@ -15,6 +15,24 @@ public class InMemoryLinkRepository implements IRepository {
     private final Map<String, Set<Long>> linkToChat = new HashMap<>();
 
     @Override
+    public void removeChat(long chatId) {
+        Set<LinkDomain> chatLinks = chatToLinks.get(chatId);
+
+        chatLinks.forEach(domainLinkObject -> {
+            Set<Long> observers = linkToChat.get(domainLinkObject.getLink());
+            observers.remove(chatId);
+
+            if(observers.isEmpty()) {
+                linkToChat.remove(domainLinkObject.getLink());
+            }
+        });
+
+        registeredChat.remove(chatId);
+        chatToLinks.remove(chatId);
+
+    }
+
+    @Override
     public void registerChat(long chatId) {
         registeredChat.add(chatId);
         chatToLinks.put(chatId, new HashSet<>());
@@ -27,17 +45,25 @@ public class InMemoryLinkRepository implements IRepository {
     }
 
     @Override
-    public void removeLink(long chatId, String link) {
-        chatToLinks.get(chatId).remove(new LinkDomain(link, null));
+    public LinkDomain removeLink(long chatId, String link) {
+        Set<LinkDomain> userLinks = chatToLinks.get(chatId);
+        if (userLinks == null) return null;
 
-    }
+        LinkDomain linkToDelete = userLinks
+            .stream()
+            .filter(domainObject -> domainObject.getLink().equals(link))
+            .findFirst()
+            .orElse(null);
 
-    @Override
-    public void removeChat(long chatId) {
-        Set<LinkDomain> linkDomain = chatToLinks.get(chatId);
-        linkDomain.forEach(link -> linkToChat.get(link.getLink()).remove(chatId));
-        registeredChat.remove(chatId);
-        chatToLinks.remove(chatId);
+        userLinks.remove(linkToDelete);
+        Set<Long> observers = linkToChat.get(link);
+        observers.remove(chatId);
+
+        if(observers.isEmpty()) {
+            linkToChat.remove(link);
+        }
+
+        return linkToDelete;
     }
 
     @Override

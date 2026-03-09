@@ -26,4 +26,17 @@ public class ChatServiceImpl implements IChatService {
 
         repository.registerChat(id);
     }
+
+    @Override
+    public void removeChat(long id) {
+        if (!repository.containsChat(id)) {
+            final String EXCEPTION_MESSAGE = "чат с id: " + id + " не существует";
+            throw new ScrapperControllerException(EXCEPTION_MESSAGE,
+                properties.getChatNotExist(), HttpStatus.NOT_FOUND);
+        }
+
+        repository.removeChat(id);
+    }
+
+
 }
