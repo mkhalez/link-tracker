@@ -6,14 +6,16 @@ import backend.academy.linktracker.scrapper.handlers.tools.ScrapperControllerExc
 import lombok.Setter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import java.util.Arrays;
 import java.util.List;
 
-@ControllerAdvice
+@RestControllerAdvice
 public class GlobalExceptionHandler {
     @Setter
     private ScrapperProperties scrapperProperties;
@@ -24,26 +26,21 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler
     public ResponseEntity<ApiErrorResponse> catchIncorrectRequestParametersException(ScrapperControllerException e) {
-        ApiErrorResponse response = new ApiErrorResponse(
-            e.getDescription(),
-            HttpStatus.BAD_REQUEST.toString(),
-            e.getClass().getSimpleName(),
-            e.getMessage(),
-            getStackTrace(e.getStackTrace()));
+        String description = e.getDescription();
+        HttpStatus status = e.getStatus();
 
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(createApiErrorResponse(e, description, status.toString()), status);
     }
 
-    @ExceptionHandler({MethodArgumentTypeMismatchException.class, HandlerMethodValidationException.class})
+    @ExceptionHandler({
+        MethodArgumentTypeMismatchException.class,
+        HandlerMethodValidationException.class,
+        MissingRequestHeaderException.class})
     public ResponseEntity<ApiErrorResponse> catchIncorrectParameterException(Exception e) {
-        ApiErrorResponse response = new ApiErrorResponse(
-            scrapperProperties.getIncorrectRegisteredResponseParameter(),
-            HttpStatus.BAD_REQUEST.toString(),  
-            e.getClass().getSimpleName(),
-            e.getMessage(),
-            getStackTrace(e.getStackTrace()));
+        String description = scrapperProperties.getIncorrectResponseParameter();
+        HttpStatus status = HttpStatus.BAD_REQUEST;
 
-        return new ResponseEntity<>(response, HttpStatus.CONFLICT);
+        return new ResponseEntity<>(createApiErrorResponse(e, description, status.toString()), status);
     }
 
     private List<String> getStackTrace(StackTraceElement[] stackTraceElements) {
@@ -52,6 +49,13 @@ public class GlobalExceptionHandler {
             .toList();
     }
 
-
+    private ApiErrorResponse createApiErrorResponse(Exception e, String description, String statusCode) {
+        return new ApiErrorResponse(
+            description,
+            statusCode,
+            e.getClass().getSimpleName(),
+            e.getMessage(),
+            getStackTrace(e.getStackTrace()));
+    }
 
 }

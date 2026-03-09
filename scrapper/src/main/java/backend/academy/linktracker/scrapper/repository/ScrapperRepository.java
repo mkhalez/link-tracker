@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.repository;
 
-import backend.academy.linktracker.scrapper.repository.dto.LinkDTO;
+import backend.academy.linktracker.scrapper.repository.dto.LinkDomain;
 import backend.academy.linktracker.scrapper.repository.interfaces.IRepository;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,7 +19,7 @@ public class ScrapperRepository implements IRepository {
     }
 
     @Override
-    public void addLink(long chatId, LinkDTO linkDTO) {
+    public void addLink(long chatId, LinkDomain linkDTO) {
         links.get(chatId).add(new ChatDomain(linkDTO.link(), linkDTO.tags()));
     }
 
@@ -34,10 +34,10 @@ public class ScrapperRepository implements IRepository {
     }
 
     @Override
-    public List<LinkDTO> getLinks(long chatId) {
+    public List<LinkDomain> getLinks(long chatId) {
         return links.get(chatId)
             .stream()
-            .map(entity -> new LinkDTO(entity.getLink(), entity.getTags()))
+            .map(entity -> new LinkDomain(entity.getLink(), entity.getTags()))
             .toList();
     }
 
@@ -48,6 +48,7 @@ public class ScrapperRepository implements IRepository {
 
     @Override
     public boolean containsLink(long chatId, String link) {
-        return links.get(chatId).contains(new ChatDomain(link, null));
+        boolean value =  links.get(chatId).contains(new ChatDomain(link, null));
+        return value;
     }
 }

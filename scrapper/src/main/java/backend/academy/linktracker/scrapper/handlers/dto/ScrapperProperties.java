@@ -12,7 +12,7 @@ import org.springframework.validation.annotation.Validated;
 @Setter
 public class ScrapperProperties {
     @NotEmpty
-    private String incorrectRegisteredResponseParameter;
+    private String incorrectResponseParameter;
     @NotEmpty
     private String chatExist;
     @NotEmpty

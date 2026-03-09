@@ -14,7 +14,7 @@ app:
 
   error:
     scrapper-controller:
-      incorrect-registered-response-parameter: Некорректные параметры запроса
+      incorrect-response-parameter: Некорректные параметры запроса
       chat-exist: Чат уже существует
       chat-success-registered: Чат зарегистрирован
       link-success-adding: Ссылка успешно добавлена
