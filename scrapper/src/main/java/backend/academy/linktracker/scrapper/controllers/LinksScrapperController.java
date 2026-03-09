@@ -40,11 +40,12 @@ public class LinksScrapperController {
     public ResponseEntity<?> getLinks(
         @RequestHeader("Tg-Chat-Id") @Positive long id
     ) {
-        checkChatExisting(id);
 
-        List<LinkResponse> linkResponses = repository.getLinks(id)
+        List<LinkResponse> linkResponses =  linkService.
+            getLinks(id)
             .stream()
-            .map(linkDomain -> new LinkResponse(id, linkDomain.link(), linkDomain.tags()))
+            .map(linkDomain ->
+                new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags()))
             .toList();
 
         return ResponseEntity.ok().body(new ListLinksResponse(linkResponses, linkResponses.size()));

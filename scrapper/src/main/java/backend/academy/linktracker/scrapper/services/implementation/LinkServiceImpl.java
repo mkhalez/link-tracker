@@ -1,7 +1,7 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
-import backend.academy.linktracker.scrapper.domain.models.ChatDomain;
+import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
 import backend.academy.linktracker.scrapper.properties.ScrapperProperties;
 import backend.academy.linktracker.scrapper.services.ILinkService;
@@ -20,7 +20,6 @@ public class LinkServiceImpl implements ILinkService {
 
     @Override
     public void registerLink(long chatId, String link, List<String> tags) {
-
         checkChatExisting(chatId);
 
         if(repository.containsLink(chatId, link)) {
@@ -30,13 +29,11 @@ public class LinkServiceImpl implements ILinkService {
                 properties.getLinkBeingTrack(), HttpStatus.CONFLICT);
         }
 
-        repository.addLink(chatId, new ChatDomain(link, tags));
-
-
+        repository.addLink(chatId, new LinkDomain(link, tags));
     }
 
     @Override
-    public List<ChatDomain>  getLinks(long chatId) {
+    public List<LinkDomain>  getLinks(long chatId) {
         checkChatExisting(chatId);
 
         return repository.getLinks(chatId).stream().toList();

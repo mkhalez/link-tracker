@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.services;
 
-import backend.academy.linktracker.scrapper.domain.models.ChatDomain;
+import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import java.util.List;
 
 public interface ILinkService {
     void registerLink(long chatId, String link, List<String> tags);
-    List<ChatDomain> getLinks(long chatId);
+    List<LinkDomain> getLinks(long chatId);
 }
