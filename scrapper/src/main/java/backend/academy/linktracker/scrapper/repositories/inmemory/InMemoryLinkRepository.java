@@ -15,6 +15,16 @@ public class InMemoryLinkRepository implements IRepository {
     private final Map<String, Set<Long>> linkToChat = new HashMap<>();
 
     @Override
+    public Set<Long> getRegisteredChats() {
+        return registeredChat;
+    }
+
+    @Override
+    public Map<String, Set<Long>> getLinkToChat() {
+        return linkToChat;
+    }
+
+    @Override
     public void removeChat(long chatId) {
         Set<LinkDomain> chatLinks = chatToLinks.get(chatId);
 
@@ -61,6 +71,7 @@ public class InMemoryLinkRepository implements IRepository {
 
         if(observers.isEmpty()) {
             linkToChat.remove(link);
+
         }
 
         return linkToDelete;
@@ -78,6 +89,6 @@ public class InMemoryLinkRepository implements IRepository {
 
     @Override
     public boolean containsLink(long chatId, String link) {;
-        return chatToLinks.get(chatId).contains(new LinkDomain(link, null));
+        return chatToLinks.get(chatId).contains(new LinkDomain(link, null, null));
     }
 }

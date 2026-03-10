@@ -9,6 +9,8 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Service
@@ -29,7 +31,7 @@ public class LinkServiceImpl implements ILinkService {
                 properties.getLinkBeingTrack(), HttpStatus.CONFLICT);
         }
 
-        repository.addLink(chatId, new LinkDomain(link, tags));
+        repository.addLink(chatId, new LinkDomain(link, tags, OffsetDateTime.now()));
     }
 
     @Override

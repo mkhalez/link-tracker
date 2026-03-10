@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @AllArgsConstructor
@@ -14,4 +15,5 @@ public class LinkDomain  {
     @EqualsAndHashCode.Include
     private String link;
     private List<String> tags;
+    private OffsetDateTime dateTime;
 }

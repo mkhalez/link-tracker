@@ -14,9 +14,10 @@ app:
     accept-name: Accept
     accept-value: application/vnd.github+json
     authorization-name: Authorization
-    authorization-value: Bearer ${github.tocken}
+    authorization-value: Bearer ${app.github.token}
     github-api-name: X-GitHub-Api-Version
     github-api-value: 2022-11-28
+    base-url: https://api.github.com/repos/
   scheduler:
     interval: 5s
 
