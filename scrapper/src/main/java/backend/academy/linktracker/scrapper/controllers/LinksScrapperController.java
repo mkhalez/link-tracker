@@ -35,7 +35,7 @@ public class LinksScrapperController {
         @RequestBody @Valid AddLinkRequest addLinkRequest) {
 
         linkService.registerLink(id, addLinkRequest.link(), addLinkRequest.tags());
-        return new LinkResponse(id, addLinkRequest.link(), addLinkRequest.tags();
+        return new LinkResponse(id, addLinkRequest.link(), addLinkRequest.tags());
     }
 
     @GetMapping
@@ -49,7 +49,7 @@ public class LinksScrapperController {
                 new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags()))
             .toList();
 
-        return new ListLinksResponse(linkResponses, linkResponses.size())
+        return new ListLinksResponse(linkResponses, linkResponses.size());
     }
 
     @DeleteMapping
@@ -60,8 +60,5 @@ public class LinksScrapperController {
             LinkDomain linkDomain = linkService.removeLink(id, removeLinkRequest.link());
             return new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags());
         }
-
-    }
-
 
 }
