@@ -1,6 +1,10 @@
 server:
   port: 8081
 
+bot:
+  url: http://localhost:8080
+  description: Обновление по ссылке
+
 spring:
   application:
     name: scrapper

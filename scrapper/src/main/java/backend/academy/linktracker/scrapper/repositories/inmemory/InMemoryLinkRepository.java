@@ -1,8 +1,10 @@
 package backend.academy.linktracker.scrapper.repositories.inmemory;
 
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
@@ -11,8 +13,47 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class InMemoryLinkRepository implements IRepository {
     private final Set<Long> registeredChat = new HashSet<>();
-    private final Map<Long, Set<LinkDomain>> chatToLinks = new HashMap<>();
+    private final Map<Long, Map<String, LinkDomain>> chatToLinks = new HashMap<>();
     private final Map<String, Set<Long>> linkToChat = new HashMap<>();
+    private long idGenerator = 1;
+
+    @Override
+    public boolean containsLink(long chatId, String link) {;
+        return chatToLinks.get(chatId).containsKey(link);
+    }
+
+    @Override
+    public List<Long> getChatsOfLink(String link) {
+        return linkToChat.get(link).stream().toList();
+    }
+
+    @Override
+    public LinkDomain getLinkInformation(String link) {
+        return chatToLinks.values().stream()
+            .filter(linkDomainMap -> linkDomainMap.containsKey(link))
+            .map(linkDomainMap -> linkDomainMap.get(link))
+            .findFirst()
+            .orElse(null);
+    }
+
+    @Override
+    public List<LinkDomain> getLinks(long chatId) {
+        return chatToLinks.get(chatId).values().stream().toList();
+    }
+
+    @Override
+    public LinkDomain removeLink(long chatId, String link) {
+        LinkDomain linkDomain = chatToLinks.get(chatId).remove(link);
+        Set<Long> observers = linkToChat.get(link);
+        observers.remove(chatId);
+
+        if(observers.isEmpty()) {
+            linkToChat.remove(link);
+
+        }
+
+        return linkDomain;
+    }
 
     @Override
     public Set<Long> getRegisteredChats() {
@@ -20,13 +61,13 @@ public class InMemoryLinkRepository implements IRepository {
     }
 
     @Override
-    public Map<String, Set<Long>> getLinkToChat() {
-        return linkToChat;
+    public List<String> getRegisteredLinks() {
+        return linkToChat.keySet().stream().toList();
     }
 
     @Override
     public void removeChat(long chatId) {
-        Set<LinkDomain> chatLinks = chatToLinks.get(chatId);
+        List<LinkDomain> chatLinks = chatToLinks.get(chatId).values().stream().toList();
 
         chatLinks.forEach(domainLinkObject -> {
             Set<Long> observers = linkToChat.get(domainLinkObject.getLink());
@@ -45,50 +86,18 @@ public class InMemoryLinkRepository implements IRepository {
     @Override
     public void registerChat(long chatId) {
         registeredChat.add(chatId);
-        chatToLinks.put(chatId, new HashSet<>());
+        chatToLinks.put(chatId, new HashMap<>());
     }
 
     @Override
-    public void addLink(long chatId, LinkDomain linkDomain) {
-        chatToLinks.get(chatId).add(linkDomain);
+    public void addLink(long chatId, String link, List<String> tags, OffsetDateTime offsetDateTime) {
+        LinkDomain linkDomain = new LinkDomain(link, tags, OffsetDateTime.now(), idGenerator++);
+        chatToLinks.get(chatId).put(link, linkDomain);
         linkToChat.computeIfAbsent(linkDomain.getLink(), k-> new HashSet<>()).add(chatId);
-    }
-
-    @Override
-    public LinkDomain removeLink(long chatId, String link) {
-        Set<LinkDomain> userLinks = chatToLinks.get(chatId);
-        if (userLinks == null) return null;
-
-        LinkDomain linkToDelete = userLinks
-            .stream()
-            .filter(domainObject -> domainObject.getLink().equals(link))
-            .findFirst()
-            .orElse(null);
-
-        userLinks.remove(linkToDelete);
-        Set<Long> observers = linkToChat.get(link);
-        observers.remove(chatId);
-
-        if(observers.isEmpty()) {
-            linkToChat.remove(link);
-
-        }
-
-        return linkToDelete;
-    }
-
-    @Override
-    public Set<LinkDomain> getLinks(long chatId) {
-        return chatToLinks.get(chatId);
     }
 
     @Override
     public boolean containsChat(long chatId) {
         return registeredChat.contains(chatId);
-    }
-
-    @Override
-    public boolean containsLink(long chatId, String link) {;
-        return chatToLinks.get(chatId).contains(new LinkDomain(link, null, null));
     }
 }

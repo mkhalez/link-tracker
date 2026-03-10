@@ -31,7 +31,7 @@ public class LinkServiceImpl implements ILinkService {
                 properties.getLinkBeingTrack(), HttpStatus.CONFLICT);
         }
 
-        repository.addLink(chatId, new LinkDomain(link, tags, OffsetDateTime.now()));
+        repository.addLink(chatId, link, tags, OffsetDateTime.now());
     }
 
     @Override

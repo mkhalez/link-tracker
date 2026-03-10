@@ -12,8 +12,9 @@ import java.util.List;
 @Getter
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class LinkDomain  {
-    @EqualsAndHashCode.Include
     private String link;
     private List<String> tags;
     private OffsetDateTime dateTime;
+    @EqualsAndHashCode.Include
+    private long id;
 }
