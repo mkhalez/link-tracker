@@ -18,6 +18,13 @@ public class InMemoryLinkRepository implements IRepository {
     private long idGenerator = 1;
 
     @Override
+    public void changeDateOfUpdate(String link, OffsetDateTime newDate) {
+        chatToLinks.values().stream()
+            .filter(linkDomainMap -> linkDomainMap.containsKey(link))
+            .forEach(linkDomainMap -> linkDomainMap.get(link).setDateTime(newDate));
+    }
+
+    @Override
     public boolean containsLink(long chatId, String link) {;
         return chatToLinks.get(chatId).containsKey(link);
     }

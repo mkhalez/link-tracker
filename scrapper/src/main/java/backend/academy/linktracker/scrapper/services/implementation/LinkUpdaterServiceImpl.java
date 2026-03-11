@@ -2,7 +2,7 @@ package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.clients.BotClient;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
-import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
+import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
 import backend.academy.linktracker.scrapper.clients.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.controllers.dto.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
@@ -14,8 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientResponseException;
 import java.time.OffsetDateTime;
-import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -28,6 +26,9 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
     private final BotClient botClient;
     private final BotProperties properties;
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
+    private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
+    private final StackOverflowClient stackOverflowClient;
+
     @Override
     public void update() {
         repository.getRegisteredLinks().forEach(
@@ -36,25 +37,55 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
     }
 
     private void processLink(String link) {
+        requestToGitHubLink(link);
+        requestToStackoverflowLink(link);
+    }
+
+    private void requestToStackoverflowLink(String link) {
+        Matcher mather = stackoverflowPattern.matcher(link);
+        if(mather.find()) {
+            String id = mather.group("id");
+
+            OffsetDateTime lastUpdateResource = stackOverflowClient
+                .getLastUpdate(id)
+                .items()
+                .getFirst()
+                .dateOfdLastUpdate();
+            LinkDomain linkDomain = repository.getLinkInformation(link);
+            System.out.println("stackoverflow: " + link + ": " + lastUpdateResource);
+
+            if(linkDomain.getDateTime().isBefore(lastUpdateResource)) {
+                 requestToBot(linkDomain, lastUpdateResource);
+            }
+
+        }
+    }
+
+    private void requestToGitHubLink(String link) {
         Matcher matcher = githubPatter.matcher(link);
         if(matcher.find()) {
             String owner = matcher.group("owner");
             String repo = matcher.group("repo");
-            LastUpdate lastUpdate = gitHubClient.getLastUpdate(owner, repo);
+
+            OffsetDateTime lastUpdateResource = gitHubClient.getLastUpdate(owner, repo).dateOfLastUpdate();
             LinkDomain linkDomain = repository.getLinkInformation(link);
 
-            if(linkDomain.getDateTime().isBefore(lastUpdate.dateOfLastUpdate())) {
-                LinkUpdate linkUpdate = new LinkUpdate(linkDomain.getId(),
-                    linkDomain.getLink(), properties.getDescription(), repository.getChatsOfLink(link));
-
-                requestToBot(linkUpdate);
-                linkDomain.setDateTime(OffsetDateTime.now());
+            System.out.println("github: " + link + ": " + lastUpdateResource);
+            if(linkDomain.getDateTime().isBefore(lastUpdateResource)) {
+                requestToBot(linkDomain, lastUpdateResource);
             }
         }
     }
 
-    private void requestToBot(LinkUpdate linkUpdate) {
+    private void requestToBot(LinkDomain linkDomain, OffsetDateTime lastUpdateResource) {
         try {
+            LinkUpdate linkUpdate = new LinkUpdate(
+                    linkDomain.getId(),
+                    linkDomain.getLink(),
+                    properties.getDescription(),
+                    repository.getChatsOfLink(linkDomain.getLink()));
+
+            repository.changeDateOfUpdate(linkDomain.getLink(), lastUpdateResource);
             botClient.postUpdateToBot(linkUpdate);
         } catch (RestClientResponseException e) {
             ApiErrorResponse botError = e.getResponseBodyAs(ApiErrorResponse.class);

@@ -11,8 +11,12 @@ spring:
 
 app:
   stackoverflow:
-    key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
-    access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    key: ${STACKOVERFLOW_KEY}
+    access-token: ${STACKOVERFLOW_ACCESS_KEY}
+    url: https://api.stackexchange.com/2.3/
+    site: stackoverflow.com
+    name-site-parameter: site
+    name-key-parameter: key
   github:
     token: ${GITHUB_TOKEN}
     accept-name: Accept

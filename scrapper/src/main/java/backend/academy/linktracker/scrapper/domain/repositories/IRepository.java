@@ -19,4 +19,5 @@ public interface IRepository {
     List<String> getRegisteredLinks();
     List<Long> getChatsOfLink(String link);
     LinkDomain getLinkInformation(String link);
+    void changeDateOfUpdate(String link, OffsetDateTime newDate);
 }
