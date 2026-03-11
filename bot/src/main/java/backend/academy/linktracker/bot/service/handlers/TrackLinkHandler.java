@@ -1,11 +1,10 @@
 package backend.academy.linktracker.bot.service.handlers;
 
-import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
-import backend.academy.linktracker.bot.service.repository.UserContext;
-import backend.academy.linktracker.bot.service.repository.interfaces.UserContextRepository;
+import backend.academy.linktracker.bot.domain.models.UserDomain;
+import backend.academy.linktracker.bot.domain.models.UserState;
+import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
-import backend.academy.linktracker.bot.service.repository.UserState;
 import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,14 +12,14 @@ import java.util.List;
 
 @Service
 public class TrackLinkHandler implements CommandHandler {
-    private final UserContextRepository repository;
+    private final IContextRepository repository;
     private static final String NAME = "/track";
     private static final String DESCRIPTION = "Начать отслеживание ссылки";
     private static final String LINK_REQUEST = "Укажите ссылку на ресурс";
     private static final String TAGS_REQUEST = "При желании введите теги описывающие ресурс через запятую, если не хотите описывать ресурс тегами - введите *(звездочка)";
     private static final String CANCEL_MESSAGE = "Последний добавленный ресурс отслеживаться не будет";
 
-    public TrackLinkHandler(UserContextRepository repository) {
+    public TrackLinkHandler(IContextRepository repository) {
         this.repository = repository;
     }
 
@@ -36,7 +35,7 @@ public class TrackLinkHandler implements CommandHandler {
 
     @Override
     public SendMessage handle(Update update) {
-        UserContext context = repository.getContext(update.message().chat().id());
+        UserDomain context = repository.getContext(update.message().chat().id());
 
         return switch (context.state()) {
             case DEFAULT -> handleDefaultState(update);

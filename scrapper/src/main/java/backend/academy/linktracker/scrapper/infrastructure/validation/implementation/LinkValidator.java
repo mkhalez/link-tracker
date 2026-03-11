@@ -5,9 +5,10 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import java.util.regex.Pattern;
 
+
 public class LinkValidator implements ConstraintValidator<LinkValidate, String> {
-    private static Pattern githubPattern = Pattern.compile("^(https?://)?(www\\.)?github\\.com/(?<owner>[\\w.-]+)/(?<repo>[\\w.-]+)/?$");
-    private static Pattern stackoverflowPattern = Pattern.compile("^(https?://)?(www\\.)?stackoverflow\\.com/questions/(?<id>\\d+)(/(?<title>[\\w-]+))?/?$");
+    private static final Pattern githubPattern = Pattern.compile("^(https?://)?(www\\.)?github\\.com/(?<owner>[\\w.-]+)/(?<repo>[\\w.-]+)/?$");
+    private static final Pattern stackoverflowPattern = Pattern.compile("^(https?://)?(www\\.)?stackoverflow\\.com/questions/(?<id>\\d+)(/(?<title>[\\w-]+))?/?$");
 
     @Override
     public void initialize(LinkValidate constraintAnnotation) {}

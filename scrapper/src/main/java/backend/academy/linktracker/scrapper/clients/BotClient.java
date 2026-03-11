@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.clients;
 
-import backend.academy.linktracker.scrapper.clients.dto.LinkUpdate;
+import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.service.annotation.PostExchange;
 

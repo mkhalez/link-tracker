@@ -10,7 +10,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 
 import backend.academy.linktracker.bot.properties.TelegramProperties;
-import backend.academy.linktracker.bot.service.BotListener;
+import backend.academy.linktracker.bot.service.telegram.BotListener;
 import com.pengrad.telegrambot.TelegramBot;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;

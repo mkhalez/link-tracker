@@ -1,8 +1,7 @@
 package backend.academy.linktracker.bot.service.handlers;
 
-import backend.academy.linktracker.bot.service.ScrapperClient;
-import backend.academy.linktracker.bot.service.dto.ApiErrorResponse;
-import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
+import backend.academy.linktracker.bot.client.ScrapperClient;
+import backend.academy.linktracker.bot.client.dto.ApiErrorResponse;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import lombok.extern.slf4j.Slf4j;

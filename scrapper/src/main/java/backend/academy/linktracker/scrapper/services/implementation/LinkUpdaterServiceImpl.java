@@ -3,7 +3,7 @@ package backend.academy.linktracker.scrapper.services.implementation;
 import backend.academy.linktracker.scrapper.clients.BotClient;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
-import backend.academy.linktracker.scrapper.clients.dto.LinkUpdate;
+import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.controllers.dto.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
@@ -12,7 +12,7 @@ import backend.academy.linktracker.scrapper.services.ILinkUpdaterService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.HttpClientErrorException;
 import java.time.OffsetDateTime;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -82,12 +82,12 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
             LinkUpdate linkUpdate = new LinkUpdate(
                     linkDomain.getId(),
                     linkDomain.getLink(),
-                    properties.getDescription(),
+                    properties.getDescription() + linkDomain.getLink(),
                     repository.getChatsOfLink(linkDomain.getLink()));
 
             repository.changeDateOfUpdate(linkDomain.getLink(), lastUpdateResource);
             botClient.postUpdateToBot(linkUpdate);
-        } catch (RestClientResponseException e) {
+        } catch (HttpClientErrorException e) {
             ApiErrorResponse botError = e.getResponseBodyAs(ApiErrorResponse.class);
         }
     }

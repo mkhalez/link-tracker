@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 
 @Documented
 @Constraint(validatedBy = LinkValidator.class)
-@Target(ElementType.FIELD)
+@Target({ ElementType.FIELD, ElementType.PARAMETER })
 @Retention(RetentionPolicy.RUNTIME)
 public @interface LinkValidate {
     String message() default "ссылка должна указывать либо на репозиторий github, либо на вопрос stackoverflow";

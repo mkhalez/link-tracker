@@ -3,7 +3,7 @@ server:
 
 bot:
   url: http://localhost:8080
-  description: Обновление по ссылке
+  description: "Обновление по ссылке: "
 
 spring:
   application:
