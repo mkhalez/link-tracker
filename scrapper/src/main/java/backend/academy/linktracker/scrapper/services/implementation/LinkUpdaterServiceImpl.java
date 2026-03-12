@@ -28,6 +28,7 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private final StackOverflowClient stackOverflowClient;
+    private final String OBJECT = this.getClass().getSimpleName();
 
     @Override
     public void update() {
@@ -38,7 +39,18 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
 
     private void processLink(String link) {
         requestToGitHubLink(link);
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "requestToGitHubLink")
+            .addKeyValue("link", link)
+            .log();
+        
         requestToStackoverflowLink(link);
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "requestToStackoverflowLink")
+            .addKeyValue("link", link)
+            .log();
     }
 
     private void requestToStackoverflowLink(String link) {

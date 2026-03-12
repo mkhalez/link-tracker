@@ -28,6 +28,7 @@ import java.util.List;
 @Slf4j
 public class LinksScrapperController {
     private final ILinkService linkService;
+    private final String OBJECT = this.getClass().getSimpleName();
 
     @PostMapping
     public LinkResponse addLink(
@@ -35,6 +36,10 @@ public class LinksScrapperController {
         @RequestBody @Valid AddLinkRequest addLinkRequest) {
 
         linkService.registerLink(id, addLinkRequest.link(), addLinkRequest.tags());
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "add link")
+            .log();
         return new LinkResponse(id, addLinkRequest.link(), addLinkRequest.tags());
     }
 
@@ -49,6 +54,10 @@ public class LinksScrapperController {
                 new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags()))
             .toList();
 
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "get links")
+            .log();
         return new ListLinksResponse(linkResponses, linkResponses.size());
     }
 
@@ -57,7 +66,13 @@ public class LinksScrapperController {
         @RequestHeader("Tg-Chat-Id") @Positive long id,
         @RequestBody @Valid RemoveLinkRequest removeLinkRequest) {
 
-            LinkDomain linkDomain = linkService.removeLink(id, removeLinkRequest.uri());
+        LinkDomain linkDomain = linkService.removeLink(id, removeLinkRequest.uri());
+
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "remove link")
+            .log();
+
             return new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags());
         }
 

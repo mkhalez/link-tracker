@@ -3,19 +3,18 @@ package backend.academy.linktracker.bot.service.handlers.implementation;
 import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.client.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.client.dto.LinkResponse;
-import backend.academy.linktracker.bot.client.dto.ListLinksResponse;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
 import backend.academy.linktracker.bot.service.handlers.CommandHandler;
-import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
-import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class ListHandler implements CommandHandler {
     private final IContextRepository repository;
     private final ScrapperClient scrapperClient;
@@ -44,13 +43,28 @@ public class ListHandler implements CommandHandler {
                 .collect(Collectors.joining("\n"));
 
             if(response.isBlank()) {
+                log.atInfo()
+                    .addKeyValue("command", NAME)
+                    .addKeyValue("response", NO_LINKS)
+                    .log();
                 return new SendMessage(id, NO_LINKS);
             } else {
                 response = LINKS_RESPONSE + "\n" + response;
+                log.atInfo()
+                    .addKeyValue("command", NAME)
+                    .addKeyValue("response", response)
+                    .log();
                 return new SendMessage(id, response);
             }
         } catch (HttpClientErrorException e) {
             ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
+            log.atError()
+                .addKeyValue("command", NAME)
+                .addKeyValue("description", apiErrorResponse.description())
+                .addKeyValue("status code", apiErrorResponse.code())
+                .addKeyValue("exception name", apiErrorResponse.exceptionName())
+                .addKeyValue("stacktrace", apiErrorResponse.stacktrace())
+                .log();
             return new SendMessage(id, apiErrorResponse.description());
         } finally{
             repository.reset(id);

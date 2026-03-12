@@ -5,7 +5,6 @@ import backend.academy.linktracker.bot.client.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.service.handlers.CommandHandler;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -27,6 +26,7 @@ public class StartHandler implements CommandHandler{
         long id  = update.message().chat().id();
         try {
             scrapperClient.registerChat(update.message().chat().id());
+
             log.atInfo()
                 .addKeyValue("chat_id", id)
                 .addKeyValue("command", NAME)
@@ -36,14 +36,15 @@ public class StartHandler implements CommandHandler{
             return new SendMessage(id, RESPONSE);
 
         } catch (HttpClientErrorException e) {
-
             ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
-            log.atError()
-                    .addKeyValue("chat_id", id)
-                    .addKeyValue("command", NAME)
-                    .addKeyValue("response", apiErrorResponse.exceptionMessage())
-                    .log();
 
+            log.atError()
+                .addKeyValue("command", NAME)
+                .addKeyValue("description", apiErrorResponse.description())
+                .addKeyValue("status code", apiErrorResponse.code())
+                .addKeyValue("exception name", apiErrorResponse.exceptionName())
+                .addKeyValue("stacktrace", apiErrorResponse.stacktrace())
+                .log();
             return new SendMessage(id, apiErrorResponse.description());
         }
 

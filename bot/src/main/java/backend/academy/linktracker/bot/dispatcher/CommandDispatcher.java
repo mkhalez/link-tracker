@@ -61,7 +61,9 @@ public class CommandDispatcher {
             }
 
             if (isCommand) {
-                log.atInfo().addKeyValue("command", command).log("process command");
+                log.atInfo()
+                    .addKeyValue("command", command)
+                    .log("process command");
                 repository.reset(chatId);
                 invoke(command, update);
                 return;

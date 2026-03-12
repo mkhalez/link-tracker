@@ -26,6 +26,9 @@ public class UpdateController {
     public String getUpdate(@RequestBody @Valid LinkUpdate linkUpdate) {
         linkUpdate.tgChatIds().forEach(id -> sendMessage(id, linkUpdate.description()));
 
+        log.atInfo()
+            .addKeyValue("url", linkUpdate.url())
+            .log("received update from scrapper");
         return GETTING_SUCCESS_UPDATE;
     }
 

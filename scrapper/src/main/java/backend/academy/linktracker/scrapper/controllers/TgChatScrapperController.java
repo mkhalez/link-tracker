@@ -17,14 +17,23 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class TgChatScrapperController {
     private final IChatService chatService;
+    private final String OBJECT = this.getClass().getSimpleName();
 
     @PostMapping(value = "/{id}")
     public void registerChat(@PathVariable("id") @Positive long id) {
         chatService.registerChat(id);
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "register chat")
+            .log();
     }
 
     @DeleteMapping(value = "/{id}")
     public void removeChat(@PathVariable("id") @Positive long id) {
         chatService.removeChat(id);
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "remove chat")
+            .log();
     }
 }

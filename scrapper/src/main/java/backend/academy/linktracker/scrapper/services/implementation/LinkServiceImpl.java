@@ -19,6 +19,7 @@ import java.util.List;
 public class LinkServiceImpl implements ILinkService {
     private IRepository repository;
     private ScrapperProperties properties;
+    private final String OBJECT = this.getClass().getSimpleName();
 
     @Override
     public void registerLink(long chatId, String link, List<String> tags) {
@@ -26,10 +27,23 @@ public class LinkServiceImpl implements ILinkService {
 
         if(repository.containsLink(chatId, link)) {
             final String EXCEPTION_MESSAGE = "ссылка: " + link + "в чате: " + chatId + "уже отслеживается";
-
+            log.atError()
+                .addKeyValue("object", OBJECT)
+                .addKeyValue("action", "registerLink")
+                .addKeyValue("exception message", EXCEPTION_MESSAGE)
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
             throw new ScrapperControllerException(EXCEPTION_MESSAGE,
                 properties.getLinkBeingTrack(), HttpStatus.CONFLICT);
         }
+
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "registerLink")
+            .addKeyValue("chat id", chatId)
+            .addKeyValue("link", link)
+            .log();
 
         repository.addLink(chatId, link, tags, OffsetDateTime.now());
     }
@@ -37,18 +51,36 @@ public class LinkServiceImpl implements ILinkService {
     @Override
     public List<LinkDomain>  getLinks(long chatId) {
         checkChatExisting(chatId);
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "getLinks")
+            .addKeyValue("chat id", chatId)
+            .log();
         return repository.getLinks(chatId).stream().toList();
     }
 
     @Override
     public LinkDomain removeLink(long chatId, String link) {
         checkChatExisting(chatId);
+        log.atInfo()
+            .addKeyValue("object", OBJECT)
+            .addKeyValue("action", "removeLink")
+            .addKeyValue("chat id", chatId)
+            .addKeyValue("link", link)
+            .log();
         return repository.removeLink(chatId, link);
     }
 
     private void checkChatExisting(long chatId) {
         if(!repository.containsChat(chatId)) {
             final String EXCEPTION_MESSAGE = "чат с id: " + chatId + " не зарегистрирован";
+
+            log.atError()
+                .addKeyValue("object", OBJECT)
+                .addKeyValue("action", "checkChatExisting")
+                .addKeyValue("exception message", EXCEPTION_MESSAGE)
+                .addKeyValue("chat id", chatId)
+                .log();
 
             throw new ScrapperControllerException(EXCEPTION_MESSAGE,
                 properties.getChatNotExist(), HttpStatus.NOT_FOUND);

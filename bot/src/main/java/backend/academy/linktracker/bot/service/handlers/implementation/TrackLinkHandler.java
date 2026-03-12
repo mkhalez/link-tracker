@@ -9,6 +9,7 @@ import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 
 @Service
+@Slf4j
 public class TrackLinkHandler implements CommandHandler {
     private final IContextRepository repository;
     private final ScrapperClient scrapperClient;
@@ -53,6 +55,10 @@ public class TrackLinkHandler implements CommandHandler {
 
     private SendMessage handleDefaultState(Update update) {
         repository.updateState(update.message().chat().id(), UserState.WAITING_FOR_LINK, null, NAME);
+        log.atInfo()
+            .addKeyValue("command", NAME)
+            .addKeyValue("status", UserState.DEFAULT)
+            .log();
         return new SendMessage((long)update.message().chat().id(), LINK_REQUEST);
     }
 
@@ -63,6 +69,10 @@ public class TrackLinkHandler implements CommandHandler {
                 UserState.WAITING_FOR_TAGS,
                 link,
                 NAME);
+        log.atInfo()
+            .addKeyValue("command", NAME)
+            .addKeyValue("status", UserState.WAITING_FOR_LINK)
+            .log();
         return new SendMessage((long)update.message().chat().id(), TAGS_REQUEST);
     }
 
@@ -79,9 +89,22 @@ public class TrackLinkHandler implements CommandHandler {
         AddLinkRequest addLinkRequest = new AddLinkRequest(userDomain.temporaryLink(), tags);
         try {
             scrapperClient.registerLink(id,addLinkRequest);
+            log.atInfo()
+                .addKeyValue("chat_id", id)
+                .addKeyValue("command", NAME)
+                .addKeyValue("response", SUCCESS_MESSAGE)
+                .log();
             return new SendMessage(id, SUCCESS_MESSAGE);
         } catch (HttpClientErrorException e) {
             ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
+            log.atError()
+                .addKeyValue("command", NAME)
+                .addKeyValue("description", apiErrorResponse.description())
+                .addKeyValue("status code", apiErrorResponse.code())
+                .addKeyValue("exception name", apiErrorResponse.exceptionName())
+                .addKeyValue("stacktrace", apiErrorResponse.stacktrace())
+                .log();
+
             return new SendMessage(id, apiErrorResponse.description());
         } finally{
             repository.reset(id);

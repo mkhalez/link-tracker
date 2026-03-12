@@ -5,6 +5,7 @@ import backend.academy.linktracker.scrapper.properties.ScrapperProperties;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import lombok.AllArgsConstructor;
 import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -17,6 +18,7 @@ import java.util.List;
 
 @RestControllerAdvice
 @AllArgsConstructor
+@Slf4j
 public class GlobalExceptionHandler {
     private ScrapperProperties scrapperProperties;
 
@@ -24,6 +26,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> catchIncorrectRequestParametersException(ScrapperControllerException e) {
         String description = e.getDescription();
         HttpStatus status = e.getStatus();
+
+        log.atError()
+            .addKeyValue("exception name", e.getClass().getSimpleName())
+            .addKeyValue("status", status)
+            .log();
 
         return new ResponseEntity<>(createApiErrorResponse(e, description, status.toString()), status);
     }
@@ -35,6 +42,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> catchIncorrectParameterException(Exception e) {
         String description = scrapperProperties.getIncorrectResponseParameter();
         HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        log.atError()
+            .addKeyValue("exception name", e.getClass().getSimpleName())
+            .addKeyValue("status", status)
+            .log();
 
         return new ResponseEntity<>(createApiErrorResponse(e, description, status.toString()), status);
     }

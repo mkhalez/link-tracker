@@ -8,14 +8,14 @@ import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
 import backend.academy.linktracker.bot.service.handlers.CommandHandler;
-import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
-import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 
 @Service
+@Slf4j
 public class UntrackHandler implements CommandHandler {
     private final IContextRepository repository;
     private final ScrapperClient scrapperClient;
@@ -41,9 +41,14 @@ public class UntrackHandler implements CommandHandler {
         };
     }
 
+<<<<<<< HEAD
     private SendMessage handleDefaultState(Update update) {
         long chatId = update.message().chat().id();
         repository.updateState(chatId, UserState.WAITING_FOR_LINK, null, NAME);
+        log.atInfo()
+            .addKeyValue("command", NAME)
+            .addKeyValue("status", UserState.DEFAULT)
+            .log();
         return new SendMessage(chatId, LINK_REQUEST);
     }
 
@@ -53,15 +58,27 @@ public class UntrackHandler implements CommandHandler {
         RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest(link);
         try{
             LinkResponse linkResponse = scrapperClient.stopTrack(id, removeLinkRequest);
+            log.atInfo()
+                .addKeyValue("command", NAME)
+                .addKeyValue("status", UserState.DEFAULT)
+                .addKeyValue("response", LINK_RESPONSE)
+                .log();
             return new SendMessage(id, LINK_RESPONSE + linkResponse.url());
         } catch (HttpClientErrorException e) {
             ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
+            log.atError()
+                .addKeyValue("command", NAME)
+                .addKeyValue("description", apiErrorResponse.description())
+                .addKeyValue("status code", apiErrorResponse.code())
+                .addKeyValue("exception name", apiErrorResponse.exceptionName())
+                .addKeyValue("stacktrace", apiErrorResponse.stacktrace())
+                .log();
+
             return new SendMessage(id, apiErrorResponse.description());
         } finally{
             repository.reset(id);
         }
     }
-
 
     @Override
     public String getCommand() {

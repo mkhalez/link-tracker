@@ -6,8 +6,10 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
+@Slf4j
 public class HelpHandler implements CommandHandler {
     private static final String NAME = "/help";
     private static final String DESCRIPTION = "Получать список доступных команд";
@@ -15,6 +17,7 @@ public class HelpHandler implements CommandHandler {
 
     public HelpHandler(List<CommandMeta> commandMetasList) {
         StringBuilder stringBuilder = new StringBuilder(response);
+
         stringBuilder.append(":\n");
 
         for (var commandMeta : commandMetasList) {
@@ -32,6 +35,9 @@ public class HelpHandler implements CommandHandler {
     @Override
     public SendMessage handle(Update update) {
         long chatId = update.message().chat().id();
+        log.atInfo()
+            .addKeyValue("command", NAME)
+            .log();
         return new SendMessage(chatId, response);
     }
 
