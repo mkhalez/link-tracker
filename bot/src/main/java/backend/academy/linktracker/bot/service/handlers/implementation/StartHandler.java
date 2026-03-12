@@ -26,11 +26,11 @@ public class StartHandler implements CommandHandler{
     public SendMessage handle(Update update) {
         long id  = update.message().chat().id();
         try {
-            String response = scrapperClient.registerChat(update.message().chat().id());
+            scrapperClient.registerChat(update.message().chat().id());
             log.atInfo()
                 .addKeyValue("chat_id", id)
                 .addKeyValue("command", NAME)
-                .addKeyValue("response", response)
+                .addKeyValue("response", RESPONSE)
                 .log();
 
             return new SendMessage(id, RESPONSE);

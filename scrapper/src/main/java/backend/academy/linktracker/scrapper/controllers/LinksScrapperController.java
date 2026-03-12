@@ -57,7 +57,7 @@ public class LinksScrapperController {
         @RequestHeader("Tg-Chat-Id") @Positive long id,
         @RequestBody @Valid RemoveLinkRequest removeLinkRequest) {
 
-            LinkDomain linkDomain = linkService.removeLink(id, removeLinkRequest.link());
+            LinkDomain linkDomain = linkService.removeLink(id, removeLinkRequest.uri());
             return new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags());
         }
 
