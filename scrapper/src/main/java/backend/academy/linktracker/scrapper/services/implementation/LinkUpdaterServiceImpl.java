@@ -54,7 +54,7 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
             LinkDomain linkDomain = repository.getLinkInformation(link);
             System.out.println("stackoverflow: " + link + ": " + lastUpdateResource);
 
-            if(true || linkDomain.getDateTime().isBefore(lastUpdateResource)) {
+            if(linkDomain.getDateTime().isBefore(lastUpdateResource)) {
                  requestToBot(linkDomain, lastUpdateResource);
             }
 
@@ -71,7 +71,7 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
             LinkDomain linkDomain = repository.getLinkInformation(link);
 
             System.out.println("github: " + link + ": " + lastUpdateResource);
-            if(true || linkDomain.getDateTime().isBefore(lastUpdateResource)) {
+            if(linkDomain.getDateTime().isBefore(lastUpdateResource)) {
                 requestToBot(linkDomain, lastUpdateResource);
             }
         }

@@ -31,5 +31,4 @@ public interface ScrapperClient {
         @RequestHeader("Tg-Chat-Id") long id,
         @RequestBody RemoveLinkRequest removeLinkRequest);
 
-
 }
