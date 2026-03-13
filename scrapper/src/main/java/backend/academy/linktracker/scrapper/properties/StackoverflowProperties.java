@@ -17,12 +17,16 @@ import org.springframework.validation.annotation.Validated;
 public class StackoverflowProperties {
     @NotEmpty
     private String key;
+
     @NotEmpty
     private String site;
+
     @NotEmpty
     private String url;
+
     @NotEmpty
     private String nameSiteParameter;
+
     @NotEmpty
     private String nameKeyParameter;
 }

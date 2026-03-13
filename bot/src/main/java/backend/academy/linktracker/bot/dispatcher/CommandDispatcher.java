@@ -1,6 +1,5 @@
 package backend.academy.linktracker.bot.dispatcher;
 
-
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
@@ -77,7 +76,6 @@ public class CommandDispatcher {
                     new SendMessage((long) update.message().chat().id(), UNDEFINED_COMMAND);
                 sendMessageToUser(update, notFoundHandlerMessage);
             }
-
         }
     }
 

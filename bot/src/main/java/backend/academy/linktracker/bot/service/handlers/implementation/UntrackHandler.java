@@ -37,11 +37,17 @@ public class UntrackHandler implements CommandHandler {
         return switch (context.state()) {
             case UserState.DEFAULT -> handleDefaultState(update);
             case UserState.WAITING_FOR_LINK -> handleWaitingLinkState(update);
-            default -> new SendMessage((long)update.message().chat().id(), UNDEFINED_STAGE);
+
+            default -> {
+                log.atError()
+                    .addKeyValue("context state", context.state())
+                    .addKeyValue("action", "was not recognized")
+                    .log();
+                yield  new SendMessage((long)update.message().chat().id(), UNDEFINED_STAGE);
+            }
         };
     }
 
-<<<<<<< HEAD
     private SendMessage handleDefaultState(Update update) {
         long chatId = update.message().chat().id();
         repository.updateState(chatId, UserState.WAITING_FOR_LINK, null, NAME);
@@ -56,7 +62,7 @@ public class UntrackHandler implements CommandHandler {
         long id = update.message().chat().id();
         String link = update.message().text();
         RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest(link);
-        try{
+        try {
             LinkResponse linkResponse = scrapperClient.stopTrack(id, removeLinkRequest);
             log.atInfo()
                 .addKeyValue("command", NAME)

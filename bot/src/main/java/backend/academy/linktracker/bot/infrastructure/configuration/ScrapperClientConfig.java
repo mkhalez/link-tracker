@@ -12,17 +12,13 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 public class ScrapperClientConfig {
     @Bean
     public ScrapperClient scrapperClient(RestClient.Builder builder, ScrapperProperties scrapperProperties) {
-        RestClient restClient = builder
-            .baseUrl(scrapperProperties.url())
-            .build();
+        RestClient restClient = builder.baseUrl(scrapperProperties.url()).build();
 
         RestClientAdapter adapter = RestClientAdapter.create(restClient);
 
-        HttpServiceProxyFactory httpServiceProxyFactory = HttpServiceProxyFactory
-            .builderFor(adapter)
-            .build();
+        HttpServiceProxyFactory httpServiceProxyFactory =
+                HttpServiceProxyFactory.builderFor(adapter).build();
 
         return httpServiceProxyFactory.createClient(ScrapperClient.class);
     }
-
 }

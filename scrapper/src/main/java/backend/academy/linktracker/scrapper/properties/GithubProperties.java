@@ -17,18 +17,25 @@ import org.springframework.validation.annotation.Validated;
 public class GithubProperties {
     @NotEmpty
     private String token;
+
     @NotEmpty
     private String acceptName;
+
     @NotEmpty
     private String acceptValue;
+
     @NotEmpty
     private String authorizationName;
+
     @NotEmpty
     private String authorizationValue;
+
     @NotEmpty
     private String githubApiName;
+
     @NotEmpty
     private String githubApiValue;
+
     @NotEmpty
     private String baseUrl;
 }

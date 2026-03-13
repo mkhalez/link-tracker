@@ -7,18 +7,13 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
-import backend.academy.linktracker.bot.properties.TelegramProperties;
-import backend.academy.linktracker.bot.service.telegram.BotListener;
-import com.pengrad.telegrambot.TelegramBot;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
-import lombok.AllArgsConstructor;
 import org.assertj.core.api.WithAssertions;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,11 +76,11 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .willSetStateTo("CommandReceived"));
 
         stubFor(post(urlMatching("/tg-chat/1"))
-            .inScenario("StartCommandScenario")
-            .whenScenarioStateIs("CommandReceived")
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
+                .inScenario("StartCommandScenario")
+                .whenScenarioStateIs("CommandReceived")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
                 .willSetStateTo("ScrapperResponseReceived"));
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
@@ -368,7 +363,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
 
         String expectedText = "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";
         String encodedText =
-            URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
         Awaitility.await()
                 .atMost(5, TimeUnit.SECONDS)
@@ -524,18 +519,16 @@ class TelegramBotIntegrationTest implements WithAssertions {
 
         String expectedText = "Некорректные параметры запроса";
         String encodedText =
-            URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
         Awaitility.await()
-            .atMost(5, TimeUnit.SECONDS)
-            .pollInterval(100, TimeUnit.MILLISECONDS)
-            .untilAsserted(() -> {
-                verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                    .withRequestBody(containing("chat_id=5"))
-                    .withRequestBody(containing("text=" + encodedText)));
-            });
-
-
+                .atMost(5, TimeUnit.SECONDS)
+                .pollInterval(100, TimeUnit.MILLISECONDS)
+                .untilAsserted(() -> {
+                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("text=" + encodedText)));
+                });
     }
 
     @Test
@@ -796,16 +789,16 @@ class TelegramBotIntegrationTest implements WithAssertions {
 
         String expectedText = "Ссылка уже отслеживается";
         String encodedText =
-            URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
         Awaitility.await()
-            .atMost(5, TimeUnit.SECONDS)
-            .pollInterval(100, TimeUnit.MILLISECONDS)
-            .untilAsserted(() -> {
-                verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                    .withRequestBody(containing("chat_id=5"))
-                    .withRequestBody(containing("text=" + encodedText)));
-            });
+                .atMost(5, TimeUnit.SECONDS)
+                .pollInterval(100, TimeUnit.MILLISECONDS)
+                .untilAsserted(() -> {
+                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("text=" + encodedText)));
+                });
     }
 
     @Test
@@ -897,28 +890,28 @@ class TelegramBotIntegrationTest implements WithAssertions {
             https://github.com/spring-projects/spring-boot
             https://stackoverflow.com""";
         String encodedText =
-            URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
         Awaitility.await()
-            .atMost(5, TimeUnit.SECONDS)
-            .pollInterval(100, TimeUnit.MILLISECONDS)
-            .untilAsserted(() -> {
-                verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                    .withRequestBody(containing("chat_id=5"))
-                    .withRequestBody(containing("text=" + encodedText)));
-            });
+                .atMost(5, TimeUnit.SECONDS)
+                .pollInterval(100, TimeUnit.MILLISECONDS)
+                .untilAsserted(() -> {
+                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("text=" + encodedText)));
+                });
     }
 
     @Test
     void checkListCommandBotHaveNoLinks() throws InterruptedException {
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .inScenario("checkListCommandBotHaveNoLinks")
-            .whenScenarioStateIs(STARTED)
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario("checkListCommandBotHaveNoLinks")
+                .whenScenarioStateIs(STARTED)
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                               "ok": true,
                               "result": [
@@ -943,29 +936,29 @@ class TelegramBotIntegrationTest implements WithAssertions {
                               ]
                             }
                             """))
-            .willSetStateTo("CommandReceived"));
+                .willSetStateTo("CommandReceived"));
 
         stubFor(get(urlMatching("/links"))
-            .inScenario("checkListCommandBotHaveNoLinks")
-            .whenScenarioStateIs("CommandReceived")
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario("checkListCommandBotHaveNoLinks")
+                .whenScenarioStateIs("CommandReceived")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                                   "links": [],
                                   "size": 0
                                 }
                             """))
-            .willSetStateTo("ScrapperResponseReceived"));
+                .willSetStateTo("ScrapperResponseReceived"));
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .inScenario("checkListCommandBotHaveNoLinks")
-            .whenScenarioStateIs("ScrapperResponseReceived")
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario("checkListCommandBotHaveNoLinks")
+                .whenScenarioStateIs("ScrapperResponseReceived")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                               "ok": true,
                               "result": []
@@ -973,10 +966,10 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """)));
 
         stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                                 "ok" : true
                             }
@@ -984,28 +977,28 @@ class TelegramBotIntegrationTest implements WithAssertions {
 
         String expectedText = "Список отслеживаемых ссылок пуст";
         String encodedText =
-            URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
         Awaitility.await()
-            .atMost(5, TimeUnit.SECONDS)
-            .pollInterval(100, TimeUnit.MILLISECONDS)
-            .untilAsserted(() -> {
-                verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                    .withRequestBody(containing("chat_id=5"))
-                    .withRequestBody(containing("text=" + encodedText)));
-            });
+                .atMost(5, TimeUnit.SECONDS)
+                .pollInterval(100, TimeUnit.MILLISECONDS)
+                .untilAsserted(() -> {
+                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("text=" + encodedText)));
+                });
     }
 
     @Test
     void checkListCommandWithTagBotTrackLinks() throws InterruptedException {
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .inScenario("checkListCommandWithTagBotTrackLinks")
-            .whenScenarioStateIs(STARTED)
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario("checkListCommandWithTagBotTrackLinks")
+                .whenScenarioStateIs(STARTED)
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                               "ok": true,
                               "result": [
@@ -1030,15 +1023,15 @@ class TelegramBotIntegrationTest implements WithAssertions {
                               ]
                             }
                             """))
-            .willSetStateTo("CommandReceived"));
+                .willSetStateTo("CommandReceived"));
 
         stubFor(get(urlMatching("/links"))
-            .inScenario("checkListCommandWithTagBotTrackLinks")
-            .whenScenarioStateIs("CommandReceived")
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario("checkListCommandWithTagBotTrackLinks")
+                .whenScenarioStateIs("CommandReceived")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                                   "links": [
                                     {
@@ -1055,15 +1048,15 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                   "size": 2
                                 }
                             """))
-            .willSetStateTo("ScrapperResponseReceived"));
+                .willSetStateTo("ScrapperResponseReceived"));
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .inScenario("checkListCommandWithTagBotTrackLinks")
-            .whenScenarioStateIs("ScrapperResponseReceived")
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario("checkListCommandWithTagBotTrackLinks")
+                .whenScenarioStateIs("ScrapperResponseReceived")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                               "ok": true,
                               "result": []
@@ -1071,10 +1064,10 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """)));
 
         stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                                 "ok" : true
                             }
@@ -1084,20 +1077,15 @@ class TelegramBotIntegrationTest implements WithAssertions {
             Список отслеживаемых ссылок:
             https://github.com/spring-projects/spring-boot""";
         String encodedText =
-            URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
         Awaitility.await()
-            .atMost(5, TimeUnit.SECONDS)
-            .pollInterval(100, TimeUnit.MILLISECONDS)
-            .untilAsserted(() -> {
-                verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                    .withRequestBody(containing("chat_id=5"))
-                    .withRequestBody(containing("text=" + encodedText)));
-            });
+                .atMost(5, TimeUnit.SECONDS)
+                .pollInterval(100, TimeUnit.MILLISECONDS)
+                .untilAsserted(() -> {
+                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("text=" + encodedText)));
+                });
     }
-
-
-
-
-
 }

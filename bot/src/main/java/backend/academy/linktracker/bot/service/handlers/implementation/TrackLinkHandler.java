@@ -9,12 +9,12 @@ import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 @Slf4j
@@ -26,6 +26,7 @@ public class TrackLinkHandler implements CommandHandler {
     private static final String LINK_REQUEST = "Укажите ссылку на ресурс";
     private static final String TAGS_REQUEST = "При желании введите теги описывающие ресурс через запятую, если не хотите описывать ресурс тегами - введите *(звездочка)";
     private static final String SUCCESS_MESSAGE = "Последний добавленный ресурс теперь отслеживается";
+    private static final String UNDEFINED_STAGE = "Не распознанное состояние";
 
     public TrackLinkHandler(IContextRepository repository, ScrapperClient scrapperClient) {
         this.repository = repository;
@@ -50,6 +51,13 @@ public class TrackLinkHandler implements CommandHandler {
             case DEFAULT -> handleDefaultState(update);
             case WAITING_FOR_LINK -> handleWaitingLinkState(update);
             case WAITING_FOR_TAGS -> handleWaitingTagsState(update);
+            default -> {
+                log.atError()
+                    .addKeyValue("context state", context.state())
+                    .addKeyValue("action", "was not recognized")
+                    .log();
+                yield  new SendMessage((long)update.message().chat().id(), UNDEFINED_STAGE);
+            }
         };
     }
 
@@ -81,7 +89,7 @@ public class TrackLinkHandler implements CommandHandler {
         String text = update.message().text();
         List<String> tags = new ArrayList<>();
 
-        if(!text.equals("*")) {
+        if (!text.equals("*")) {
             Arrays.stream(text.split(",")).forEach(tag -> tags.add(tag.trim()));
         }
 
@@ -109,6 +117,5 @@ public class TrackLinkHandler implements CommandHandler {
         } finally{
             repository.reset(id);
         }
-
     }
 }

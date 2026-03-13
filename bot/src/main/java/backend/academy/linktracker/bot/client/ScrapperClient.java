@@ -22,13 +22,8 @@ public interface ScrapperClient {
     ListLinksResponse getLinks(@RequestHeader("Tg-Chat-Id") long id);
 
     @PostExchange("/links")
-    LinkResponse registerLink(
-        @RequestHeader("Tg-Chat-Id") long id,
-        @RequestBody AddLinkRequest addLinkRequest);
+    LinkResponse registerLink(@RequestHeader("Tg-Chat-Id") long id, @RequestBody AddLinkRequest addLinkRequest);
 
     @DeleteExchange("/links")
-    LinkResponse stopTrack(
-        @RequestHeader("Tg-Chat-Id") long id,
-        @RequestBody RemoveLinkRequest removeLinkRequest);
-
+    LinkResponse stopTrack(@RequestHeader("Tg-Chat-Id") long id, @RequestBody RemoveLinkRequest removeLinkRequest);
 }

@@ -17,5 +17,4 @@ import org.springframework.validation.annotation.Validated;
 public class BotProperties {
     private @NotEmpty String url;
     private @NotEmpty String description;
-
 }

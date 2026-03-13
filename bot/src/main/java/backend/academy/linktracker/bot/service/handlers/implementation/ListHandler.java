@@ -7,11 +7,11 @@ import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
 import backend.academy.linktracker.bot.service.handlers.CommandHandler;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -38,9 +38,9 @@ public class ListHandler implements CommandHandler {
             List<LinkResponse> links = scrapperClient.getLinks(id).links();
 
             String response = links.stream()
-                .filter(linkObject -> tag == null || linkObject.tags().contains(tag))
-                .map(LinkResponse::url)
-                .collect(Collectors.joining("\n"));
+                    .filter(linkObject -> tag == null || linkObject.tags().contains(tag))
+                    .map(LinkResponse::url)
+                    .collect(Collectors.joining("\n"));
 
             if(response.isBlank()) {
                 log.atInfo()
@@ -67,7 +67,7 @@ public class ListHandler implements CommandHandler {
                 .log();
             return new SendMessage(id, apiErrorResponse.description());
         } finally{
-            repository.reset(id);
+           repository.reset(id);
         }
     }
 

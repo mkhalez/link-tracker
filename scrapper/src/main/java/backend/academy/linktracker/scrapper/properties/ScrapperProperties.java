@@ -13,18 +13,22 @@ import org.springframework.validation.annotation.Validated;
 public class ScrapperProperties {
     @NotEmpty
     private String incorrectResponseParameter;
+
     @NotEmpty
     private String chatExist;
+
     @NotEmpty
     private String chatSuccessRegistered;
+
     @NotEmpty
     private String linkSuccessAdding;
+
     @NotEmpty
     private String incorrectAddLinkResponseParameter;
+
     @NotEmpty
     private String chatNotExist;
+
     @NotEmpty
     private String linkBeingTrack;
-
-
 }
