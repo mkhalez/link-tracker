@@ -44,7 +44,7 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
             .addKeyValue("action", "requestToGitHubLink")
             .addKeyValue("link", link)
             .log();
-        
+
         requestToStackoverflowLink(link);
         log.atInfo()
             .addKeyValue("object", OBJECT)
@@ -56,19 +56,27 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
     private void requestToStackoverflowLink(String link) {
         Matcher mather = stackoverflowPattern.matcher(link);
         if(mather.find()) {
-            String id = mather.group("id");
+            try {
+                String id = mather.group("id");
 
-            OffsetDateTime lastUpdateResource = stackOverflowClient
-                .getLastUpdate(id)
-                .items()
-                .getFirst()
-                .dateOfdLastUpdate();
-            LinkDomain linkDomain = repository.getLinkInformation(link);
-            System.out.println("stackoverflow: " + link + ": " + lastUpdateResource);
+                OffsetDateTime lastUpdateResource = stackOverflowClient
+                    .getLastUpdate(id)
+                    .items()
+                    .getFirst()
+                    .dateOfdLastUpdate();
+                LinkDomain linkDomain = repository.getLinkInformation(link);
+                System.out.println("stackoverflow: " + link + ": " + lastUpdateResource);
 
-            if(linkDomain.getDateTime().isBefore(lastUpdateResource)) {
-                 requestToBot(linkDomain, lastUpdateResource);
+                if(linkDomain.getDateTime().isBefore(lastUpdateResource)) {
+                    requestToBot(linkDomain, lastUpdateResource);
+                }
+            } catch (Exception e) {
+                log.atError()
+                    .addKeyValue("action", "try to get response from github")
+                    .addKeyValue("link", link)
+                    .log();
             }
+
 
         }
     }
@@ -76,16 +84,24 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
     private void requestToGitHubLink(String link) {
         Matcher matcher = githubPatter.matcher(link);
         if(matcher.find()) {
-            String owner = matcher.group("owner");
-            String repo = matcher.group("repo");
+            try {
+                String owner = matcher.group("owner");
+                String repo = matcher.group("repo");
 
-            OffsetDateTime lastUpdateResource = gitHubClient.getLastUpdate(owner, repo).dateOfLastUpdate();
-            LinkDomain linkDomain = repository.getLinkInformation(link);
+                OffsetDateTime lastUpdateResource = gitHubClient.getLastUpdate(owner, repo).dateOfLastUpdate();
+                LinkDomain linkDomain = repository.getLinkInformation(link);
 
-            System.out.println("github: " + link + ": " + lastUpdateResource);
-            if(linkDomain.getDateTime().isBefore(lastUpdateResource)) {
-                requestToBot(linkDomain, lastUpdateResource);
+                System.out.println("github: " + link + ": " + lastUpdateResource);
+                if(linkDomain.getDateTime().isBefore(lastUpdateResource)) {
+                    requestToBot(linkDomain, lastUpdateResource);
+                }
+            } catch (Exception e) {
+                log.atError()
+                    .addKeyValue("action", "try to get response from stackoverflow")
+                    .addKeyValue("link", link)
+                    .log();
             }
+
         }
     }
 

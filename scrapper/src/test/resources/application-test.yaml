@@ -1,0 +1,24 @@
+bot:
+  url: ${wiremock.server.baseUrl}
+
+app:
+  scheduler:
+    interval: 2s
+  github:
+    token: ${GITHUB_TOKEN}
+    accept-name: Accept
+    accept-value: application/vnd.github+json
+    authorization-name: Authorization
+    authorization-value: Bearer ${app.github.token}
+    github-api-name: X-GitHub-Api-Version
+    github-api-value: 2022-11-28
+    base-url: ${wiremock.server.baseUrl}
+  error:
+    scrapper-controller:
+      incorrect-response-parameter: Некорректные параметры запроса
+      chat-exist: Чат уже существует
+      chat-success-registered: Чат зарегистрирован
+      link-success-adding: Ссылка успешно добавлена
+      incorrect-add-link-response-parameter: Некорректные параметры запроса
+      chat-not-exist: Чат не существует
+      link-being-track: Ссылка уже отслеживается

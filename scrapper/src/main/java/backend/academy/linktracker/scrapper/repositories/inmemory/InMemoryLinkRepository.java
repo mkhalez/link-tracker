@@ -157,7 +157,7 @@ public class InMemoryLinkRepository implements IRepository {
 
     @Override
     public void addLink(long chatId, String link, List<String> tags, OffsetDateTime offsetDateTime) {
-        LinkDomain linkDomain = new LinkDomain(link, tags, OffsetDateTime.now(), idGenerator++);
+        LinkDomain linkDomain = new LinkDomain(link, tags,offsetDateTime, idGenerator++);
         chatToLinks.get(chatId).put(link, linkDomain);
         linkToChat.computeIfAbsent(linkDomain.getLink(), k-> new HashSet<>()).add(chatId);
 
