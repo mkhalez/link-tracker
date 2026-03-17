@@ -1,42 +1,32 @@
 package backend.academy.linktracker.bot.service.handlers;
 
 import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
-import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
-import jakarta.validation.constraints.NotEmpty;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.ConfigurationProperties;
+import com.pengrad.telegrambot.request.SendMessage;
+import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
-@RequiredArgsConstructor
-@ConfigurationProperties(prefix = "app.handlers.start")
 @Validated
+@Service
 public class StartCommandHandler implements CommandHandler {
-    @NotEmpty
-    private final String name;
-
-    @NotEmpty
-    private final String description;
-
-    @NotEmpty
-    private final String response;
-
-    @Autowired
-    private TelegramBot bot;
+    private static final String NAME = "/start";
+    private static final String DESCRIPTION = "Начать работу с ботом";
+    private static final String RESPONSE = "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";
 
     @Override
-    public void handle(Update update) {
-        TelegramSenderTool.senMessage(update, bot, response);
+    public SendMessage handle(Update update) {
+        long chatId = update.message().chat().id();
+
+        return new SendMessage(chatId, RESPONSE);
     }
 
     @Override
     public String getCommand() {
-        return name;
+        return NAME;
     }
 
     @Override
     public String getDescription() {
-        return description;
+        return DESCRIPTION;
     }
 }

@@ -2,55 +2,19 @@ package backend.academy.linktracker.bot.service.handlers;
 
 import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
 import backend.academy.linktracker.bot.service.handlers.interfaces.CommandMeta;
-import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
-import jakarta.annotation.PostConstruct;
-import jakarta.validation.constraints.NotEmpty;
+import com.pengrad.telegrambot.request.SendMessage;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.validation.annotation.Validated;
+import org.springframework.stereotype.Service;
 
-@RequiredArgsConstructor
-@Validated
-@ConfigurationProperties(prefix = "app.handlers.help")
+@Service
 public class HelpCommandHandler implements CommandHandler {
-    @NotEmpty
-    private final String name;
+    private static final String NAME = "/help";
+    private static final String DESCRIPTION = "Получать список доступных команд";
+    private String response = "Cписок доступных команд";
 
-    @NotEmpty
-    private final String description;
-
-    @NotEmpty
-    private final String responseFromFile;
-
-    @Autowired
-    private TelegramBot bot;
-
-    private String response;
-
-    @Autowired
-    private List<CommandMeta> commandMetasList;
-
-    @Override
-    public void handle(Update update) {
-        TelegramSenderTool.senMessage(update, bot, response);
-    }
-
-    @Override
-    public String getCommand() {
-        return name;
-    }
-
-    @Override
-    public String getDescription() {
-        return description;
-    }
-
-    @PostConstruct
-    void createListOfCommands() {
-        StringBuilder stringBuilder = new StringBuilder(responseFromFile);
+    public HelpCommandHandler(List<CommandMeta> commandMetasList) {
+        StringBuilder stringBuilder = new StringBuilder(response);
         stringBuilder.append(":\n");
 
         for (var commandMeta : commandMetasList) {
@@ -61,8 +25,24 @@ public class HelpCommandHandler implements CommandHandler {
                     .append("\n");
         }
 
-        stringBuilder.append(description).append(": ").append(name);
+        stringBuilder.append(DESCRIPTION).append(": ").append(NAME);
 
         response = stringBuilder.toString();
+    }
+
+    @Override
+    public SendMessage handle(Update update) {
+        long chatId = update.message().chat().id();
+        return new SendMessage(chatId, response);
+    }
+
+    @Override
+    public String getCommand() {
+        return NAME;
+    }
+
+    @Override
+    public String getDescription() {
+        return DESCRIPTION;
     }
 }
