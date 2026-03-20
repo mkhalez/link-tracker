@@ -1,0 +1,48 @@
+package backend.academy.linktracker.scrapper.repository;
+
+import backend.academy.linktracker.scrapper.repository.dto.LinkDTO;
+import backend.academy.linktracker.scrapper.repository.interfaces.IRepository;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class ScrapperRepository implements IRepository {
+    private final Map<Long, Set<ChatDomain>> links = new HashMap<>();
+
+    @Override
+    public void addChat(long chatId) {
+        links.put(chatId, new HashSet<>());
+    }
+
+    @Override
+    public void addLink(long chatId, LinkDTO linkDTO) {
+        links.get(chatId).add(new ChatDomain(linkDTO.link(), linkDTO.tags()));
+    }
+
+    @Override
+    public void removeLink(long chatId, String link) {
+        links.get(chatId).remove(new ChatDomain(link, null));
+    }
+
+    @Override
+    public void removeChat(long chatId) {
+        links.remove(chatId);
+    }
+
+    @Override
+    public List<LinkDTO> getLinks(long chatId) {
+        return links.get(chatId)
+            .stream()
+            .map(entity -> new LinkDTO(entity.getLink(), entity.getTags()))
+            .toList();
+    }
+
+    @Override
+    public boolean isChatExist(long chatId) {
+        return links.containsKey(chatId);
+    }
+}

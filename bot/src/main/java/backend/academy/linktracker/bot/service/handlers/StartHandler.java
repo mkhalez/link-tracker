@@ -4,11 +4,9 @@ import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandle
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
 
-@Validated
 @Service
-public class StartCommandHandler implements CommandHandler {
+public class StartHandler implements CommandHandler {
     private static final String NAME = "/start";
     private static final String DESCRIPTION = "Начать работу с ботом";
     private static final String RESPONSE = "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";

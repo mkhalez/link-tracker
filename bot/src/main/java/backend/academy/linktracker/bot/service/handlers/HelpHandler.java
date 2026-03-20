@@ -8,12 +8,12 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
-public class HelpCommandHandler implements CommandHandler {
+public class HelpHandler implements CommandHandler {
     private static final String NAME = "/help";
     private static final String DESCRIPTION = "Получать список доступных команд";
     private String response = "Cписок доступных команд";
 
-    public HelpCommandHandler(List<CommandMeta> commandMetasList) {
+    public HelpHandler(List<CommandMeta> commandMetasList) {
         StringBuilder stringBuilder = new StringBuilder(response);
         stringBuilder.append(":\n");
 

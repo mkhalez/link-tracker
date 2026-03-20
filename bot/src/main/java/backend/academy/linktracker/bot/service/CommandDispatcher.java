@@ -2,6 +2,9 @@ package backend.academy.linktracker.bot.service;
 
 import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
 import com.pengrad.telegrambot.Callback;
+import backend.academy.linktracker.bot.service.repository.UserContext;
+import backend.academy.linktracker.bot.service.repository.UserState;
+import backend.academy.linktracker.bot.service.repository.interfaces.UserContextRepository;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.BotCommand;
 import com.pengrad.telegrambot.model.Update;
@@ -27,28 +30,41 @@ public class CommandDispatcher {
     private final Environment environment;
     private static final String UNDEFINED_COMMAND =
             "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
+    private final UserContextRepository repository;
 
-    public CommandDispatcher(List<CommandHandler> handlersList, TelegramBot bot, Environment environment) {
+    public CommandDispatcher(List<CommandHandler> handlersList, TelegramBot bot, Environment environment, UserContextRepository repository) {
         this.handlers =
                 handlersList.stream().collect(Collectors.toMap(CommandHandler::getCommand, Function.identity()));
         this.bot = bot;
         this.environment = environment;
+        this.repository = repository;
     }
 
     public void processUpdate(Update update) {
         if (update.message() != null && update.message().text() != null) {
             String command = parseCommand(update.message().text());
+            long chatId = update.message().chat().id();
+            UserContext context = repository.getContext(chatId);
+            UserState state = context.state();
 
-            CommandHandler handler = handlers.get(command);
-
-            if (handler != null) {
-                SendMessage message = handler.handle(update);
-                sendMessageToUser(update, message);
+            if (!command.startsWith("/") && state != UserState.DEFAULT) {
+                invoke(context.initiatorCommand(), update);
+            } else if(command.startsWith("/")) {
+                repository.reset(chatId);
+                invoke(command, update);
             } else {
                 SendMessage notFoundHandlerMessage =
-                        new SendMessage((long) update.message().chat().id(), UNDEFINED_COMMAND);
+                    new SendMessage((long) update.message().chat().id(), UNDEFINED_COMMAND);
                 sendMessageToUser(update, notFoundHandlerMessage);
             }
+        }
+    }
+
+    private void invoke(String command, Update update) {
+        CommandHandler handler = handlers.get(command);
+        if (handler != null) {
+            SendMessage message = handler.handle(update);
+            sendMessageToUser(update, message);
         }
     }
 
