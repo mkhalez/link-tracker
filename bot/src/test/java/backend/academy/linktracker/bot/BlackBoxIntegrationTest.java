@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import backend.academy.linktracker.bot.client.dto.AddLinkRequest;
 import backend.academy.linktracker.bot.controller.UpdateController;
 import backend.academy.linktracker.bot.controller.dto.LinkUpdate;
-import backend.academy.linktracker.bot.properties.ControllerUpdateProperties;
-import backend.academy.linktracker.bot.service.telegram.TelegramSenderTool;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pengrad.telegrambot.TelegramBot;
 import java.util.ArrayList;
@@ -31,13 +29,7 @@ public class BlackBoxIntegrationTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @MockitoBean
-    private TelegramSenderTool telegramSenderTool;
-
-    @MockitoBean
     private TelegramBot bot;
-
-    @MockitoBean
-    private ControllerUpdateProperties properties;
 
     @Test
     void PostResponseOnUpdate() {

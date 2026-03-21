@@ -6,13 +6,13 @@ import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.SendResponse;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import java.io.IOException;
 
 @RestController
 @RequestMapping("/updates")
@@ -26,9 +26,7 @@ public class UpdateController {
     public String getUpdate(@RequestBody @Valid LinkUpdate linkUpdate) {
         linkUpdate.tgChatIds().forEach(id -> sendMessage(id, linkUpdate.description()));
 
-        log.atInfo()
-            .addKeyValue("url", linkUpdate.url())
-            .log("received update from scrapper");
+        log.atInfo().addKeyValue("url", linkUpdate.url()).log("received update from scrapper");
         return GETTING_SUCCESS_UPDATE;
     }
 
@@ -39,24 +37,22 @@ public class UpdateController {
             @Override
             public void onResponse(SendMessage request, SendResponse response) {
                 log.atInfo()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("message", text)
-                    .addKeyValue("telegram_ok", response.isOk())
-                    .addKeyValue("telegram_description", response.description())
-                    .log("telegram request processed successfully");
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("message", text)
+                        .addKeyValue("telegram_ok", response.isOk())
+                        .addKeyValue("telegram_description", response.description())
+                        .log("telegram request processed successfully");
             }
 
             @Override
             public void onFailure(SendMessage request, IOException e) {
                 log.atError()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("request_text", text)
-                    .addKeyValue("telegram_description", request.getText())
-                    .setCause(e)
-                    .log("failed to send message to Telegram");
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("request_text", text)
+                        .addKeyValue("telegram_description", request.getText())
+                        .setCause(e)
+                        .log("failed to send message to Telegram");
             }
         });
     }
-
-
 }

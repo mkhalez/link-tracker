@@ -7,28 +7,36 @@ import backend.academy.linktracker.scrapper.controllers.dto.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
-import backend.academy.linktracker.scrapper.properties.BotProperties;
 import backend.academy.linktracker.scrapper.services.ILinkUpdaterService;
 import java.time.OffsetDateTime;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 
 @Service
-@AllArgsConstructor
 @Slf4j
 public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
     private final IRepository repository;
     private final GitHubClient gitHubClient;
     private final BotClient botClient;
-    private final BotProperties properties;
+    private final StackOverflowClient stackOverflowClient;
+
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
-    private final StackOverflowClient stackOverflowClient;
-    private final String OBJECT = this.getClass().getSimpleName();
+    private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
+
+    public LinkUpdaterServiceImpl(
+            IRepository repository,
+            GitHubClient gitHubClient,
+            BotClient botClient,
+            StackOverflowClient stackOverflowClient) {
+        this.repository = repository;
+        this.gitHubClient = gitHubClient;
+        this.botClient = botClient;
+        this.stackOverflowClient = stackOverflowClient;
+    }
 
     @Override
     public void update() {
@@ -38,14 +46,12 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
     private void processLink(String link) {
         requestToGitHubLink(link);
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "requestToGitHubLink")
                 .addKeyValue("link", link)
                 .log();
 
         requestToStackoverflowLink(link);
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "requestToStackoverflowLink")
                 .addKeyValue("link", link)
                 .log();
@@ -103,7 +109,7 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
             LinkUpdate linkUpdate = new LinkUpdate(
                     linkDomain.getId(),
                     linkDomain.getLink(),
-                    properties.getDescription() + linkDomain.getLink(),
+                    UPDATE_BY_LINK + linkDomain.getLink(),
                     repository.getChatsOfLink(linkDomain.getLink()));
 
             repository.changeDateOfUpdate(linkDomain.getLink(), lastUpdateResource);

@@ -3,22 +3,23 @@ package backend.academy.linktracker.scrapper.services.implementation;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
-import backend.academy.linktracker.scrapper.properties.ScrapperProperties;
 import backend.academy.linktracker.scrapper.services.ILinkService;
 import java.time.OffsetDateTime;
 import java.util.List;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
-@AllArgsConstructor
 @Slf4j
 public class LinkServiceImpl implements ILinkService {
-    private IRepository repository;
-    private ScrapperProperties properties;
-    private final String OBJECT = this.getClass().getSimpleName();
+    private final IRepository repository;
+    private static final String LINK_BEING_TRACK = "Ссылка уже отслеживается";
+    private static final String CHAT_NOT_EXIST = "Чат не существует";
+
+    public LinkServiceImpl(IRepository repository) {
+        this.repository = repository;
+    }
 
     @Override
     public void registerLink(long chatId, String link, List<String> tags) {
@@ -27,18 +28,15 @@ public class LinkServiceImpl implements ILinkService {
         if (repository.containsLink(chatId, link)) {
             final String EXCEPTION_MESSAGE = "ссылка: " + link + "в чате: " + chatId + "уже отслеживается";
             log.atError()
-                    .addKeyValue("object", OBJECT)
                     .addKeyValue("action", "registerLink")
                     .addKeyValue("exception message", EXCEPTION_MESSAGE)
                     .addKeyValue("chat id", chatId)
                     .addKeyValue("link", link)
                     .log();
-            throw new ScrapperControllerException(
-                    EXCEPTION_MESSAGE, properties.getLinkBeingTrack(), HttpStatus.CONFLICT);
+            throw new ScrapperControllerException(EXCEPTION_MESSAGE, LINK_BEING_TRACK, HttpStatus.CONFLICT);
         }
 
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "registerLink")
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
@@ -51,7 +49,6 @@ public class LinkServiceImpl implements ILinkService {
     public List<LinkDomain> getLinks(long chatId) {
         checkChatExisting(chatId);
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "getLinks")
                 .addKeyValue("chat id", chatId)
                 .log();
@@ -62,7 +59,6 @@ public class LinkServiceImpl implements ILinkService {
     public LinkDomain removeLink(long chatId, String link) {
         checkChatExisting(chatId);
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "removeLink")
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
@@ -75,14 +71,12 @@ public class LinkServiceImpl implements ILinkService {
             final String EXCEPTION_MESSAGE = "чат с id: " + chatId + " не зарегистрирован";
 
             log.atError()
-                    .addKeyValue("object", OBJECT)
                     .addKeyValue("action", "checkChatExisting")
                     .addKeyValue("exception message", EXCEPTION_MESSAGE)
                     .addKeyValue("chat id", chatId)
                     .log();
 
-            throw new ScrapperControllerException(
-                    EXCEPTION_MESSAGE, properties.getChatNotExist(), HttpStatus.NOT_FOUND);
+            throw new ScrapperControllerException(EXCEPTION_MESSAGE, CHAT_NOT_EXIST, HttpStatus.NOT_FOUND);
         }
     }
 }

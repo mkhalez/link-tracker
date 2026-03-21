@@ -3,7 +3,6 @@ server:
 
 bot:
   url: http://localhost:8080
-  description: "Обновление по ссылке: "
 
 spring:
   application:
@@ -29,15 +28,5 @@ app:
   scheduler:
     interval: 5s
 
-  error:
-    scrapper-controller:
-      incorrect-response-parameter: Некорректные параметры запроса
-      chat-exist: Чат уже существует
-      chat-success-registered: Чат зарегистрирован
-      link-success-adding: Ссылка успешно добавлена
-      incorrect-add-link-response-parameter: Некорректные параметры запроса
-      chat-not-exist: Чат не существует
-      link-being-track: Ссылка уже отслеживается
-      base-url: api.github.com/repos
 
 

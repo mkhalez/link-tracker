@@ -2,24 +2,22 @@ package backend.academy.linktracker.scrapper.infrastructure.globalexceptionhandl
 
 import backend.academy.linktracker.scrapper.controllers.dto.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
-import backend.academy.linktracker.scrapper.properties.ScrapperProperties;
 import java.util.Arrays;
 import java.util.List;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
-@AllArgsConstructor
 @Slf4j
 public class GlobalExceptionHandler {
-    private ScrapperProperties scrapperProperties;
+    private static final String INCORRECT_ADD_LINK_RESPONSE_PARAMETER = "Некорректные параметры запроса";
 
     @ExceptionHandler
     public ResponseEntity<ApiErrorResponse> catchIncorrectRequestParametersException(ScrapperControllerException e) {
@@ -39,8 +37,8 @@ public class GlobalExceptionHandler {
         HandlerMethodValidationException.class,
         MissingRequestHeaderException.class
     })
-    public ResponseEntity<ApiErrorResponse> catchIncorrectParameterException(Exception e) {
-        String description = scrapperProperties.getIncorrectResponseParameter();
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiErrorResponse catchIncorrectParameterException(Exception e) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
         log.atError()
@@ -48,7 +46,7 @@ public class GlobalExceptionHandler {
                 .addKeyValue("status", status)
                 .log();
 
-        return new ResponseEntity<>(createApiErrorResponse(e, description, status.toString()), status);
+        return createApiErrorResponse(e, INCORRECT_ADD_LINK_RESPONSE_PARAMETER, status.toString());
     }
 
     private List<String> getStackTrace(StackTraceElement[] stackTraceElements) {

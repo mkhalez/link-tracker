@@ -17,9 +17,9 @@ public class CancelHandler implements CommandHandler {
     public SendMessage handle(Update update) {
         long chatId = update.message().chat().id();
         log.atInfo()
-            .addKeyValue("command", NAME)
-            .addKeyValue("response", RESPONSE)
-            .log();
+                .addKeyValue("command", NAME)
+                .addKeyValue("response", RESPONSE)
+                .log();
         return new SendMessage(chatId, RESPONSE);
     }
 

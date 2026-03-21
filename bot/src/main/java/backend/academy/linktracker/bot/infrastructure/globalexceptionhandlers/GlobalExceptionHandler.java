@@ -1,8 +1,8 @@
 package backend.academy.linktracker.bot.infrastructure.globalexceptionhandlers;
 
+import backend.academy.linktracker.bot.client.dto.ApiErrorResponse;
 import java.util.Arrays;
 import java.util.List;
-import backend.academy.linktracker.bot.client.dto.ApiErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -18,7 +18,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
         MethodArgumentTypeMismatchException.class,
         HandlerMethodValidationException.class,
-        MissingRequestHeaderException.class})
+        MissingRequestHeaderException.class
+    })
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiErrorResponse catchIncorrectParameterException(Exception e) {
         return createApiErrorResponse(e, GETTING_FAIL_UPDATE, HttpStatus.BAD_REQUEST.toString());

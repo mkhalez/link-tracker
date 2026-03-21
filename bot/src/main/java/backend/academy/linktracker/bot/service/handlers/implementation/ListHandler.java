@@ -1,10 +1,9 @@
 package backend.academy.linktracker.bot.service.handlers.implementation;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
-import backend.academy.linktracker.bot.client.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.client.dto.LinkResponse;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
-import backend.academy.linktracker.bot.service.handlers.CommandHandler;
+import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import java.util.List;
@@ -15,7 +14,7 @@ import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 @Slf4j
-public class ListHandler implements CommandHandler {
+public class ListHandler extends AbstractCommandHandler {
     private final IContextRepository repository;
     private final ScrapperClient scrapperClient;
     private static final String NAME = "/list";
@@ -42,32 +41,24 @@ public class ListHandler implements CommandHandler {
                     .map(LinkResponse::url)
                     .collect(Collectors.joining("\n"));
 
-            if(response.isBlank()) {
+            if (response.isBlank()) {
                 log.atInfo()
-                    .addKeyValue("command", NAME)
-                    .addKeyValue("response", NO_LINKS)
-                    .log();
+                        .addKeyValue("command", NAME)
+                        .addKeyValue("response", NO_LINKS)
+                        .log();
                 return new SendMessage(id, NO_LINKS);
             } else {
                 response = LINKS_RESPONSE + "\n" + response;
                 log.atInfo()
-                    .addKeyValue("command", NAME)
-                    .addKeyValue("response", response)
-                    .log();
+                        .addKeyValue("command", NAME)
+                        .addKeyValue("response", response)
+                        .log();
                 return new SendMessage(id, response);
             }
         } catch (HttpClientErrorException e) {
-            ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
-            log.atError()
-                .addKeyValue("command", NAME)
-                .addKeyValue("description", apiErrorResponse.description())
-                .addKeyValue("status code", apiErrorResponse.code())
-                .addKeyValue("exception name", apiErrorResponse.exceptionName())
-                .addKeyValue("stacktrace", apiErrorResponse.stacktrace())
-                .log();
-            return new SendMessage(id, apiErrorResponse.description());
-        } finally{
-           repository.reset(id);
+            return handleException(NAME, id, e);
+        } finally {
+            repository.reset(id);
         }
     }
 

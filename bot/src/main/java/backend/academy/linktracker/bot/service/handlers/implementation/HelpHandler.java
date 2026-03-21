@@ -35,9 +35,7 @@ public class HelpHandler implements CommandHandler {
     @Override
     public SendMessage handle(Update update) {
         long chatId = update.message().chat().id();
-        log.atInfo()
-            .addKeyValue("command", NAME)
-            .log();
+        log.atInfo().addKeyValue("command", NAME).log();
         return new SendMessage(chatId, response);
     }
 

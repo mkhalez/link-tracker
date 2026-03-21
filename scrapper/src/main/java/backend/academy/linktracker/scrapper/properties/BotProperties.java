@@ -16,5 +16,4 @@ import org.springframework.validation.annotation.Validated;
 @NoArgsConstructor
 public class BotProperties {
     private @NotEmpty String url;
-    private @NotEmpty String description;
 }

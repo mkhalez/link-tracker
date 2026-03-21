@@ -18,7 +18,6 @@ public class InMemoryLinkRepository implements IRepository {
     private final Map<Long, Map<String, LinkDomain>> chatToLinks = new HashMap<>();
     private final Map<String, Set<Long>> linkToChat = new HashMap<>();
     private long idGenerator = 1;
-    private final String OBJECT = this.getClass().getSimpleName();
 
     @Override
     public void changeDateOfUpdate(String link, OffsetDateTime newDate) {
@@ -27,7 +26,6 @@ public class InMemoryLinkRepository implements IRepository {
                 .forEach(linkDomainMap -> linkDomainMap.get(link).setDateTime(newDate));
 
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "changeDateOfUpdate")
                 .addKeyValue("link", link)
                 .addKeyValue("new date", newDate)
@@ -37,7 +35,6 @@ public class InMemoryLinkRepository implements IRepository {
     @Override
     public boolean containsLink(long chatId, String link) {
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "containsLink")
                 .addKeyValue("link", link)
                 .addKeyValue("chat id", chatId)
@@ -48,7 +45,6 @@ public class InMemoryLinkRepository implements IRepository {
     @Override
     public List<Long> getChatsOfLink(String link) {
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "getChatsOfLink")
                 .addKeyValue("link", link)
                 .log();
@@ -58,7 +54,6 @@ public class InMemoryLinkRepository implements IRepository {
     @Override
     public LinkDomain getLinkInformation(String link) {
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "getLinkInformation")
                 .addKeyValue("link", link)
                 .log();
@@ -73,7 +68,6 @@ public class InMemoryLinkRepository implements IRepository {
     @Override
     public List<LinkDomain> getLinks(long chatId) {
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "getLinks")
                 .addKeyValue("chat id", chatId)
                 .log();
@@ -91,7 +85,6 @@ public class InMemoryLinkRepository implements IRepository {
         }
 
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "removeLink")
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
@@ -102,19 +95,13 @@ public class InMemoryLinkRepository implements IRepository {
 
     @Override
     public Set<Long> getRegisteredChats() {
-        log.atInfo()
-                .addKeyValue("object", OBJECT)
-                .addKeyValue("action", "getRegisteredChats")
-                .log();
+        log.atInfo().addKeyValue("action", "getRegisteredChats").log();
         return registeredChat;
     }
 
     @Override
     public List<String> getRegisteredLinks() {
-        log.atInfo()
-                .addKeyValue("object", OBJECT)
-                .addKeyValue("action", "getRegisteredLinks")
-                .log();
+        log.atInfo().addKeyValue("action", "getRegisteredLinks").log();
         return linkToChat.keySet().stream().toList();
     }
 
@@ -135,7 +122,6 @@ public class InMemoryLinkRepository implements IRepository {
         chatToLinks.remove(chatId);
 
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "removeChat")
                 .addKeyValue("chat id", chatId)
                 .log();
@@ -147,7 +133,6 @@ public class InMemoryLinkRepository implements IRepository {
         chatToLinks.put(chatId, new HashMap<>());
 
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "registerChat")
                 .addKeyValue("chat id", chatId)
                 .log();
@@ -160,7 +145,6 @@ public class InMemoryLinkRepository implements IRepository {
         linkToChat.computeIfAbsent(linkDomain.getLink(), k -> new HashSet<>()).add(chatId);
 
         log.atInfo()
-                .addKeyValue("object", OBJECT)
                 .addKeyValue("action", "registerChat")
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)

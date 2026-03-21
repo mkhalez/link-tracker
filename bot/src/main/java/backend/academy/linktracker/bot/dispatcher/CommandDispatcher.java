@@ -32,7 +32,11 @@ public class CommandDispatcher {
     private static final String UNDEFINED_COMMAND =
             "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
 
-    public CommandDispatcher(List<CommandHandler> handlersList, TelegramBot bot, Environment environment, IContextRepository repository) {
+    public CommandDispatcher(
+            List<CommandHandler> handlersList,
+            TelegramBot bot,
+            Environment environment,
+            IContextRepository repository) {
         this.handlers =
                 handlersList.stream().collect(Collectors.toMap(CommandHandler::getCommand, Function.identity()));
         this.bot = bot;
@@ -51,18 +55,16 @@ public class CommandDispatcher {
             if (!isCommand && state != UserState.DEFAULT) {
                 String usedCommand = context.initiatorCommand();
                 log.atInfo()
-                    .addKeyValue("text", update.message().text())
-                    .addKeyValue("command", usedCommand)
-                    .log("process text");
+                        .addKeyValue("text", update.message().text())
+                        .addKeyValue("command", usedCommand)
+                        .log("process text");
 
                 invoke(usedCommand, update);
                 return;
             }
 
             if (isCommand) {
-                log.atInfo()
-                    .addKeyValue("command", command)
-                    .log("process command");
+                log.atInfo().addKeyValue("command", command).log("process command");
                 repository.reset(chatId);
                 invoke(command, update);
                 return;
@@ -73,7 +75,7 @@ public class CommandDispatcher {
                 repository.reset(chatId);
 
                 SendMessage notFoundHandlerMessage =
-                    new SendMessage((long) update.message().chat().id(), UNDEFINED_COMMAND);
+                        new SendMessage((long) update.message().chat().id(), UNDEFINED_COMMAND);
                 sendMessageToUser(update, notFoundHandlerMessage);
             }
         }

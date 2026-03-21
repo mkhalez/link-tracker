@@ -1,13 +1,12 @@
 package backend.academy.linktracker.bot.service.handlers.implementation;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
-import backend.academy.linktracker.bot.client.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.client.dto.LinkResponse;
 import backend.academy.linktracker.bot.client.dto.RemoveLinkRequest;
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
-import backend.academy.linktracker.bot.service.handlers.CommandHandler;
+import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +15,7 @@ import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 @Slf4j
-public class UntrackHandler implements CommandHandler {
+public class UntrackHandler extends AbstractCommandHandler {
     private final IContextRepository repository;
     private final ScrapperClient scrapperClient;
     private static final String NAME = "/untrack";
@@ -40,10 +39,10 @@ public class UntrackHandler implements CommandHandler {
 
             default -> {
                 log.atError()
-                    .addKeyValue("context state", context.state())
-                    .addKeyValue("action", "was not recognized")
-                    .log();
-                yield  new SendMessage((long)update.message().chat().id(), UNDEFINED_STAGE);
+                        .addKeyValue("context state", context.state())
+                        .addKeyValue("action", "was not recognized")
+                        .log();
+                yield new SendMessage((long) update.message().chat().id(), UNDEFINED_STAGE);
             }
         };
     }
@@ -52,9 +51,9 @@ public class UntrackHandler implements CommandHandler {
         long chatId = update.message().chat().id();
         repository.updateState(chatId, UserState.WAITING_FOR_LINK, null, NAME);
         log.atInfo()
-            .addKeyValue("command", NAME)
-            .addKeyValue("status", UserState.DEFAULT)
-            .log();
+                .addKeyValue("command", NAME)
+                .addKeyValue("status", UserState.DEFAULT)
+                .log();
         return new SendMessage(chatId, LINK_REQUEST);
     }
 
@@ -65,23 +64,14 @@ public class UntrackHandler implements CommandHandler {
         try {
             LinkResponse linkResponse = scrapperClient.stopTrack(id, removeLinkRequest);
             log.atInfo()
-                .addKeyValue("command", NAME)
-                .addKeyValue("status", UserState.DEFAULT)
-                .addKeyValue("response", LINK_RESPONSE)
-                .log();
+                    .addKeyValue("command", NAME)
+                    .addKeyValue("status", UserState.DEFAULT)
+                    .addKeyValue("response", LINK_RESPONSE)
+                    .log();
             return new SendMessage(id, LINK_RESPONSE + linkResponse.url());
         } catch (HttpClientErrorException e) {
-            ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
-            log.atError()
-                .addKeyValue("command", NAME)
-                .addKeyValue("description", apiErrorResponse.description())
-                .addKeyValue("status code", apiErrorResponse.code())
-                .addKeyValue("exception name", apiErrorResponse.exceptionName())
-                .addKeyValue("stacktrace", apiErrorResponse.stacktrace())
-                .log();
-
-            return new SendMessage(id, apiErrorResponse.description());
-        } finally{
+            return handleException(NAME, id, e);
+        } finally {
             repository.reset(id);
         }
     }

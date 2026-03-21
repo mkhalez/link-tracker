@@ -25,17 +25,13 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class LinksScrapperController {
     private final ILinkService linkService;
-    private final String OBJECT = this.getClass().getSimpleName();
 
     @PostMapping
     public LinkResponse addLink(
             @RequestHeader("Tg-Chat-Id") @Positive long id, @RequestBody @Valid AddLinkRequest addLinkRequest) {
 
         linkService.registerLink(id, addLinkRequest.link(), addLinkRequest.tags());
-        log.atInfo()
-                .addKeyValue("object", OBJECT)
-                .addKeyValue("action", "add link")
-                .log();
+        log.atInfo().addKeyValue("action", "add link").log();
         return new LinkResponse(id, addLinkRequest.link(), addLinkRequest.tags());
     }
 
@@ -46,10 +42,7 @@ public class LinksScrapperController {
                 .map(linkDomain -> new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags()))
                 .toList();
 
-        log.atInfo()
-                .addKeyValue("object", OBJECT)
-                .addKeyValue("action", "get links")
-                .log();
+        log.atInfo().addKeyValue("action", "get links").log();
         return new ListLinksResponse(linkResponses, linkResponses.size());
     }
 
@@ -59,10 +52,7 @@ public class LinksScrapperController {
 
         LinkDomain linkDomain = linkService.removeLink(id, removeLinkRequest.uri());
 
-        log.atInfo()
-                .addKeyValue("object", OBJECT)
-                .addKeyValue("action", "remove link")
-                .log();
+        log.atInfo().addKeyValue("action", "remove link").log();
 
         return new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags());
     }
