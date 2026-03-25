@@ -1,31 +1,23 @@
 package backend.academy.linktracker.bot;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathTemplate;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import backend.academy.linktracker.bot.properties.TelegramProperties;
+import backend.academy.linktracker.bot.service.BotListener;
 import com.pengrad.telegrambot.TelegramBot;
-import com.pengrad.telegrambot.UpdatesListener;
-import com.pengrad.telegrambot.model.Message;
-import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.model.User;
-import com.pengrad.telegrambot.request.GetUpdates;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CountDownLatch;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import org.assertj.core.api.WithAssertions;
-import org.junit.jupiter.api.AfterEach;
+import org.awaitility.Awaitility;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,34 +39,91 @@ class TelegramBotIntegrationTest implements WithAssertions {
     @Autowired
     TelegramProperties telegramProperties;
 
-    @AfterEach
-    void clearUpdatesListener() {
-        telegramBot.removeGetUpdatesListener();
+    @Autowired
+    BotListener botListener;
+
+    @BeforeEach
+    void resetWireMock() {
+        com.github.tomakehurst.wiremock.client.WireMock.resetAllRequests();
+        com.github.tomakehurst.wiremock.client.WireMock.resetAllScenarios();
     }
 
     @Test
-    void nonExistingTokenRequest() {
+    void checkStartCommand() throws InterruptedException {
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
+                .inScenario("StartCommandScenario")
+                .whenScenarioStateIs(STARTED)
                 .willReturn(aResponse()
-                        .withStatus(404)
-                        .withBody("{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}")));
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                            {
+                              "ok": true,
+                              "result": [
+                                {
+                                  "update_id": 1,
+                                  "message": {
+                                    "message_id": 1,
+                                    "from": {
+                                      "id": 1,
+                                      "is_bot": false,
+                                      "first_name": "Test",
+                                      "username": "testuser"
+                                    },
+                                    "chat": {
+                                      "id": 1,
+                                      "type": "private"
+                                    },
+                                    "date": 1234567890,
+                                    "text": "/start"
+                                  }
+                                }
+                              ]
+                            }
+                            """))
+                .willSetStateTo("CommandReceived"));
 
-        var getUpdatesRequest = new GetUpdates();
-        var getUpdatesResponse = telegramBot.execute(getUpdatesRequest);
+        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
+                .inScenario("StartCommandScenario")
+                .whenScenarioStateIs("CommandReceived")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                            {
+                              "ok": true,
+                              "result": []
+                            }
+                            """)));
 
-        assertFalse(getUpdatesResponse.isOk());
-        assertEquals(404, getUpdatesResponse.errorCode());
+        stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                            {
+                                "ok" : true
+                            }
+                            """)));
 
-        verify(
-                1,
-                postRequestedFor(urlPathTemplate("/bot{token}/getUpdates"))
-                        .withPathParam("token", equalTo(telegramProperties.getToken())));
+        String expectedText = "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";
+        String encodedText =
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
+
+        Awaitility.await()
+                .atMost(5, TimeUnit.SECONDS)
+                .pollInterval(100, TimeUnit.MILLISECONDS)
+                .untilAsserted(() -> {
+                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                            .withRequestBody(containing("chat_id=1"))
+                            .withRequestBody(containing("text=" + encodedText)));
+                });
     }
 
     @Test
-    void updatesListenerReceivesUpdates() throws InterruptedException {
+    void checkHelpCommand() throws InterruptedException {
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("Updates Listener")
+                .inScenario("HelpCommandScenario")
                 .whenScenarioStateIs(STARTED)
                 .willReturn(aResponse()
                         .withStatus(200)
@@ -84,31 +133,31 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                   "ok": true,
                                   "result": [
                                     {
-                                      "update_id": 123456,
+                                      "update_id": 2,
                                       "message": {
-                                        "message_id": 1,
+                                        "message_id": 2,
                                         "from": {
-                                          "id": 987654321,
+                                          "id": 2,
                                           "is_bot": false,
                                           "first_name": "Test",
                                           "username": "testuser"
                                         },
                                         "chat": {
-                                          "id": 987654321,
+                                          "id": 2,
                                           "type": "private"
                                         },
                                         "date": 1234567890,
-                                        "text": "Hello Bot"
+                                        "text": "/help"
                                       }
                                     }
                                   ]
                                 }
                                 """))
-                .willSetStateTo("Updates Received"));
+                .willSetStateTo("CommandReceived"));
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("Updates Listener")
-                .whenScenarioStateIs("Updates Received")
+                .inScenario("HelpCommandScenario")
+                .whenScenarioStateIs("CommandReceived")
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -119,28 +168,100 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                 }
                                 """)));
 
-        List<Update> receivedUpdates = new CopyOnWriteArrayList<>();
-        CountDownLatch latch = new CountDownLatch(1);
+        stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                                {
+                                    "ok" : true
+                                }
+                                """)));
 
-        telegramBot.setUpdatesListener(updates -> {
-            receivedUpdates.addAll(updates);
-            latch.countDown();
-            return UpdatesListener.CONFIRMED_UPDATES_ALL;
-        });
+        String expectedText = "Cписок доступных команд:\n" + "Начать работу с ботом: /start\n"
+                + "Получать список доступных команд: /help";
+        String encodedText =
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
-        boolean received = latch.await(10, TimeUnit.SECONDS);
+        Awaitility.await()
+                .atMost(5, TimeUnit.SECONDS)
+                .pollInterval(100, TimeUnit.MILLISECONDS)
+                .untilAsserted(() -> {
+                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                            .withRequestBody(containing("chat_id=2"))
+                            .withRequestBody(containing("text=" + encodedText)));
+                });
+    }
 
-        assertTrue(received);
-        assertThat(receivedUpdates)
-                .hasSize(1)
-                .first()
-                .returns(123456, Update::updateId)
-                .extracting(Update::message)
-                .returns("Hello Bot", Message::text)
-                .extracting(Message::from)
-                .returns("testuser", User::username);
+    @Test
+    void checkUndefinedCommand() throws InterruptedException {
+        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
+                .inScenario("UndefinedCommandScenario")
+                .whenScenarioStateIs(STARTED)
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                            {
+                              "ok": true,
+                              "result": [
+                                {
+                                  "update_id": 3,
+                                  "message": {
+                                    "message_id": 1,
+                                    "from": {
+                                      "id": 3,
+                                      "is_bot": false,
+                                      "first_name": "Test",
+                                      "username": "testuser"
+                                    },
+                                    "chat": {
+                                      "id": 3,
+                                      "type": "private"
+                                    },
+                                    "date": 1234567890,
+                                    "text": "/undefinded"
+                                  }
+                                }
+                              ]
+                            }
+                            """))
+                .willSetStateTo("CommandReceived"));
 
-        verify(postRequestedFor(urlPathTemplate("/bot{token}/getUpdates"))
-                .withPathParam("token", equalTo(telegramProperties.getToken())));
+        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
+                .inScenario("UndefinedCommandScenario")
+                .whenScenarioStateIs("CommandReceived")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                            {
+                              "ok": true,
+                              "result": []
+                            }
+                            """)));
+
+        stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                            {
+                                "ok" : true
+                            }
+                            """)));
+
+        String expectedText = "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
+        String encodedText =
+                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
+
+        Awaitility.await()
+                .atMost(5, TimeUnit.SECONDS)
+                .pollInterval(100, TimeUnit.MILLISECONDS)
+                .untilAsserted(() -> {
+                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                            .withRequestBody(containing("chat_id=3"))
+                            .withRequestBody(containing("text=" + encodedText)));
+                });
     }
 }
