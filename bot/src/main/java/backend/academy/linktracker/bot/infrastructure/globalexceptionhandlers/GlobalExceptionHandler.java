@@ -1,8 +1,8 @@
 package backend.academy.linktracker.bot.infrastructure.globalexceptionhandlers;
 
+import backend.academy.linktracker.bot.openapi.controller.model.ApiErrorResponse;
 import java.util.Arrays;
 import java.util.List;
-import backend.academy.linktracker.bot.openapi.controller.model.ApiErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,12 +26,13 @@ public class GlobalExceptionHandler {
     }
 
     private ApiErrorResponse createApiErrorResponse(Exception e, String description, String statusCode) {
-        return new ApiErrorResponse()
-            .description(description)
-            .code(statusCode)
-            .exceptionName(e.getClass().getSimpleName())
-            .exceptionMessage(e.getMessage())
-            .stacktrace(getStackTrace(e.getStackTrace()));
+        e.printStackTrace();
+        return new ApiErrorResponse(
+                description,
+                statusCode,
+                e.getClass().getSimpleName(),
+                e.getMessage(),
+                getStackTrace(e.getStackTrace()));
     }
 
     private List<String> getStackTrace(StackTraceElement[] stackTraceElements) {

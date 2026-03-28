@@ -2,8 +2,9 @@ package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
-import backend.academy.linktracker.scrapper.services.ILinkService;
+import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import backend.academy.linktracker.scrapper.services.LinkService;
+import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -12,17 +13,17 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public class LinkServiceImpl implements ILinkService {
-    private final IRepository repository;
+public class LinkServiceImpl implements LinkService {
+    private final UserRepository repository;
     private static final String LINK_BEING_TRACK = "Ссылка уже отслеживается";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
 
-    public LinkServiceImpl(IRepository repository) {
+    public LinkServiceImpl(UserRepository repository) {
         this.repository = repository;
     }
 
     @Override
-    public void registerLink(long chatId, String link, List<String> tags) {
+    public void registerLink(long chatId, URI link, List<String> tags) {
         checkChatExisting(chatId);
 
         if (repository.containsLink(chatId, link)) {
@@ -56,7 +57,7 @@ public class LinkServiceImpl implements ILinkService {
     }
 
     @Override
-    public LinkDomain removeLink(long chatId, String link) {
+    public LinkDomain removeLink(long chatId, URI link) {
         checkChatExisting(chatId);
         log.atInfo()
                 .addKeyValue("action", "removeLink")

@@ -1,8 +1,8 @@
 package backend.academy.linktracker.scrapper.infrastructure.configuration;
 
-import backend.academy.linktracker.scrapper.clients.BotClient;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
+import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
 import backend.academy.linktracker.scrapper.properties.BotProperties;
 import backend.academy.linktracker.scrapper.properties.GithubProperties;
 import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
@@ -32,14 +32,14 @@ public class ClientConfig {
     }
 
     @Bean
-    public BotClient telegramClient(RestClient.Builder builder, BotProperties properties) {
+    public BotClientApi telegramClient(RestClient.Builder builder, BotProperties properties) {
         RestClient restClient = builder.baseUrl(properties.getUrl()).build();
 
         RestClientAdapter adapter = RestClientAdapter.create(restClient);
         HttpServiceProxyFactory httpServiceProxyFactory =
                 HttpServiceProxyFactory.builderFor(adapter).build();
 
-        return httpServiceProxyFactory.createClient(BotClient.class);
+        return httpServiceProxyFactory.createClient(BotClientApi.class);
     }
 
     @Bean

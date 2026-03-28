@@ -1,12 +1,13 @@
 package backend.academy.linktracker.scrapper.services;
 
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
+import java.net.URI;
 import java.util.List;
 
-public interface ILinkService {
-    void registerLink(long chatId, String link, List<String> tags);
+public interface LinkService {
+    void registerLink(long chatId, URI link, List<String> tags);
 
     List<LinkDomain> getLinks(long chatId);
 
-    LinkDomain removeLink(long chatId, String link);
+    LinkDomain removeLink(long chatId, URI link);
 }

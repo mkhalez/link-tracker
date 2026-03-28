@@ -31,6 +31,7 @@ public class BotListener {
                     } else {
                         log.atError().setCause(e).log("unknown error in updates listener");
                     }
+                    e.printStackTrace();
                 });
     }
 }

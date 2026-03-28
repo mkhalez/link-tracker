@@ -8,6 +8,9 @@ info:
 paths:
   /updates:
     post:
+      tags:
+        - Controller
+      operationId: getUpdate
       summary: Отправить обновление
       requestBody:
         content:

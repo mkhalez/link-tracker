@@ -10,7 +10,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 
-import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -31,10 +33,10 @@ import org.wiremock.spring.EnableWireMock;
 @EnableWireMock
 public class ScrapperIntegrationTest {
     @Autowired
-    IRepository repository;
+    UserRepository repository;
 
     @Test
-    void CheckSchedulerSendUpdateSubscribers() {
+    void CheckSchedulerSendUpdateSubscribers() throws URISyntaxException {
         OffsetDateTime lastUpdate = OffsetDateTime.of(1961, 4, 12, 9, 7, 0, 0, ZoneOffset.ofHours(0));
         String link = "https://github.com/mkhalez/testbot";
 
@@ -57,8 +59,8 @@ public class ScrapperIntegrationTest {
         repository.registerChat(1);
         repository.registerChat(2);
         repository.registerChat(3);
-        repository.addLink(1, link, new ArrayList<>(), lastUpdate);
-        repository.addLink(2, link, new ArrayList<>(), lastUpdate);
+        repository.addLink(1, new URI(link), new ArrayList<>(), lastUpdate);
+        repository.addLink(2, new URI(link), new ArrayList<>(), lastUpdate);
 
         Awaitility.await()
                 .atMost(5, TimeUnit.SECONDS)
@@ -70,7 +72,7 @@ public class ScrapperIntegrationTest {
     }
 
     @Test
-    void CheckIncorrectResponseFromGitHub() {
+    void CheckIncorrectResponseFromGitHub() throws URISyntaxException {
         OffsetDateTime lastUpdate = OffsetDateTime.of(1961, 4, 12, 9, 7, 0, 0, ZoneOffset.ofHours(0));
         String link = "https://github.com/mkhalez/testbot";
 
@@ -103,8 +105,8 @@ public class ScrapperIntegrationTest {
         repository.registerChat(1);
         repository.registerChat(2);
         repository.registerChat(3);
-        repository.addLink(1, link, new ArrayList<>(), lastUpdate);
-        repository.addLink(2, link, new ArrayList<>(), lastUpdate);
+        repository.addLink(1, new URI(link), new ArrayList<>(), lastUpdate);
+        repository.addLink(2, new URI(link), new ArrayList<>(), lastUpdate);
 
         Awaitility.await()
                 .atMost(5, TimeUnit.SECONDS)

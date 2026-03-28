@@ -1,13 +1,14 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
-import backend.academy.linktracker.scrapper.clients.BotClient;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
-import backend.academy.linktracker.scrapper.controllers.dto.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
-import backend.academy.linktracker.scrapper.dto.LinkUpdate;
-import backend.academy.linktracker.scrapper.services.ILinkUpdaterService;
+import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
+import backend.academy.linktracker.scrapper.openapi.client.model.ApiErrorResponse;
+import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
+import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
+import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -17,20 +18,20 @@ import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 @Slf4j
-public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
-    private final IRepository repository;
+public class LinkUpdaterServiceImpl implements LinkUpdaterService {
+    private final UserRepository repository;
     private final GitHubClient gitHubClient;
-    private final BotClient botClient;
     private final StackOverflowClient stackOverflowClient;
+    private final BotClientApi botClient;
 
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
 
     public LinkUpdaterServiceImpl(
-            IRepository repository,
+            UserRepository repository,
             GitHubClient gitHubClient,
-            BotClient botClient,
+            BotClientApi botClient,
             StackOverflowClient stackOverflowClient) {
         this.repository = repository;
         this.gitHubClient = gitHubClient;
@@ -40,10 +41,11 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
 
     @Override
     public void update() {
-        repository.getRegisteredLinks().forEach(this::processLink);
+        repository.getRegisteredLinks().forEach(this::processUri);
     }
 
-    private void processLink(String link) {
+    private void processUri(URI uri) {
+        String link = uri.toString();
         requestToGitHubLink(link);
         log.atInfo()
                 .addKeyValue("action", "requestToGitHubLink")
@@ -65,10 +67,10 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
 
                 OffsetDateTime lastUpdateResource =
                         stackOverflowClient.getLastUpdate(id).items().getFirst().dateOfdLastUpdate();
-                LinkDomain linkDomain = repository.getLinkInformation(link);
+                LinkDomain linkDomain = repository.getLinkInformation(new URI(link));
                 System.out.println("stackoverflow: " + link + ": " + lastUpdateResource);
 
-                if (linkDomain.getDateTime().isBefore(lastUpdateResource)) {
+                if (linkDomain.getUpdatedDateTime().isBefore(lastUpdateResource)) {
                     requestToBot(linkDomain, lastUpdateResource);
                 }
             } catch (Exception e) {
@@ -76,6 +78,7 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
                         .addKeyValue("action", "try to get response from github")
                         .addKeyValue("link", link)
                         .log();
+                e.printStackTrace();
             }
         }
     }
@@ -89,10 +92,10 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
 
                 OffsetDateTime lastUpdateResource =
                         gitHubClient.getLastUpdate(owner, repo).dateOfLastUpdate();
-                LinkDomain linkDomain = repository.getLinkInformation(link);
+                LinkDomain linkDomain = repository.getLinkInformation(new URI(link));
 
                 System.out.println("github: " + link + ": " + lastUpdateResource);
-                if (linkDomain.getDateTime().isBefore(lastUpdateResource)) {
+                if (linkDomain.getUpdatedDateTime().isBefore(lastUpdateResource)) {
                     requestToBot(linkDomain, lastUpdateResource);
                 }
             } catch (Exception e) {
@@ -100,6 +103,7 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
                         .addKeyValue("action", "try to get response from stackoverflow")
                         .addKeyValue("link", link)
                         .log();
+                e.printStackTrace();
             }
         }
     }
@@ -118,11 +122,12 @@ public class LinkUpdaterServiceImpl implements ILinkUpdaterService {
             ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
             log.atError()
                     .addKeyValue("action", "update request to bot from scrapper")
-                    .addKeyValue("description", apiErrorResponse.description())
-                    .addKeyValue("status code", apiErrorResponse.code())
-                    .addKeyValue("exception name", apiErrorResponse.exceptionName())
-                    .addKeyValue("stacktrace", apiErrorResponse.stacktrace())
+                    .addKeyValue("description", apiErrorResponse.getDescription())
+                    .addKeyValue("status code", apiErrorResponse.getCode())
+                    .addKeyValue("exception name", apiErrorResponse.getExceptionName())
+                    .addKeyValue("stacktrace", apiErrorResponse.getStacktrace())
                     .log();
+            e.printStackTrace();
         }
     }
 }

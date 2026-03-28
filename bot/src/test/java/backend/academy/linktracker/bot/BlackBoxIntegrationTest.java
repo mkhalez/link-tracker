@@ -35,10 +35,11 @@ public class BlackBoxIntegrationTest {
 
     @Test
     void PostResponseOnUpdate() throws URISyntaxException {
-        LinkUpdate linkUpdate = new LinkUpdate().id(1L)
-            .url(new URI("https://github.com/mkhalez/testbot"))
-            .description("new update")
-            .tgChatIds(List.of(1L, 2L));
+        LinkUpdate linkUpdate = new LinkUpdate()
+                .id(1L)
+                .url(new URI("https://github.com/mkhalez/testbot"))
+                .description("new update")
+                .tgChatIds(List.of(1L, 2L));
 
         try {
             mockMvc.perform(post("/updates")
@@ -53,8 +54,8 @@ public class BlackBoxIntegrationTest {
     @Test
     void PostBadResponseOnUpdate() throws URISyntaxException {
         AddLinkRequest addLinkRequest = new AddLinkRequest()
-            .link(new URI("https://github.com/mkhalez/testbot"))
-            .tags(new ArrayList<>());
+                .link(new URI("https://github.com/mkhalez/testbot"))
+                .tags(new ArrayList<>());
         try {
             mockMvc.perform(post("/updates")
                             .contentType(MediaType.APPLICATION_JSON)

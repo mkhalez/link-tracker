@@ -6,9 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import backend.academy.linktracker.scrapper.controllers.dto.AddLinkRequest;
-import backend.academy.linktracker.scrapper.controllers.dto.RemoveLinkRequest;
+import backend.academy.linktracker.scrapper.openapi.controller.model.AddLinkRequest;
+import backend.academy.linktracker.scrapper.openapi.controller.model.RemoveLinkRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
 import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +33,8 @@ public class BlackBoxIntegrationTest {
         try {
             mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
 
-            AddLinkRequest addLinkRequest = new AddLinkRequest("https://github.com/mkhalez/testbot", new ArrayList<>());
+            AddLinkRequest addLinkRequest =
+                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
 
             mockMvc.perform(post("/links")
                             .header("Tg-Chat-Id", 1)
@@ -53,8 +55,9 @@ public class BlackBoxIntegrationTest {
     @Test
     void DeleteLink() {
         try {
-            RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest("https://github.com/mkhalez/testbot");
-            AddLinkRequest addLinkRequest = new AddLinkRequest("https://github.com/mkhalez/testbot", new ArrayList<>());
+            RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest(new URI("https://github.com/mkhalez/testbot"));
+            AddLinkRequest addLinkRequest =
+                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
 
             mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
             mockMvc.perform(post("/links")
@@ -81,8 +84,9 @@ public class BlackBoxIntegrationTest {
     @Test
     void removingLinkFromNotExistingChat() {
         try {
-            RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest("https://github.com/mkhalez/testbot");
-            AddLinkRequest addLinkRequest = new AddLinkRequest("https://github.com/mkhalez/testbot", new ArrayList<>());
+            RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest(new URI("https://github.com/mkhalez/testbot"));
+            AddLinkRequest addLinkRequest =
+                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
 
             mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
             mockMvc.perform(post("/links")
@@ -108,7 +112,8 @@ public class BlackBoxIntegrationTest {
     @Test
     void addingLinkToNotExistingChat() {
         try {
-            AddLinkRequest addLinkRequest = new AddLinkRequest("https://github.com/mkhalez/testbot", new ArrayList<>());
+            AddLinkRequest addLinkRequest =
+                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
 
             mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
             mockMvc.perform(post("/links")
@@ -124,7 +129,8 @@ public class BlackBoxIntegrationTest {
     @Test
     void workingWithNotExistingChat() {
         try {
-            AddLinkRequest addLinkRequest = new AddLinkRequest("https://github.com/mkhalez/testbot", new ArrayList<>());
+            AddLinkRequest addLinkRequest =
+                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
 
             mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
             mockMvc.perform(delete("/tg-chat/1")).andExpect(status().isOk());

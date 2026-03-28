@@ -17,7 +17,7 @@ public class ScrapperClientConfig {
         RestClientAdapter adapter = RestClientAdapter.create(restClient);
 
         HttpServiceProxyFactory httpServiceProxyFactory =
-            HttpServiceProxyFactory.builderFor(adapter).build();
+                HttpServiceProxyFactory.builderFor(adapter).build();
 
         return httpServiceProxyFactory.createClient(ScrapperClientApi.class);
     }

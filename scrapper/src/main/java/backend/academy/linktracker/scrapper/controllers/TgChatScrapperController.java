@@ -1,31 +1,29 @@
 package backend.academy.linktracker.scrapper.controllers;
 
-import backend.academy.linktracker.scrapper.services.IChatService;
-import jakarta.validation.constraints.Positive;
+import backend.academy.linktracker.scrapper.openapi.controller.api.TgChatScrapperControllerApi;
+import backend.academy.linktracker.scrapper.services.ChatService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("tg-chat")
 @AllArgsConstructor
 @Slf4j
-public class TgChatScrapperController {
-    private final IChatService chatService;
+public class TgChatScrapperController implements TgChatScrapperControllerApi {
+    private final ChatService chatService;
 
-    @PostMapping(value = "/{id}")
-    public void registerChat(@PathVariable("id") @Positive long id) {
-        chatService.registerChat(id);
-        log.atInfo().addKeyValue("action", "register chat").log();
-    }
-
-    @DeleteMapping(value = "/{id}")
-    public void removeChat(@PathVariable("id") @Positive long id) {
+    @Override
+    public ResponseEntity<Void> removeChat(Long id) {
         chatService.removeChat(id);
         log.atInfo().addKeyValue("action", "remove chat").log();
+        return ResponseEntity.ok().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> registerChat(Long id) {
+        chatService.registerChat(id);
+        log.atInfo().addKeyValue("action", "register chat").log();
+        return ResponseEntity.ok().build();
     }
 }

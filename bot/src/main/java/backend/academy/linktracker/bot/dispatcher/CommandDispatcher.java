@@ -1,8 +1,8 @@
 package backend.academy.linktracker.bot.dispatcher;
 
-import backend.academy.linktracker.bot.domain.models.User;
+import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
-import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
+import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import backend.academy.linktracker.bot.service.handlers.CommandHandler;
 import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
@@ -28,15 +28,13 @@ public class CommandDispatcher {
     private final Map<String, CommandHandler> handlers;
     private final TelegramBot bot;
     private final Environment environment;
-    private final IContextRepository repository;
+    private final ContextRepository repository;
     private static final String UNDEFINED_COMMAND =
             "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
+    private static final String UNDEFINED_TEXT = "Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
 
     public CommandDispatcher(
-            List<CommandHandler> handlersList,
-            TelegramBot bot,
-            Environment environment,
-            IContextRepository repository) {
+            List<CommandHandler> handlersList, TelegramBot bot, Environment environment, ContextRepository repository) {
         this.handlers =
                 handlersList.stream().collect(Collectors.toMap(CommandHandler::getCommand, Function.identity()));
         this.bot = bot;
@@ -48,7 +46,7 @@ public class CommandDispatcher {
         if (update.message() != null && update.message().text() != null) {
             String command = parseCommand(update.message().text());
             long chatId = update.message().chat().id();
-            User context = repository.getContext(chatId);
+            UserDomain context = repository.getContext(chatId);
             UserState state = context.state();
             boolean isCommand = handlers.containsKey(command);
 
@@ -73,11 +71,14 @@ public class CommandDispatcher {
             if (command.startsWith("/")) {
                 log.atInfo().log("process unknown command");
                 repository.reset(chatId);
-
                 SendMessage notFoundHandlerMessage =
                         new SendMessage((long) update.message().chat().id(), UNDEFINED_COMMAND);
                 sendMessageToUser(update, notFoundHandlerMessage);
+                return;
             }
+            SendMessage notFoundHandlerMessage =
+                    new SendMessage((long) update.message().chat().id(), UNDEFINED_TEXT);
+            sendMessageToUser(update, notFoundHandlerMessage);
         }
     }
 
@@ -129,6 +130,7 @@ public class CommandDispatcher {
                         .addKeyValue("request_text", requestText)
                         .setCause(e)
                         .log("failed to send message to Telegram");
+                e.printStackTrace();
             }
         });
     }

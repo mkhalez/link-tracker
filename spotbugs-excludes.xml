@@ -22,6 +22,10 @@
         </Or>
     </Match>
 
+    <Match>
+        <Package name="~.*\.openapi\..*"/>
+    </Match>
+
     <!--
         see: https://spotbugs.readthedocs.io/en/stable/
      -->

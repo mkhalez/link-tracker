@@ -1,0 +1,251 @@
+openapi: 3.1.0
+info:
+  title: Scrapper API
+  version: 1.0.0
+  contact:
+    name: Alexander Biryukov
+    url: https://github.com
+paths:
+  /tg-chat/{id}:
+    post:
+      operationId: registerChat
+      tags:
+        - TgChatScrapperController
+      summary: Зарегистрировать чат
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Чат зарегистрирован
+        '400':
+          description: Некорректные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Чат уже существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+    delete:
+      operationId: removeChat
+      tags:
+        - TgChatScrapperController
+      summary: Удалить чат
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Чат успешно удалён
+        '400':
+          description: Некорректные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Чат не существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /links:
+    get:
+      operationId: getLinks
+      tags:
+        - LinksScrapperController
+      summary: Получить все отслеживаемые ссылки
+      parameters:
+        - name: Tg-Chat-Id
+          in: header
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Ссылки успешно получены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListLinksResponse'
+        '400':
+          description: Некорректные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Чат не существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+    post:
+      operationId: addLink
+      tags:
+        - LinksScrapperController
+      summary: Добавить отслеживание ссылки
+      parameters:
+        - name: Tg-Chat-Id
+          in: header
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLinkRequest'
+        required: true
+      responses:
+        '200':
+          description: Ссылка успешно добавлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkResponse'
+        '400':
+          description: Некорректные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Чат не существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Ссылка уже отслеживается
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+    delete:
+      operationId: removeLink
+      tags:
+        - LinksScrapperController
+      summary: Убрать отслеживание ссылки
+      parameters:
+        - name: Tg-Chat-Id
+          in: header
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveLinkRequest'
+        required: true
+      responses:
+        '200':
+          description: Ссылка успешно убрана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkResponse'
+        '400':
+          description: Некорректные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Чат не существует или ссылка не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+components:
+  schemas:
+    LinkResponse:
+      type: object
+      required:
+        - id
+        - url
+        - tags
+      properties:
+        id:
+          type: integer
+          format: int64
+        url:
+          type: string
+          format: uri
+        tags:
+          type: array
+          items:
+            type: string
+    ApiErrorResponse:
+      type: object
+      required:
+        - description
+        - code
+        - exceptionMessage
+        - exceptionName
+        - stacktrace
+      properties:
+        description:
+          type: string
+        code:
+          type: string
+        exceptionName:
+          type: string
+        exceptionMessage:
+          type: string
+        stacktrace:
+          type: array
+          items:
+            type: string
+    AddLinkRequest:
+      type: object
+      required:
+        - link
+        - tags
+      properties:
+        link:
+          x-field-extra-annotation: "@backend.academy.linktracker.scrapper.infrastructure.validation.LinkValidate"
+          type: string
+          format: uri
+        tags:
+          type: array
+          items:
+            type: string
+    ListLinksResponse:
+      type: object
+      required:
+        - links
+        - size
+      properties:
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkResponse'
+        size:
+          type: integer
+          format: int32
+    RemoveLinkRequest:
+      type: object
+      required:
+        - link
+      properties:
+        link:
+          x-field-extra-annotation: "@backend.academy.linktracker.scrapper.infrastructure.validation.LinkValidate"
+          type: string
+          format: uri

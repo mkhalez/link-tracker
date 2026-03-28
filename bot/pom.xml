@@ -216,13 +216,16 @@
                             <generatorName>spring</generatorName>
                             <apiPackage>backend.academy.linktracker.bot.openapi.controller.api</apiPackage>
                             <modelPackage>backend.academy.linktracker.bot.openapi.controller.model</modelPackage>
-                            <supportingFilesToGenerate>
-                                ApiUtil.java
-                            </supportingFilesToGenerate>
+                            <generateSupportingFiles>false</generateSupportingFiles>
                             <configOptions>
+                                <useTags>true</useTags>
+                                <openApiNullable>false</openApiNullable>
+                                <useJakartaEe>true</useJakartaEe>
                                 <interfaceOnly>true</interfaceOnly>
                                 <useSpringBoot3>true</useSpringBoot3>
-                                <openApiNullable>false</openApiNullable>
+                                <useBeanValidation>true</useBeanValidation>
+                                <useLombok>true</useLombok>
+                                <skipDefaultInterface>true</skipDefaultInterface>
                             </configOptions>
                         </configuration>
                     </execution>
@@ -240,13 +243,16 @@
                             <modelPackage>backend.academy.linktracker.bot.openapi.client.model</modelPackage>
                             <generateSupportingFiles>false</generateSupportingFiles>
                             <configOptions>
-                                <useSpringBoot3>true</useSpringBoot3>
+                                <useTags>true</useTags>
+                                <useBeanValidation>true</useBeanValidation>
                                 <openApiNullable>false</openApiNullable>
+                                <useLombok>true</useLombok>
+                                <useJakartaEe>true</useJakartaEe>
+                                <useSpringBoot3>true</useSpringBoot3>
                             </configOptions>
                         </configuration>
                     </execution>
                 </executions>
-
 
             </plugin>
             <!-- .proto gRPC compilation: -->

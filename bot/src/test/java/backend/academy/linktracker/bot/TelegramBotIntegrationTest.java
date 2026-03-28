@@ -10,7 +10,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 
-import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
+import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -33,7 +33,7 @@ import org.wiremock.spring.EnableWireMock;
 @EnableWireMock
 class TelegramBotIntegrationTest implements WithAssertions {
     @Autowired
-    IContextRepository repository;
+    ContextRepository repository;
 
     @BeforeEach
     void resetWireMock() {
@@ -372,7 +372,8 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .untilAsserted(() -> {
                     assertThat(repository.getContext(4).temporaryLink())
                             .isEqualTo(
-                                    new URI("https://stackoverflow.com/questions/26045193/how-to-get-stack-overflow-request-key"));
+                                    new URI(
+                                            "https://stackoverflow.com/questions/26045193/how-to-get-stack-overflow-request-key"));
                 });
     }
 

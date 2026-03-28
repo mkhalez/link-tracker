@@ -1,20 +1,20 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
-import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
-import backend.academy.linktracker.scrapper.services.IChatService;
+import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import backend.academy.linktracker.scrapper.services.ChatService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public class ChatServiceImpl implements IChatService {
-    private final IRepository repository;
+public class ChatServiceImpl implements ChatService {
+    private final UserRepository repository;
     private static final String CHAT_EXIST = "Чат уже существует";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
 
-    public ChatServiceImpl(IRepository repository) {
+    public ChatServiceImpl(UserRepository repository) {
         this.repository = repository;
     }
 

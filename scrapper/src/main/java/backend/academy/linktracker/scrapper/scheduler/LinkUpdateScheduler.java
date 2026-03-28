@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.scheduler;
 
-import backend.academy.linktracker.scrapper.services.ILinkUpdaterService;
+import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class LinkUpdateScheduler {
-    private ILinkUpdaterService linkUpdaterService;
+    private LinkUpdaterService linkUpdaterService;
 
     @Scheduled(fixedDelayString = "${app.scheduler.interval}", initialDelay = 1000)
     public void update() {

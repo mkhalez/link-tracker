@@ -1,59 +1,50 @@
 package backend.academy.linktracker.scrapper.controllers;
 
-import backend.academy.linktracker.scrapper.controllers.dto.AddLinkRequest;
-import backend.academy.linktracker.scrapper.controllers.dto.LinkResponse;
-import backend.academy.linktracker.scrapper.controllers.dto.ListLinksResponse;
-import backend.academy.linktracker.scrapper.controllers.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.services.ILinkService;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Positive;
+import backend.academy.linktracker.scrapper.openapi.controller.api.LinksScrapperControllerApi;
+import backend.academy.linktracker.scrapper.openapi.controller.model.AddLinkRequest;
+import backend.academy.linktracker.scrapper.openapi.controller.model.LinkResponse;
+import backend.academy.linktracker.scrapper.openapi.controller.model.ListLinksResponse;
+import backend.academy.linktracker.scrapper.openapi.controller.model.RemoveLinkRequest;
+import backend.academy.linktracker.scrapper.services.LinkService;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/links")
 @AllArgsConstructor
 @Slf4j
-public class LinksScrapperController {
-    private final ILinkService linkService;
+public class LinksScrapperController implements LinksScrapperControllerApi {
+    private final LinkService linkService;
 
-    @PostMapping
-    public LinkResponse addLink(
-            @RequestHeader("Tg-Chat-Id") @Positive long id, @RequestBody @Valid AddLinkRequest addLinkRequest) {
-
-        linkService.registerLink(id, addLinkRequest.link(), addLinkRequest.tags());
+    @Override
+    public ResponseEntity<LinkResponse> addLink(Long tgChatId, AddLinkRequest addLinkRequest) {
+        linkService.registerLink(tgChatId, addLinkRequest.getLink(), addLinkRequest.getTags());
         log.atInfo().addKeyValue("action", "add link").log();
-        return new LinkResponse(id, addLinkRequest.link(), addLinkRequest.tags());
+        return new ResponseEntity<>(
+                new LinkResponse(tgChatId, addLinkRequest.getLink(), addLinkRequest.getTags()), HttpStatus.OK);
     }
 
-    @GetMapping
-    public ListLinksResponse getLinks(@RequestHeader("Tg-Chat-Id") @Positive long id) {
-
-        List<LinkResponse> linkResponses = linkService.getLinks(id).stream()
-                .map(linkDomain -> new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags()))
+    @Override
+    public ResponseEntity<ListLinksResponse> getLinks(Long tgChatId) {
+        List<LinkResponse> linkResponses = linkService.getLinks(tgChatId).stream()
+                .map(linkDomain -> new LinkResponse(tgChatId, linkDomain.getLink(), linkDomain.getTags()))
                 .toList();
 
         log.atInfo().addKeyValue("action", "get links").log();
-        return new ListLinksResponse(linkResponses, linkResponses.size());
+        return new ResponseEntity<>(new ListLinksResponse(linkResponses, linkResponses.size()), HttpStatus.OK);
     }
 
-    @DeleteMapping
-    public LinkResponse removeLink(
-            @RequestHeader("Tg-Chat-Id") @Positive long id, @RequestBody @Valid RemoveLinkRequest removeLinkRequest) {
-
-        LinkDomain linkDomain = linkService.removeLink(id, removeLinkRequest.uri());
+    @Override
+    public ResponseEntity<LinkResponse> removeLink(Long tgChatId, RemoveLinkRequest removeLinkRequest) {
+        LinkDomain linkDomain = linkService.removeLink(tgChatId, removeLinkRequest.getLink());
 
         log.atInfo().addKeyValue("action", "remove link").log();
 
-        return new LinkResponse(id, linkDomain.getLink(), linkDomain.getTags());
+        return new ResponseEntity<>(
+                new LinkResponse(tgChatId, linkDomain.getLink(), linkDomain.getTags()), HttpStatus.OK);
     }
 }

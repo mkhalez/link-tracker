@@ -8,6 +8,7 @@ info:
 paths:
   /tg-chat/{id}:
     post:
+      operationId: registerChat
       tags:
         - ScrapperClient
       summary: Зарегистрировать чат
@@ -34,6 +35,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
     delete:
+      operationId: removeChat
       tags:
         - ScrapperClient
       summary: Удалить чат
@@ -61,6 +63,7 @@ paths:
                 $ref: '#/components/schemas/ApiErrorResponse'
   /links:
     get:
+      operationId: getLinks
       tags:
         - ScrapperClient
       summary: Получить все отслеживаемые ссылки
@@ -91,6 +94,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
     post:
+      operationId: registerLink
       tags:
         - ScrapperClient
       summary: Добавить отслеживание ссылки
@@ -133,6 +137,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
     delete:
+      operationId: stopTrack
       tags:
         - ScrapperClient
       summary: Убрать отслеживание ссылки
@@ -172,6 +177,10 @@ components:
   schemas:
     LinkResponse:
       type: object
+      required:
+        - id
+        - url
+        - tags
       properties:
         id:
           type: integer
@@ -183,12 +192,14 @@ components:
           type: array
           items:
             type: string
-        filters:
-          type: array
-          items:
-            type: string
     ApiErrorResponse:
       type: object
+      required:
+        - description
+        - code
+        - exceptionMessage
+        - exceptionName
+        - stacktrace
       properties:
         description:
           type: string
@@ -204,6 +215,9 @@ components:
             type: string
     AddLinkRequest:
       type: object
+      required:
+        - link
+        - tags
       properties:
         link:
           type: string
@@ -212,12 +226,11 @@ components:
           type: array
           items:
             type: string
-        filters:
-          type: array
-          items:
-            type: string
     ListLinksResponse:
       type: object
+      required:
+        - links
+        - size
       properties:
         links:
           type: array
@@ -228,6 +241,8 @@ components:
           format: int32
     RemoveLinkRequest:
       type: object
+      required:
+        - link
       properties:
         link:
           type: string

@@ -1,7 +1,8 @@
 package backend.academy.linktracker.scrapper.repositories.inmemory;
 
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.IRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -13,17 +14,18 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @Slf4j
-public class InMemoryLinkRepository implements IRepository {
+public class InMemoryLinkRepository implements UserRepository {
     private final Set<Long> registeredChat = new HashSet<>();
-    private final Map<Long, Map<String, LinkDomain>> chatToLinks = new HashMap<>();
-    private final Map<String, Set<Long>> linkToChat = new HashMap<>();
-    private long idGenerator = 1;
+    private final Map<Long, Map<URI, LinkDomain>> chatToLinks = new HashMap<>();
+    private final Map<URI, Set<Long>> linkToChat = new HashMap<>();
+    private static final long START_ID = 1;
+    private long idGenerator = START_ID;
 
     @Override
-    public void changeDateOfUpdate(String link, OffsetDateTime newDate) {
+    public void changeDateOfUpdate(URI link, OffsetDateTime newDate) {
         chatToLinks.values().stream()
                 .filter(linkDomainMap -> linkDomainMap.containsKey(link))
-                .forEach(linkDomainMap -> linkDomainMap.get(link).setDateTime(newDate));
+                .forEach(linkDomainMap -> linkDomainMap.get(link).setUpdatedDateTime(newDate));
 
         log.atInfo()
                 .addKeyValue("action", "changeDateOfUpdate")
@@ -33,7 +35,7 @@ public class InMemoryLinkRepository implements IRepository {
     }
 
     @Override
-    public boolean containsLink(long chatId, String link) {
+    public boolean containsLink(long chatId, URI link) {
         log.atInfo()
                 .addKeyValue("action", "containsLink")
                 .addKeyValue("link", link)
@@ -43,7 +45,7 @@ public class InMemoryLinkRepository implements IRepository {
     }
 
     @Override
-    public List<Long> getChatsOfLink(String link) {
+    public List<Long> getChatsOfLink(URI link) {
         log.atInfo()
                 .addKeyValue("action", "getChatsOfLink")
                 .addKeyValue("link", link)
@@ -52,7 +54,7 @@ public class InMemoryLinkRepository implements IRepository {
     }
 
     @Override
-    public LinkDomain getLinkInformation(String link) {
+    public LinkDomain getLinkInformation(URI link) {
         log.atInfo()
                 .addKeyValue("action", "getLinkInformation")
                 .addKeyValue("link", link)
@@ -75,7 +77,7 @@ public class InMemoryLinkRepository implements IRepository {
     }
 
     @Override
-    public LinkDomain removeLink(long chatId, String link) {
+    public LinkDomain removeLink(long chatId, URI link) {
         LinkDomain linkDomain = chatToLinks.get(chatId).remove(link);
         Set<Long> observers = linkToChat.get(link);
         observers.remove(chatId);
@@ -100,7 +102,7 @@ public class InMemoryLinkRepository implements IRepository {
     }
 
     @Override
-    public List<String> getRegisteredLinks() {
+    public List<URI> getRegisteredLinks() {
         log.atInfo().addKeyValue("action", "getRegisteredLinks").log();
         return linkToChat.keySet().stream().toList();
     }
@@ -139,7 +141,7 @@ public class InMemoryLinkRepository implements IRepository {
     }
 
     @Override
-    public void addLink(long chatId, String link, List<String> tags, OffsetDateTime offsetDateTime) {
+    public void addLink(long chatId, URI link, List<String> tags, OffsetDateTime offsetDateTime) {
         LinkDomain linkDomain = new LinkDomain(link, tags, offsetDateTime, idGenerator++);
         chatToLinks.get(chatId).put(link, linkDomain);
         linkToChat.computeIfAbsent(linkDomain.getLink(), k -> new HashSet<>()).add(chatId);

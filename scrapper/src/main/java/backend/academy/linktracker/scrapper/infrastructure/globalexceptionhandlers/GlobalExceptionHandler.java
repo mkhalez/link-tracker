@@ -1,12 +1,13 @@
 package backend.academy.linktracker.scrapper.infrastructure.globalexceptionhandlers;
 
-import backend.academy.linktracker.scrapper.controllers.dto.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
+import backend.academy.linktracker.scrapper.openapi.controller.model.ApiErrorResponse;
 import java.util.Arrays;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -28,6 +29,7 @@ public class GlobalExceptionHandler {
                 .addKeyValue("exception name", e.getClass().getSimpleName())
                 .addKeyValue("status", status)
                 .log();
+        e.printStackTrace();
 
         return new ResponseEntity<>(createApiErrorResponse(e, description, status.toString()), status);
     }
@@ -35,7 +37,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
         MethodArgumentTypeMismatchException.class,
         HandlerMethodValidationException.class,
-        MissingRequestHeaderException.class
+        MissingRequestHeaderException.class,
+        MethodArgumentNotValidException.class
     })
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiErrorResponse catchIncorrectParameterException(Exception e) {
@@ -45,7 +48,7 @@ public class GlobalExceptionHandler {
                 .addKeyValue("exception name", e.getClass().getSimpleName())
                 .addKeyValue("status", status)
                 .log();
-
+        e.printStackTrace();
         return createApiErrorResponse(e, INCORRECT_ADD_LINK_RESPONSE_PARAMETER, status.toString());
     }
 
