@@ -487,7 +487,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("""
                             {
-                              "description": "Некорректные параметры запроса",
+                              "description": "Введенный текст не является ссылкой от github или stackoverflow",
                               "code": "400",
                               "exceptionName": "IllegalArgumentException",
                               "exceptionMessage": "Ссылка невалидна",
@@ -519,7 +519,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             }
                             """)));
 
-        String expectedText = "Некорректные параметры запроса";
+        String expectedText = "Введенный текст не является ссылкой от github или stackoverflow";
         String encodedText =
                 URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 

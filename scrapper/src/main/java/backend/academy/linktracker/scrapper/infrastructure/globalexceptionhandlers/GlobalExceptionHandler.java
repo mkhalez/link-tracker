@@ -18,7 +18,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
-    private static final String INCORRECT_ADD_LINK_RESPONSE_PARAMETER = "Некорректные параметры запроса";
+    private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW =
+        "Введенный текст не является ссылкой от github или stackoverflow";
 
     @ExceptionHandler
     public ResponseEntity<ApiErrorResponse> catchIncorrectRequestParametersException(ScrapperControllerException e) {
@@ -49,7 +50,7 @@ public class GlobalExceptionHandler {
                 .addKeyValue("status", status)
                 .log();
         e.printStackTrace();
-        return createApiErrorResponse(e, INCORRECT_ADD_LINK_RESPONSE_PARAMETER, status.toString());
+        return createApiErrorResponse(e, TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW, status.toString());
     }
 
     private List<String> getStackTrace(StackTraceElement[] stackTraceElements) {

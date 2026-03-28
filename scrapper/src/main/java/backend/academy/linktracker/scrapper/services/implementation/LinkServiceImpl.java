@@ -17,6 +17,7 @@ public class LinkServiceImpl implements LinkService {
     private final UserRepository repository;
     private static final String LINK_BEING_TRACK = "Ссылка уже отслеживается";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
+    private static final String LINK_IS_ALREADY_UNTRACK = "Данная ссылка и так не отслеживается";
 
     public LinkServiceImpl(UserRepository repository) {
         this.repository = repository;
@@ -59,12 +60,28 @@ public class LinkServiceImpl implements LinkService {
     @Override
     public LinkDomain removeLink(long chatId, URI link) {
         checkChatExisting(chatId);
+        checkLinkExisting(chatId, link);
+
         log.atInfo()
                 .addKeyValue("action", "removeLink")
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
                 .log();
         return repository.removeLink(chatId, link);
+    }
+
+    private void checkLinkExisting(long chatId, URI link) {
+        if(!repository.containsLink(chatId, link)) {
+            final String EXCEPTION_MESSAGE = "ссылка: " + link.toString() + " на данный момент и так не отслеживается";
+
+            log.atError()
+                .addKeyValue("action", "checkChatExisting")
+                .addKeyValue("exception message", EXCEPTION_MESSAGE)
+                .addKeyValue("chat id", chatId)
+                .log();
+
+            throw new ScrapperControllerException(EXCEPTION_MESSAGE, LINK_IS_ALREADY_UNTRACK, HttpStatus.NOT_FOUND);
+        }
     }
 
     private void checkChatExisting(long chatId) {

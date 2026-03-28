@@ -117,7 +117,7 @@ public class TrackLinkHandler extends AbstractCommandHandler {
                     .log();
             return new SendMessage(id, SUCCESS_MESSAGE);
         } catch (HttpClientErrorException e) {
-            return handleException(NAME, id, e, TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW);
+            return handleException(NAME, id, e);
         } finally {
             repository.reset(id);
         }
