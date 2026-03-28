@@ -71,14 +71,14 @@ public class LinkServiceImpl implements LinkService {
     }
 
     private void checkLinkExisting(long chatId, URI link) {
-        if(!repository.containsLink(chatId, link)) {
+        if (!repository.containsLink(chatId, link)) {
             final String EXCEPTION_MESSAGE = "ссылка: " + link.toString() + " на данный момент и так не отслеживается";
 
             log.atError()
-                .addKeyValue("action", "checkChatExisting")
-                .addKeyValue("exception message", EXCEPTION_MESSAGE)
-                .addKeyValue("chat id", chatId)
-                .log();
+                    .addKeyValue("action", "checkChatExisting")
+                    .addKeyValue("exception message", EXCEPTION_MESSAGE)
+                    .addKeyValue("chat id", chatId)
+                    .log();
 
             throw new ScrapperControllerException(EXCEPTION_MESSAGE, LINK_IS_ALREADY_UNTRACK, HttpStatus.NOT_FOUND);
         }

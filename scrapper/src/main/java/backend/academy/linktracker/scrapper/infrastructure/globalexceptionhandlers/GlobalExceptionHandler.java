@@ -19,7 +19,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @Slf4j
 public class GlobalExceptionHandler {
     private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW =
-        "Введенный текст не является ссылкой от github или stackoverflow";
+            "Введенный текст не является ссылкой от github или stackoverflow";
 
     @ExceptionHandler
     public ResponseEntity<ApiErrorResponse> catchIncorrectRequestParametersException(ScrapperControllerException e) {
