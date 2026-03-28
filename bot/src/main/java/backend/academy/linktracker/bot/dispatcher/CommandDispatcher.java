@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.dispatcher;
 
-import backend.academy.linktracker.bot.domain.models.UserDomain;
+import backend.academy.linktracker.bot.domain.models.User;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
 import backend.academy.linktracker.bot.service.handlers.CommandHandler;
@@ -48,7 +48,7 @@ public class CommandDispatcher {
         if (update.message() != null && update.message().text() != null) {
             String command = parseCommand(update.message().text());
             long chatId = update.message().chat().id();
-            UserDomain context = repository.getContext(chatId);
+            User context = repository.getContext(chatId);
             UserState state = context.state();
             boolean isCommand = handlers.containsKey(command);
 

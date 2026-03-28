@@ -1,37 +1,40 @@
 package backend.academy.linktracker.bot.service.handlers.implementation;
 
-import backend.academy.linktracker.bot.client.ScrapperClient;
-import backend.academy.linktracker.bot.client.dto.LinkResponse;
-import backend.academy.linktracker.bot.client.dto.RemoveLinkRequest;
-import backend.academy.linktracker.bot.domain.models.UserDomain;
+import backend.academy.linktracker.bot.domain.models.User;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
+import backend.academy.linktracker.bot.openapi.client.api.ScrapperClientApi;
+import backend.academy.linktracker.bot.openapi.client.model.LinkResponse;
+import backend.academy.linktracker.bot.openapi.client.model.RemoveLinkRequest;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 @Service
 @Slf4j
 public class UntrackHandler extends AbstractCommandHandler {
     private final IContextRepository repository;
-    private final ScrapperClient scrapperClient;
+    private final ScrapperClientApi scrapperClient;
     private static final String NAME = "/untrack";
     private static final String DESCRIPTION = "Удалить отслеживаемую ссылку";
     private static final String LINK_REQUEST = "Введите ссылку, которую не надо больше отслеживать";
     private static final String LINK_RESPONSE = "Данная ссылка больше не отслеживается: ";
     private static final String UNDEFINED_STAGE = "Не распознанное состояние";
+    private static final String TEXT_IS_NOT_LINK = "Введенный текст не является ссылкой";
 
-    public UntrackHandler(IContextRepository repository, ScrapperClient scrapperClient) {
+    public UntrackHandler(IContextRepository repository, ScrapperClientApi scrapperClient) {
         this.repository = repository;
         this.scrapperClient = scrapperClient;
     }
 
     @Override
     public SendMessage handle(Update update) {
-        UserDomain context = repository.getContext(update.message().chat().id());
+        User context = repository.getContext(update.message().chat().id());
 
         return switch (context.state()) {
             case UserState.DEFAULT -> handleDefaultState(update);
@@ -60,17 +63,24 @@ public class UntrackHandler extends AbstractCommandHandler {
     private SendMessage handleWaitingLinkState(Update update) {
         long id = update.message().chat().id();
         String link = update.message().text();
-        RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest(link);
         try {
-            LinkResponse linkResponse = scrapperClient.stopTrack(id, removeLinkRequest);
+            RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest().link(new URI(link));
+            LinkResponse linkResponse = scrapperClient.linksDelete(id, removeLinkRequest).getBody();
             log.atInfo()
                     .addKeyValue("command", NAME)
                     .addKeyValue("status", UserState.DEFAULT)
                     .addKeyValue("response", LINK_RESPONSE)
                     .log();
-            return new SendMessage(id, LINK_RESPONSE + linkResponse.url());
+            return new SendMessage(id, LINK_RESPONSE + linkResponse.getUrl());
         } catch (HttpClientErrorException e) {
             return handleException(NAME, id, e);
+        } catch (URISyntaxException e) {
+            log.atError()
+                .addKeyValue("description", TEXT_IS_NOT_LINK)
+                .addKeyValue("stacktrace", e.getStackTrace())
+                .log();
+
+            return new SendMessage(id, TEXT_IS_NOT_LINK);
         } finally {
             repository.reset(id);
         }

@@ -1,13 +1,15 @@
 package backend.academy.linktracker.bot.service.handlers.implementation;
 
-import backend.academy.linktracker.bot.client.ScrapperClient;
-import backend.academy.linktracker.bot.client.dto.AddLinkRequest;
-import backend.academy.linktracker.bot.domain.models.UserDomain;
+import backend.academy.linktracker.bot.domain.models.User;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.IContextRepository;
+import backend.academy.linktracker.bot.openapi.client.api.ScrapperClientApi;
+import backend.academy.linktracker.bot.openapi.client.model.AddLinkRequest;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -19,7 +21,7 @@ import org.springframework.web.client.HttpClientErrorException;
 @Slf4j
 public class TrackLinkHandler extends AbstractCommandHandler {
     private final IContextRepository repository;
-    private final ScrapperClient scrapperClient;
+    private final ScrapperClientApi scrapperClient;
     private static final String NAME = "/track";
     private static final String DESCRIPTION = "Начать отслеживание ссылки";
     private static final String LINK_REQUEST = "Укажите ссылку на ресурс";
@@ -27,8 +29,9 @@ public class TrackLinkHandler extends AbstractCommandHandler {
             "При желании введите теги описывающие ресурс через запятую, если не хотите описывать ресурс тегами - введите *(звездочка)";
     private static final String SUCCESS_MESSAGE = "Последний добавленный ресурс теперь отслеживается";
     private static final String UNDEFINED_STAGE = "Не распознанное состояние";
+    private static final String TEXT_IS_NOT_LINK = "Введенный текст не является ссылкой";
 
-    public TrackLinkHandler(IContextRepository repository, ScrapperClient scrapperClient) {
+    public TrackLinkHandler(IContextRepository repository, ScrapperClientApi scrapperClient) {
         this.repository = repository;
         this.scrapperClient = scrapperClient;
     }
@@ -45,7 +48,7 @@ public class TrackLinkHandler extends AbstractCommandHandler {
 
     @Override
     public SendMessage handle(Update update) {
-        UserDomain context = repository.getContext(update.message().chat().id());
+        User context = repository.getContext(update.message().chat().id());
 
         return switch (context.state()) {
             case DEFAULT -> handleDefaultState(update);
@@ -72,12 +75,23 @@ public class TrackLinkHandler extends AbstractCommandHandler {
 
     private SendMessage handleWaitingLinkState(Update update) {
         String link = update.message().text();
-        repository.updateState(update.message().chat().id(), UserState.WAITING_FOR_TAGS, link, NAME);
-        log.atInfo()
+        long id = update.message().chat().id();
+        try {
+            repository.updateState(update.message().chat().id(), UserState.WAITING_FOR_TAGS, new URI(link), NAME);
+            log.atInfo()
                 .addKeyValue("command", NAME)
                 .addKeyValue("status", UserState.WAITING_FOR_LINK)
                 .log();
-        return new SendMessage((long) update.message().chat().id(), TAGS_REQUEST);
+            return new SendMessage((long) update.message().chat().id(), TAGS_REQUEST);
+        } catch (URISyntaxException e) {
+            log.atError()
+                .addKeyValue("description", TEXT_IS_NOT_LINK)
+                .addKeyValue("stacktrace", e.getStackTrace())
+                .log();
+
+            return new SendMessage(id, TEXT_IS_NOT_LINK);
+        }
+
     }
 
     private SendMessage handleWaitingTagsState(Update update) {
@@ -89,10 +103,10 @@ public class TrackLinkHandler extends AbstractCommandHandler {
             Arrays.stream(text.split(",")).forEach(tag -> tags.add(tag.trim()));
         }
 
-        UserDomain userDomain = repository.getContext(id);
-        AddLinkRequest addLinkRequest = new AddLinkRequest(userDomain.temporaryLink(), tags);
+        User userDomain = repository.getContext(id);
         try {
-            scrapperClient.registerLink(id, addLinkRequest);
+            AddLinkRequest addLinkRequest = new AddLinkRequest().link(userDomain.temporaryLink()).tags(tags);
+            scrapperClient.linksPost(id, addLinkRequest);
             log.atInfo()
                     .addKeyValue("chat_id", id)
                     .addKeyValue("command", NAME)
@@ -101,7 +115,7 @@ public class TrackLinkHandler extends AbstractCommandHandler {
             return new SendMessage(id, SUCCESS_MESSAGE);
         } catch (HttpClientErrorException e) {
             return handleException(NAME, id, e);
-        } finally {
+        } finally{
             repository.reset(id);
         }
     }

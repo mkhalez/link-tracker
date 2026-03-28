@@ -3,11 +3,13 @@ package backend.academy.linktracker.bot;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import backend.academy.linktracker.bot.client.dto.AddLinkRequest;
 import backend.academy.linktracker.bot.controller.UpdateController;
-import backend.academy.linktracker.bot.controller.dto.LinkUpdate;
+import backend.academy.linktracker.bot.openapi.client.model.AddLinkRequest;
+import backend.academy.linktracker.bot.openapi.controller.model.LinkUpdate;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pengrad.telegrambot.TelegramBot;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -32,8 +34,11 @@ public class BlackBoxIntegrationTest {
     private TelegramBot bot;
 
     @Test
-    void PostResponseOnUpdate() {
-        LinkUpdate linkUpdate = new LinkUpdate(1, "https://github.com/mkhalez/testbot", "new update", List.of(1L, 2L));
+    void PostResponseOnUpdate() throws URISyntaxException {
+        LinkUpdate linkUpdate = new LinkUpdate().id(1L)
+            .url(new URI("https://github.com/mkhalez/testbot"))
+            .description("new update")
+            .tgChatIds(List.of(1L, 2L));
 
         try {
             mockMvc.perform(post("/updates")
@@ -46,8 +51,10 @@ public class BlackBoxIntegrationTest {
     }
 
     @Test
-    void PostBadResponseOnUpdate() {
-        AddLinkRequest addLinkRequest = new AddLinkRequest("https://github.com/mkhalez/testbot", new ArrayList<>());
+    void PostBadResponseOnUpdate() throws URISyntaxException {
+        AddLinkRequest addLinkRequest = new AddLinkRequest()
+            .link(new URI("https://github.com/mkhalez/testbot"))
+            .tags(new ArrayList<>());
         try {
             mockMvc.perform(post("/updates")
                             .contentType(MediaType.APPLICATION_JSON)

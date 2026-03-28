@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.service.handlers;
 
-import backend.academy.linktracker.bot.client.dto.ApiErrorResponse;
+import backend.academy.linktracker.bot.openapi.client.model.ApiErrorResponse;
 import com.pengrad.telegrambot.request.SendMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.client.HttpClientErrorException;
@@ -11,12 +11,12 @@ public abstract class AbstractCommandHandler implements CommandHandler {
         ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
         log.atError()
                 .addKeyValue("command", commandName)
-                .addKeyValue("description", apiErrorResponse.description())
-                .addKeyValue("status code", apiErrorResponse.code())
-                .addKeyValue("exception name", apiErrorResponse.exceptionName())
-                .addKeyValue("stacktrace", apiErrorResponse.stacktrace())
+                .addKeyValue("description", apiErrorResponse.getDescription())
+                .addKeyValue("status code", apiErrorResponse.getCode())
+                .addKeyValue("exception name", apiErrorResponse.getExceptionName())
+                .addKeyValue("stacktrace", apiErrorResponse.getStacktrace())
                 .log();
 
-        return new SendMessage(id, apiErrorResponse.description());
+        return new SendMessage(id, apiErrorResponse.getDescription());
     }
 }

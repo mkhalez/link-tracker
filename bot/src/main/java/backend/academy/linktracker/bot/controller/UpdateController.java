@@ -1,33 +1,29 @@
 package backend.academy.linktracker.bot.controller;
 
-import backend.academy.linktracker.bot.controller.dto.LinkUpdate;
+import backend.academy.linktracker.bot.openapi.controller.model.LinkUpdate;
 import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.SendResponse;
-import jakarta.validation.Valid;
 import java.io.IOException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import backend.academy.linktracker.bot.openapi.controller.api.UpdatesApi;
 
 @RestController
-@RequestMapping("/updates")
 @AllArgsConstructor
 @Slf4j
-public class UpdateController {
+public class UpdateController implements UpdatesApi {
     private final TelegramBot bot;
-    private static final String GETTING_SUCCESS_UPDATE = "Обновление обработано";
 
-    @PostMapping
-    public String getUpdate(@RequestBody @Valid LinkUpdate linkUpdate) {
-        linkUpdate.tgChatIds().forEach(id -> sendMessage(id, linkUpdate.description()));
+    @Override
+    public ResponseEntity<Void> updatesPost(LinkUpdate linkUpdate) {
+        linkUpdate.getTgChatIds().forEach(id -> sendMessage(id, linkUpdate.getDescription()));
 
-        log.atInfo().addKeyValue("url", linkUpdate.url()).log("received update from scrapper");
-        return GETTING_SUCCESS_UPDATE;
+        log.atInfo().addKeyValue("url", linkUpdate.getUrl()).log("received update from scrapper");
+        return ResponseEntity.ok().build();
     }
 
     private void sendMessage(long chatId, String text) {
