@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface LinkValidate {
-    String message() default "ссылка должна указывать либо на репозиторий github, либо на вопрос stackoverflow";
+    String message() default "Ошибка обработки, ссылка должна указывать либо на репозиторий github, либо на вопрос stackoverflow";
 
     Class<?>[] groups() default {};
 

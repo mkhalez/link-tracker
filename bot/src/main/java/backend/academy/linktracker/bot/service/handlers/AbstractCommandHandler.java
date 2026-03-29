@@ -21,20 +21,4 @@ public abstract class AbstractCommandHandler implements CommandHandler {
 
         return new SendMessage(id, apiErrorResponse.getDescription());
     }
-
-    protected SendMessage handleException(
-            String commandName, long id, HttpClientErrorException e, String errorMessage) {
-        ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
-        log.atError()
-                .addKeyValue("command", commandName)
-                .addKeyValue("description", apiErrorResponse.getDescription())
-                .addKeyValue("status code", apiErrorResponse.getCode())
-                .addKeyValue("exception name", apiErrorResponse.getExceptionName())
-                .addKeyValue("stacktrace", apiErrorResponse.getStacktrace())
-                .log();
-
-        e.printStackTrace();
-
-        return new SendMessage(id, errorMessage);
-    }
 }

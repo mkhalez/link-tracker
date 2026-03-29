@@ -29,8 +29,7 @@ public class TrackLinkHandler extends AbstractCommandHandler {
             "При желании введите теги описывающие ресурс через запятую, если не хотите описывать ресурс тегами - введите *(звездочка)";
     private static final String SUCCESS_MESSAGE = "Последний добавленный ресурс теперь отслеживается";
     private static final String UNDEFINED_STAGE = "Не распознанное состояние";
-    private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW =
-            "Введенный текст не является ссылкой от github или stackoverflow";
+    private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW = "Введенный текст не является ссылкой";
 
     public TrackLinkHandler(ContextRepository repository, ScrapperClientApi scrapperClient) {
         this.repository = repository;
