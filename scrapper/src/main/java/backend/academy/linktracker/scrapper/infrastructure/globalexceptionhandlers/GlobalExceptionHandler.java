@@ -2,7 +2,6 @@ package backend.academy.linktracker.scrapper.infrastructure.globalexceptionhandl
 
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.openapi.controller.model.ApiErrorResponse;
-import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -57,15 +56,15 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiErrorResponse catchIncorrectLinkException(MethodArgumentNotValidException e) {
         String errorMessage = e.getBindingResult().getFieldErrors().stream()
-            .map(FieldError::getDefaultMessage)
-            .findFirst()
-            .orElse(INCORRECT_ADD_LINK_RESPONSE_PARAMETER);
+                .map(FieldError::getDefaultMessage)
+                .findFirst()
+                .orElse(INCORRECT_ADD_LINK_RESPONSE_PARAMETER);
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
         log.atError()
-            .addKeyValue("exception name", e.getClass().getSimpleName())
-            .addKeyValue("status", status)
-            .log();
+                .addKeyValue("exception name", e.getClass().getSimpleName())
+                .addKeyValue("status", status)
+                .log();
         e.printStackTrace();
         return createApiErrorResponse(e, errorMessage, status.toString());
     }
