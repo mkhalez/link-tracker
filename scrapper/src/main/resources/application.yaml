@@ -1,13 +1,32 @@
 server:
   port: 8081
 
+bot:
+  url: http://localhost:8080
+
 spring:
   application:
     name: scrapper
 
 app:
   stackoverflow:
-    key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
-    access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    key: ${STACKOVERFLOW_KEY}
+    access-token: ${STACKOVERFLOW_ACCESS_KEY}
+    url: https://api.stackexchange.com/2.3/
+    site: stackoverflow.com
+    name-site-parameter: site
+    name-key-parameter: key
   github:
-    token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    token: ${GITHUB_TOKEN}
+    accept-name: Accept
+    accept-value: application/vnd.github+json
+    authorization-name: Authorization
+    authorization-value: Bearer ${app.github.token}
+    github-api-name: X-GitHub-Api-Version
+    github-api-value: 2022-11-28
+    base-url: https://api.github.com/repos/
+  scheduler:
+    interval: 5s
+
+
+

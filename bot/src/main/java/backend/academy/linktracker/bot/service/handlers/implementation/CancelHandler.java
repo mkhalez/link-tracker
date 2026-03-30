@@ -1,0 +1,35 @@
+package backend.academy.linktracker.bot.service.handlers.implementation;
+
+import backend.academy.linktracker.bot.service.handlers.CommandHandler;
+import com.pengrad.telegrambot.model.Update;
+import com.pengrad.telegrambot.request.SendMessage;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@Slf4j
+public class CancelHandler implements CommandHandler {
+    private static final String NAME = "/cancel";
+    private static final String DESCRIPTION = "Отменить процесс добавления ссылки для отслеживания";
+    private static final String RESPONSE = "Больше нет ссылок на этапе добавления к отслеживаемым";
+
+    @Override
+    public SendMessage handle(Update update) {
+        long chatId = update.message().chat().id();
+        log.atInfo()
+                .addKeyValue("command", NAME)
+                .addKeyValue("response", RESPONSE)
+                .log();
+        return new SendMessage(chatId, RESPONSE);
+    }
+
+    @Override
+    public String getCommand() {
+        return NAME;
+    }
+
+    @Override
+    public String getDescription() {
+        return DESCRIPTION;
+    }
+}

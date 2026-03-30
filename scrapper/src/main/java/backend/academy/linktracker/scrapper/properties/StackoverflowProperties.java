@@ -15,10 +15,18 @@ import org.springframework.validation.annotation.Validated;
 @EqualsAndHashCode
 @NoArgsConstructor
 public class StackoverflowProperties {
-
     @NotEmpty
     private String key;
 
     @NotEmpty
-    private String accessToken;
+    private String site;
+
+    @NotEmpty
+    private String url;
+
+    @NotEmpty
+    private String nameSiteParameter;
+
+    @NotEmpty
+    private String nameKeyParameter;
 }

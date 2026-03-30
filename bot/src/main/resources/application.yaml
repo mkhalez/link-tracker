@@ -1,6 +1,10 @@
 server:
   port: 8080
 
+
+scrapper:
+  url: http://localhost:8081
+
 spring:
   application:
     name: bot
@@ -11,11 +15,4 @@ app:
     token: ${TELEGRAM_TOKEN}
     update-listener-sleep: 1s
     debug: false
-
-
-
-
-
-
-
 

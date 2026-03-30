@@ -1,20 +1,23 @@
-package backend.academy.linktracker.bot.service.handlers;
+package backend.academy.linktracker.bot.service.handlers.implementation;
 
-import backend.academy.linktracker.bot.service.handlers.interfaces.CommandHandler;
-import backend.academy.linktracker.bot.service.handlers.interfaces.CommandMeta;
+import backend.academy.linktracker.bot.service.handlers.CommandHandler;
+import backend.academy.linktracker.bot.service.handlers.CommandMeta;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
-public class HelpCommandHandler implements CommandHandler {
+@Slf4j
+public class HelpHandler implements CommandHandler {
     private static final String NAME = "/help";
     private static final String DESCRIPTION = "Получать список доступных команд";
     private String response = "Cписок доступных команд";
 
-    public HelpCommandHandler(List<CommandMeta> commandMetasList) {
+    public HelpHandler(List<CommandMeta> commandMetasList) {
         StringBuilder stringBuilder = new StringBuilder(response);
+
         stringBuilder.append(":\n");
 
         for (var commandMeta : commandMetasList) {
@@ -26,13 +29,13 @@ public class HelpCommandHandler implements CommandHandler {
         }
 
         stringBuilder.append(DESCRIPTION).append(": ").append(NAME);
-
         response = stringBuilder.toString();
     }
 
     @Override
     public SendMessage handle(Update update) {
         long chatId = update.message().chat().id();
+        log.atInfo().addKeyValue("command", NAME).log();
         return new SendMessage(chatId, response);
     }
 

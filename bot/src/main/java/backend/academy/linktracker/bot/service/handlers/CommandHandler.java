@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.service.handlers.interfaces;
+package backend.academy.linktracker.bot.service.handlers;
 
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
