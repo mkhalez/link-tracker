@@ -7,6 +7,14 @@ bot:
 spring:
   application:
     name: scrapper
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5433/scrapper
+    username: postgres
+    password: admin
+
+  liquibase:
+    change-log: file:migrations/changelog.xml
 
 app:
   stackoverflow:
