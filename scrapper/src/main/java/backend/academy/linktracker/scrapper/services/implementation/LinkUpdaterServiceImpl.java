@@ -3,7 +3,7 @@ package backend.academy.linktracker.scrapper.services.implementation;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.InMemoryRepository;
 import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
 import backend.academy.linktracker.scrapper.openapi.client.model.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
@@ -19,7 +19,7 @@ import org.springframework.web.client.HttpClientErrorException;
 @Service
 @Slf4j
 public class LinkUpdaterServiceImpl implements LinkUpdaterService {
-    private final UserRepository repository;
+    private final InMemoryRepository repository;
     private final GitHubClient gitHubClient;
     private final StackOverflowClient stackOverflowClient;
     private final BotClientApi botClient;
@@ -29,7 +29,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
 
     public LinkUpdaterServiceImpl(
-            UserRepository repository,
+            InMemoryRepository repository,
             GitHubClient gitHubClient,
             BotClientApi botClient,
             StackOverflowClient stackOverflowClient) {

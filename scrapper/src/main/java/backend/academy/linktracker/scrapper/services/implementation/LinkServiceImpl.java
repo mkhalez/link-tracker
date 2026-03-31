@@ -2,7 +2,7 @@ package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.InMemoryRepository;
 import backend.academy.linktracker.scrapper.services.LinkService;
 import java.net.URI;
 import java.time.OffsetDateTime;
@@ -14,12 +14,12 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class LinkServiceImpl implements LinkService {
-    private final UserRepository repository;
+    private final InMemoryRepository repository;
     private static final String LINK_BEING_TRACK = "Ссылка уже отслеживается";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
     private static final String LINK_IS_ALREADY_UNTRACK = "Данная ссылка и так не отслеживается";
 
-    public LinkServiceImpl(UserRepository repository) {
+    public LinkServiceImpl(InMemoryRepository repository) {
         this.repository = repository;
     }
 

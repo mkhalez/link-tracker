@@ -10,7 +10,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 
-import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.InMemoryRepository;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.OffsetDateTime;
@@ -33,7 +33,7 @@ import org.wiremock.spring.EnableWireMock;
 @EnableWireMock
 public class ScrapperIntegrationTest {
     @Autowired
-    UserRepository repository;
+    InMemoryRepository repository;
 
     @Test
     void CheckSchedulerSendUpdateSubscribers() throws URISyntaxException {
