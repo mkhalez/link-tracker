@@ -1,7 +1,7 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
-import backend.academy.linktracker.scrapper.domain.repositories.InMemoryRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import backend.academy.linktracker.scrapper.services.ChatService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -10,12 +10,12 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class ChatServiceImpl implements ChatService {
-    private final InMemoryRepository repository;
+    private final ChatRepository repository;
     private static final String CHAT_EXIST = "Чат уже существует";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
 
-    public ChatServiceImpl(InMemoryRepository repository) {
-        this.repository = repository;
+    public ChatServiceImpl(ChatRepository ChatLinkInMemoryRepositoryImpl) {
+        this.repository = ChatLinkInMemoryRepositoryImpl;
     }
 
     @Override

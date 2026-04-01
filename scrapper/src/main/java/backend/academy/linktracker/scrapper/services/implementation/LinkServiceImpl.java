@@ -2,7 +2,8 @@ package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.InMemoryRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.services.LinkService;
 import java.net.URI;
 import java.time.OffsetDateTime;
@@ -14,20 +15,22 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class LinkServiceImpl implements LinkService {
-    private final InMemoryRepository repository;
+    private final LinkRepository linkRepository;
+    private final ChatRepository chatRepository;
     private static final String LINK_BEING_TRACK = "Ссылка уже отслеживается";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
     private static final String LINK_IS_ALREADY_UNTRACK = "Данная ссылка и так не отслеживается";
 
-    public LinkServiceImpl(InMemoryRepository repository) {
-        this.repository = repository;
+    public LinkServiceImpl(LinkRepository linkRepository, ChatRepository chatRepository) {
+        this.linkRepository = linkRepository;
+        this.chatRepository = chatRepository;
     }
 
     @Override
     public void registerLink(long chatId, URI link, List<String> tags) {
         checkChatExisting(chatId);
 
-        if (repository.containsLink(chatId, link)) {
+        if (linkRepository.containsSubscription(chatId, link)) {
             final String EXCEPTION_MESSAGE = "ссылка: " + link + "в чате: " + chatId + "уже отслеживается";
             log.atError()
                     .addKeyValue("action", "registerLink")
@@ -44,7 +47,7 @@ public class LinkServiceImpl implements LinkService {
                 .addKeyValue("link", link)
                 .log();
 
-        repository.addLink(chatId, link, tags, OffsetDateTime.now());
+        linkRepository.addLink(chatId, link, tags, OffsetDateTime.now());
     }
 
     @Override
@@ -54,7 +57,7 @@ public class LinkServiceImpl implements LinkService {
                 .addKeyValue("action", "getLinks")
                 .addKeyValue("chat id", chatId)
                 .log();
-        return repository.getLinks(chatId).stream().toList();
+        return linkRepository.getLinks(chatId);
     }
 
     @Override
@@ -67,11 +70,15 @@ public class LinkServiceImpl implements LinkService {
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
                 .log();
-        return repository.removeLink(chatId, link);
+
+        LinkDomain linkDomain = linkRepository.getLinkInformation(link, chatId);
+        linkRepository.removeLink(chatId, link);
+
+        return linkDomain;
     }
 
     private void checkLinkExisting(long chatId, URI link) {
-        if (!repository.containsLink(chatId, link)) {
+        if (!linkRepository.containsSubscription(chatId, link)) {
             final String EXCEPTION_MESSAGE = "ссылка: " + link.toString() + " на данный момент и так не отслеживается";
 
             log.atError()
@@ -85,7 +92,7 @@ public class LinkServiceImpl implements LinkService {
     }
 
     private void checkChatExisting(long chatId) {
-        if (!repository.containsChat(chatId)) {
+        if (!chatRepository.containsChat(chatId)) {
             final String EXCEPTION_MESSAGE = "чат с id: " + chatId + " не зарегистрирован";
 
             log.atError()

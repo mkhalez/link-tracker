@@ -6,15 +6,18 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface LinkRepository {
-    void addLink(long chatId, URI link, List<String> tags, OffsetDateTime offsetDateTime);
 
-    LinkDomain removeLink(long chatId, URI link);
+    void removeLink(long chatId, URI link);
 
     List<LinkDomain> getLinks(long chatId);
 
-    boolean containsLink(long chatId, URI link);
+    boolean containsSubscription(long chatId, URI link);
 
     List<URI> getRegisteredLinks();
 
-    void changeDateOfUpdate(URI link, OffsetDateTime newDate);
+    void changeDateOfUpdate(URI link, OffsetDateTime dateOfLastUpdate);
+
+    LinkDomain getLinkInformation(URI link, long chatId);
+
+    void addLink(long chatId, URI link, List<String> tags, OffsetDateTime offsetDateTime);
 }

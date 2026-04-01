@@ -2,7 +2,7 @@ package backend.academy.linktracker.scrapper.repositories.inmemory;
 
 import backend.academy.linktracker.scrapper.domain.models.ChatDomain;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.InMemoryRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
@@ -11,12 +11,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
-@Repository
 @Slf4j
-public class ChatLinkSubscriptionInMemoryRepositoryImpl implements InMemoryRepository {
+public class ChatLinkInMemoryRepositoryImpl implements ChatRepository, LinkRepository {
     private final Set<ChatDomain> registeredChat = new HashSet<>();
     private final Map<ChatDomain, Map<URI, LinkDomain>> chatToLinks = new HashMap<>();
     private final Map<URI, Set<ChatDomain>> linkToChat = new HashMap<>();
@@ -37,7 +37,19 @@ public class ChatLinkSubscriptionInMemoryRepositoryImpl implements InMemoryRepos
     }
 
     @Override
-    public boolean containsLink(long chatId, URI link) {
+    public LinkDomain getLinkInformation(URI link, long chatId) {
+        log.atInfo()
+            .addKeyValue("action", "getLinkInformation")
+            .addKeyValue("link", link)
+            .log();
+
+        ChatDomain chat = new ChatDomain(chatId);
+        return chatToLinks.get(chat).get(link);
+    }
+
+
+    @Override
+    public boolean containsSubscription(long chatId, URI link) {
         ChatDomain chat = new ChatDomain(chatId);
         log.atInfo()
                 .addKeyValue("action", "containsLink")
@@ -57,20 +69,6 @@ public class ChatLinkSubscriptionInMemoryRepositoryImpl implements InMemoryRepos
     }
 
     @Override
-    public LinkDomain getLinkInformation(URI link) {
-        log.atInfo()
-                .addKeyValue("action", "getLinkInformation")
-                .addKeyValue("link", link)
-                .log();
-
-        return chatToLinks.values().stream()
-                .filter(linkDomainMap -> linkDomainMap.containsKey(link))
-                .map(linkDomainMap -> linkDomainMap.get(link))
-                .findFirst()
-                .orElse(null);
-    }
-
-    @Override
     public List<LinkDomain> getLinks(long chatId) {
         ChatDomain chat = new ChatDomain(chatId);
         log.atInfo()
@@ -80,8 +78,9 @@ public class ChatLinkSubscriptionInMemoryRepositoryImpl implements InMemoryRepos
         return chatToLinks.get(chat).values().stream().toList();
     }
 
+
     @Override
-    public LinkDomain removeLink(long chatId, URI link) {
+    public void removeLink(long chatId, URI link) {
         ChatDomain chat = new ChatDomain(chatId);
         LinkDomain linkDomain = chatToLinks.get(chat).remove(link);
         Set<Long> observers = linkToChat.get(link).stream()
@@ -98,14 +97,12 @@ public class ChatLinkSubscriptionInMemoryRepositoryImpl implements InMemoryRepos
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
                 .log();
-
-        return linkDomain;
     }
 
     @Override
-    public Set<Long> getRegisteredChats() {
+    public List<ChatDomain> getRegisteredChats() {
         log.atInfo().addKeyValue("action", "getRegisteredChats").log();
-        return registeredChat.stream().map(ChatDomain::getId).collect(Collectors.toSet());
+        return registeredChat.stream().toList();
     }
 
     @Override

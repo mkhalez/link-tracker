@@ -3,13 +3,15 @@ package backend.academy.linktracker.scrapper.services.implementation;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.InMemoryRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
 import backend.academy.linktracker.scrapper.openapi.client.model.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +21,8 @@ import org.springframework.web.client.HttpClientErrorException;
 @Service
 @Slf4j
 public class LinkUpdaterServiceImpl implements LinkUpdaterService {
-    private final InMemoryRepository repository;
+    private final ChatRepository chatRepository;
+    private final LinkRepository linkRepository;
     private final GitHubClient gitHubClient;
     private final StackOverflowClient stackOverflowClient;
     private final BotClientApi botClient;
@@ -29,11 +32,13 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
 
     public LinkUpdaterServiceImpl(
-            InMemoryRepository repository,
+            ChatRepository chatRepository,
+            LinkRepository linkRepository,
             GitHubClient gitHubClient,
             BotClientApi botClient,
             StackOverflowClient stackOverflowClient) {
-        this.repository = repository;
+        this.chatRepository = chatRepository;
+        this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
         this.botClient = botClient;
         this.stackOverflowClient = stackOverflowClient;
@@ -41,7 +46,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
     @Override
     public void update() {
-        repository.getRegisteredLinks().forEach(this::processUri);
+        linkRepository.getRegisteredLinks().forEach(this::processUri);
     }
 
     private void processUri(URI uri) {
@@ -67,12 +72,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
                 OffsetDateTime lastUpdateResource =
                         stackOverflowClient.getLastUpdate(id).items().getFirst().dateOfdLastUpdate();
-                LinkDomain linkDomain = repository.getLinkInformation(new URI(link));
-                System.out.println("stackoverflow: " + link + ": " + lastUpdateResource);
 
-                if (linkDomain.getUpdatedDateTime().isBefore(lastUpdateResource)) {
-                    requestToBot(linkDomain, lastUpdateResource);
-                }
+                notifeSubscribers(link, lastUpdateResource, "stackoverflow");
             } catch (Exception e) {
                 log.atError()
                         .addKeyValue("action", "try to get response from github")
@@ -92,12 +93,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
                 OffsetDateTime lastUpdateResource =
                         gitHubClient.getLastUpdate(owner, repo).dateOfLastUpdate();
-                LinkDomain linkDomain = repository.getLinkInformation(new URI(link));
-
-                System.out.println("github: " + link + ": " + lastUpdateResource);
-                if (linkDomain.getUpdatedDateTime().isBefore(lastUpdateResource)) {
-                    requestToBot(linkDomain, lastUpdateResource);
-                }
+                notifeSubscribers(link, lastUpdateResource, "github");
             } catch (Exception e) {
                 log.atError()
                         .addKeyValue("action", "try to get response from stackoverflow")
@@ -108,15 +104,27 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         }
     }
 
+    private void notifeSubscribers(String link, OffsetDateTime lastUpdateResource, String fromResource) {
+        URI uri = URI.create(link);
+        List<Long> chatIdsOfLink = chatRepository.getChatsOfLink(uri);
+        for(var chatId : chatIdsOfLink) {
+            LinkDomain linkDomain = linkRepository.getLinkInformation(URI.create(link), chatId);
+            System.out.println(fromResource + ": " + link + ": " + lastUpdateResource);
+            if (linkDomain.getUpdatedDateTime().isBefore(lastUpdateResource)) {
+                requestToBot(linkDomain, lastUpdateResource);
+            }
+        }
+    }
+
     private void requestToBot(LinkDomain linkDomain, OffsetDateTime lastUpdateResource) {
         try {
             LinkUpdate linkUpdate = new LinkUpdate(
                     linkDomain.getId(),
                     linkDomain.getLink(),
                     UPDATE_BY_LINK + linkDomain.getLink(),
-                    repository.getChatsOfLink(linkDomain.getLink()));
+                    chatRepository.getChatsOfLink(linkDomain.getLink()));
 
-            repository.changeDateOfUpdate(linkDomain.getLink(), lastUpdateResource);
+            linkRepository.changeDateOfUpdate(linkDomain.getLink(), lastUpdateResource);
             botClient.postUpdateToBot(linkUpdate);
         } catch (HttpClientErrorException e) {
             ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);

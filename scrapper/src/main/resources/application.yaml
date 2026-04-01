@@ -35,6 +35,7 @@ app:
     base-url: https://api.github.com/repos/
   scheduler:
     interval: 5s
+  repository: sql
 
 
 
