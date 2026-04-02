@@ -7,11 +7,7 @@ import java.util.List;
 
 public interface LinkRepository {
 
-    void removeLink(long chatId, URI link);
-
-    List<LinkDomain> getLinks(long chatId);
-
-    boolean containsSubscription(long chatId, URI link);
+    List<LinkDomain> getLinksOfChat(long chatId);
 
     List<URI> getRegisteredLinks();
 
@@ -19,5 +15,10 @@ public interface LinkRepository {
 
     LinkDomain getLinkInformation(URI link, long chatId);
 
-    void addLink(long chatId, URI link, List<String> tags, OffsetDateTime offsetDateTime);
+    void addLink(URI link, OffsetDateTime dateOfLastUpdate);
+
+    void removeLink(URI link);
+
+    boolean containsLink(URI link);
+
 }

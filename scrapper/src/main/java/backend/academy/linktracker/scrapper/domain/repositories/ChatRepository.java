@@ -13,7 +13,7 @@ public interface ChatRepository {
 
     boolean containsChat(long chatId);
 
-    List<ChatDomain> getRegisteredChats();
+//    List<ChatDomain> getRegisteredChats();
 
     List<Long> getChatsOfLink(URI link);
 }

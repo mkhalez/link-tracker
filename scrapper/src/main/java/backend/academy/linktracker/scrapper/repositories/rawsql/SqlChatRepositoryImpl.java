@@ -3,7 +3,6 @@ package backend.academy.linktracker.scrapper.repositories.rawsql;
 import backend.academy.linktracker.scrapper.domain.models.ChatDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
 import java.net.URI;
 import java.util.List;
 
@@ -32,13 +31,13 @@ public class SqlChatRepositoryImpl implements ChatRepository {
             chatId);
     }
 
-    @Override
-    public List<ChatDomain> getRegisteredChats() {
-         return jdbcTemplate.query(
-             "SELCT chat_id FROM chats",
-             (rs, rawNum) -> new ChatDomain(rs.getLong("chat_id"))
-         );
-    }
+//    @Override
+//    public List<ChatDomain> getRegisteredChats() {
+//         return jdbcTemplate.query(
+//             "SELECT chat_id FROM chats",
+//             (rs, rawNum) -> new ChatDomain(rs.getLong("chat_id"))
+//         );
+//    }
 
     @Override
     public List<Long> getChatsOfLink(URI link) {

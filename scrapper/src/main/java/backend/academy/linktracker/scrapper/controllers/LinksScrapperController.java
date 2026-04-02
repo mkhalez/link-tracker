@@ -30,7 +30,7 @@ public class LinksScrapperController implements LinksScrapperControllerApi {
 
     @Override
     public ResponseEntity<ListLinksResponse> getLinks(Long tgChatId) {
-        List<LinkResponse> linkResponses = linkService.getLinks(tgChatId).stream()
+        List<LinkResponse> linkResponses = linkService.getLinksOfChat(tgChatId).stream()
                 .map(linkDomain -> new LinkResponse(tgChatId, linkDomain.getLink(), linkDomain.getTags()))
                 .toList();
 

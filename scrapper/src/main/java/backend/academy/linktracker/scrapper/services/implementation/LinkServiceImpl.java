@@ -4,6 +4,8 @@ import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperController
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
 import backend.academy.linktracker.scrapper.services.LinkService;
 import java.net.URI;
 import java.time.OffsetDateTime;
@@ -17,20 +19,28 @@ import org.springframework.stereotype.Service;
 public class LinkServiceImpl implements LinkService {
     private final LinkRepository linkRepository;
     private final ChatRepository chatRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final TagRepository tagRepository;
+
     private static final String LINK_BEING_TRACK = "Ссылка уже отслеживается";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
     private static final String LINK_IS_ALREADY_UNTRACK = "Данная ссылка и так не отслеживается";
 
-    public LinkServiceImpl(LinkRepository linkRepository, ChatRepository chatRepository) {
+    public LinkServiceImpl(LinkRepository linkRepository,
+                           ChatRepository chatRepository,
+                           SubscriptionRepository subscriptionRepository,
+                           TagRepository tagRepository) {
         this.linkRepository = linkRepository;
         this.chatRepository = chatRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.tagRepository = tagRepository;
     }
 
     @Override
     public void registerLink(long chatId, URI link, List<String> tags) {
         checkChatExisting(chatId);
 
-        if (linkRepository.containsSubscription(chatId, link)) {
+        if (subscriptionRepository.containsSubscription(chatId, link)) {
             final String EXCEPTION_MESSAGE = "ссылка: " + link + "в чате: " + chatId + "уже отслеживается";
             log.atError()
                     .addKeyValue("action", "registerLink")
@@ -47,38 +57,57 @@ public class LinkServiceImpl implements LinkService {
                 .addKeyValue("link", link)
                 .log();
 
-        linkRepository.addLink(chatId, link, tags, OffsetDateTime.now());
+        if(!linkRepository.containsLink(link)) {
+            linkRepository.addLink(link, OffsetDateTime.now());
+        }
+        subscriptionRepository.addSubscription(chatId, link);
+        tagRepository.addTags(tags, link, chatId);
     }
 
     @Override
-    public List<LinkDomain> getLinks(long chatId) {
+    public List<LinkDomain> getLinksOfChat(long chatId) {
         checkChatExisting(chatId);
         log.atInfo()
                 .addKeyValue("action", "getLinks")
                 .addKeyValue("chat id", chatId)
                 .log();
-        return linkRepository.getLinks(chatId);
+        return linkRepository.getLinksOfChat(chatId);
     }
 
     @Override
     public LinkDomain removeLink(long chatId, URI link) {
         checkChatExisting(chatId);
-        checkLinkExisting(chatId, link);
+        checkSubscriptionExisting(chatId, link);
 
+        LinkDomain linkDomain = linkRepository.getLinkInformation(link, chatId);
+        subscriptionRepository.removeSubscription(chatId, link);
         log.atInfo()
-                .addKeyValue("action", "removeLink")
+            .addKeyValue("action", "remove subscription")
+            .addKeyValue("chat id", chatId)
+            .addKeyValue("link", link)
+            .log();
+
+        tagRepository.removeTagsOfChatLink(link, chatId);
+        log.atInfo()
+            .addKeyValue("action", "remove tags")
+            .addKeyValue("chat id", chatId)
+            .addKeyValue("link", link)
+            .log();
+
+        if(!subscriptionRepository.containsSubscriptionWithLink(link)) {
+            linkRepository.removeLink(link);
+            log.atInfo()
+                .addKeyValue("action", "remove link")
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
                 .log();
-
-        LinkDomain linkDomain = linkRepository.getLinkInformation(link, chatId);
-        linkRepository.removeLink(chatId, link);
+        }
 
         return linkDomain;
     }
 
-    private void checkLinkExisting(long chatId, URI link) {
-        if (!linkRepository.containsSubscription(chatId, link)) {
+    private void checkSubscriptionExisting(long chatId, URI link) {
+        if (!subscriptionRepository.containsSubscription(chatId, link)) {
             final String EXCEPTION_MESSAGE = "ссылка: " + link.toString() + " на данный момент и так не отслеживается";
 
             log.atError()

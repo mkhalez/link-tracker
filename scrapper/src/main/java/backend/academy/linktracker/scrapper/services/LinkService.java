@@ -7,7 +7,8 @@ import java.util.List;
 public interface LinkService {
     void registerLink(long chatId, URI link, List<String> tags);
 
-    List<LinkDomain> getLinks(long chatId);
+    List<LinkDomain> getLinksOfChat(long chatId);
 
     LinkDomain removeLink(long chatId, URI link);
+
 }
