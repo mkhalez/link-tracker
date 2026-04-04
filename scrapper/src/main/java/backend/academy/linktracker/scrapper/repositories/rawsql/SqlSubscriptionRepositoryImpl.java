@@ -2,8 +2,10 @@ package backend.academy.linktracker.scrapper.repositories.rawsql;
 
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.dto.LinkSubscriptionWithLastDateOfUpdate;
+import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
 import lombok.AllArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
 import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -71,21 +73,30 @@ public class SqlSubscriptionRepositoryImpl implements SubscriptionRepository {
     }
 
     @Override
-    public Map<URI, LinkSubscriptionWithLastDateOfUpdate> getSubscribers() {
+    public SubscribersBatch getSubscribers(long processId, long limit) {
         String GET_SUBSCRIBERS_OF_LINK_SQL = """
-                                    SELECT l.link, lc.chat_id, lc.link_id, l.updated_date_time
+                                    SELECT l.link, lc.chat_id, lc.link_id, l.updated_date_time, lc.id
                                     FROM links as l
                                     JOIN links_chats as lc ON lc.link_id = l.id
+                                    WHERE lc.id > ?
+                                    ORDER BY lc.id
+                                    LIMIT ?
                                     """;
 
 
-        return jdbcTemplate.query(GET_SUBSCRIBERS_OF_LINK_SQL,this::getSubscribersFromResultSet);
+        return jdbcTemplate.query(
+            GET_SUBSCRIBERS_OF_LINK_SQL,
+            (ResultSetExtractor<SubscribersBatch>) rs -> getSubscribersFromResultSet(rs, processId),
+            processId,
+            limit);
     }
 
-    private Map<URI, LinkSubscriptionWithLastDateOfUpdate> getSubscribersFromResultSet(ResultSet rs) throws SQLException {
+    private SubscribersBatch getSubscribersFromResultSet(ResultSet rs, long processIndex) throws SQLException {
         Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscribers = new HashMap<>();
+        long currentProcessIndex = processIndex;
 
         while (rs.next()) {
+            currentProcessIndex = rs.getLong("id");
             URI link = URI.create(rs.getString("link"));
             LinkSubscriptionWithLastDateOfUpdate linkSubscriptionWithLastDateOfUpdate = subscribers.get(link);
 
@@ -105,6 +116,6 @@ public class SqlSubscriptionRepositoryImpl implements SubscriptionRepository {
             linkSubscriptionWithLastDateOfUpdate.getChatIds().add(chatId);
         }
 
-        return subscribers;
+        return new SubscribersBatch(subscribers, currentProcessIndex);
     }
 }

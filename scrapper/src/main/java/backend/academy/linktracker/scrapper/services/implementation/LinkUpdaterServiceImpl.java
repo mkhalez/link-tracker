@@ -2,12 +2,11 @@ package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
-import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.dto.LinkSubscriptionWithLastDateOfUpdate;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
+import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
 import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
 import backend.academy.linktracker.scrapper.openapi.client.model.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
@@ -26,7 +25,6 @@ import org.springframework.web.client.HttpClientErrorException;
 @Service
 @Slf4j
 public class LinkUpdaterServiceImpl implements LinkUpdaterService {
-    private final ChatRepository chatRepository;
     private final LinkRepository linkRepository;
     private final GitHubClient gitHubClient;
     private final StackOverflowClient stackOverflowClient;
@@ -36,16 +34,15 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
+    private static final long LIMIT = 2;
 
     public LinkUpdaterServiceImpl(
-        ChatRepository chatRepository,
         LinkRepository linkRepository,
         GitHubClient gitHubClient,
         BotClientApi botClient,
         StackOverflowClient stackOverflowClient,
         SubscriptionRepository subscriptionRepository) {
 
-        this.chatRepository = chatRepository;
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
         this.botClient = botClient;
@@ -55,15 +52,25 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
     @Override
     public void update() {
-        Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscribers = subscriptionRepository.getSubscribers();
+        long lastProcessedId = 0;
 
-        List<LinkWithUpdateDate> updatedLinkWithDate = subscribers.entrySet().stream()
-            .map(entry -> processLinkEntry(entry.getKey(), entry.getValue()))
-            .flatMap(Optional::stream)
-            .toList();
+        while (true) {
+            SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribers(lastProcessedId, LIMIT);
 
-        if(!updatedLinkWithDate.isEmpty()) {
-            linkRepository.changeDateOfUpdate(updatedLinkWithDate);
+
+            Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscribers = subscribersBatch.subscriptionWithLastDateOfUpdateMap();
+            lastProcessedId = subscribersBatch.lastProcessId();
+
+            if(subscribers.isEmpty()) break;;
+
+            List<LinkWithUpdateDate> updatedLinkWithDate = subscribers.entrySet().stream()
+                .map(entry -> processLinkEntry(entry.getKey(), entry.getValue()))
+                .flatMap(Optional::stream)
+                .toList();
+
+            if(!updatedLinkWithDate.isEmpty()) {
+                linkRepository.changeDateOfUpdate(updatedLinkWithDate);
+            }
         }
     }
 

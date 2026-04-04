@@ -6,7 +6,6 @@ import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import lombok.AllArgsConstructor;
 import org.springframework.jdbc.core.BatchPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
 import java.net.URI;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;

@@ -12,6 +12,4 @@ public interface ChatRepository {
     void removeChat(long chatId);
 
     boolean containsChat(long chatId);
-
-    List<Long> getChatsOfLink(URI link);
 }

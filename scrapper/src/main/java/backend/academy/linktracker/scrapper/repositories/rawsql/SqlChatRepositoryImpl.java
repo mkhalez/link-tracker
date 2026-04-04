@@ -30,16 +30,4 @@ public class SqlChatRepositoryImpl implements ChatRepository {
             Boolean.class,
             chatId);
     }
-
-    @Override
-    public List<Long> getChatsOfLink(URI link) {
-        String sql = """
-                    SELECT lc.chat_id
-                    FROM links_chats as lc
-                    JOIN links as l ON lc.link_id = l.id
-                    WHERE l.link = ?
-                    """;
-
-        return jdbcTemplate.query(sql, (rs, rawNum) -> rs.getLong("chat_id"), link.toString());
-    }
 }
