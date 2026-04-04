@@ -1,9 +1,17 @@
 package backend.academy.linktracker.scrapper.repositories.rawsql;
 
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
+import backend.academy.linktracker.scrapper.dto.LinkSubscriptionWithLastDateOfUpdate;
 import lombok.AllArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import java.net.URI;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @AllArgsConstructor
 public class SqlSubscriptionRepositoryImpl implements SubscriptionRepository {
@@ -52,25 +60,51 @@ public class SqlSubscriptionRepositoryImpl implements SubscriptionRepository {
     }
 
     @Override
-    public boolean containsSubscriptionWithLink(URI link) {
-        String CHECK_CONTAINS_SUBSCRIPTION_SQL = """
-                                        SELECT EXISTS (
-                                        SELECT 1 FROM links_chats as lc
-                                        JOIN links as l ON lc.link_id = l.id
-                                        WHERE l.link = ?)
-                                        """;
-
-        return jdbcTemplate.queryForObject(CHECK_CONTAINS_SUBSCRIPTION_SQL, Boolean.class, link.toString());
-    }
-
-    @Override
     public void addSubscription(long chatId, URI link) {
-        String addSubscriptionToChatsLinksTable = """
+        String ADD_SUBSCRIPTION_TO_CHATS_LINKS_TABLE = """
                                         INSERT INTO links_chats (chat_id, link_id)
                                         VALUES (?, ?)
                                         """;
         int linkId = geLinkId(link.toString());
 
-        jdbcTemplate.update(addSubscriptionToChatsLinksTable, chatId, linkId);
+        jdbcTemplate.update(ADD_SUBSCRIPTION_TO_CHATS_LINKS_TABLE, chatId, linkId);
+    }
+
+    @Override
+    public Map<URI, LinkSubscriptionWithLastDateOfUpdate> getSubscribers() {
+        String GET_SUBSCRIBERS_OF_LINK_SQL = """
+                                    SELECT l.link, lc.chat_id, lc.link_id, l.updated_date_time
+                                    FROM links as l
+                                    JOIN links_chats as lc ON lc.link_id = l.id
+                                    """;
+
+
+        return jdbcTemplate.query(GET_SUBSCRIBERS_OF_LINK_SQL,this::getSubscribersFromResultSet);
+    }
+
+    private Map<URI, LinkSubscriptionWithLastDateOfUpdate> getSubscribersFromResultSet(ResultSet rs) throws SQLException {
+        Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscribers = new HashMap<>();
+
+        while (rs.next()) {
+            URI link = URI.create(rs.getString("link"));
+            LinkSubscriptionWithLastDateOfUpdate linkSubscriptionWithLastDateOfUpdate = subscribers.get(link);
+
+            if(linkSubscriptionWithLastDateOfUpdate == null) {
+                long linkId = rs.getLong("link_id");
+                OffsetDateTime lastUpdate =  rs.getObject("updated_date_time", OffsetDateTime.class);
+                linkSubscriptionWithLastDateOfUpdate = new LinkSubscriptionWithLastDateOfUpdate(
+                    link,
+                    linkId,
+                    lastUpdate,
+                    new ArrayList<>());
+
+                subscribers.put(link, linkSubscriptionWithLastDateOfUpdate);
+            }
+
+            long chatId = rs.getLong("chat_id");
+            linkSubscriptionWithLastDateOfUpdate.getChatIds().add(chatId);
+        }
+
+        return subscribers;
     }
 }

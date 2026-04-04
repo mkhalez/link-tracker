@@ -70,16 +70,11 @@ public class ChatServiceImpl implements ChatService {
 
         var linkDomains = linkRepository.getLinksOfChat(chatId);
 
-
         subscriptionRepository.removeSubscriptionsOfChat(chatId);
 
-        for(var linkDomain : linkDomains) {
-            tagRepository.removeTagsOfChatLink(linkDomain.getLink(), chatId);
+        tagRepository.removeTagsOfChatLinks(linkDomains, chatId);
 
-            if(!subscriptionRepository.containsSubscriptionWithLink(linkDomain.getLink())) {
-                linkRepository.removeLink(linkDomain.getLink());
-            }
-        }
+        linkRepository.removeLinks(linkDomains);
 
         chatRepository.removeChat(chatId);
     }

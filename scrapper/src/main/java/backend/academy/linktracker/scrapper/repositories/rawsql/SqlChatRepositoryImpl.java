@@ -31,14 +31,6 @@ public class SqlChatRepositoryImpl implements ChatRepository {
             chatId);
     }
 
-//    @Override
-//    public List<ChatDomain> getRegisteredChats() {
-//         return jdbcTemplate.query(
-//             "SELECT chat_id FROM chats",
-//             (rs, rawNum) -> new ChatDomain(rs.getLong("chat_id"))
-//         );
-//    }
-
     @Override
     public List<Long> getChatsOfLink(URI link) {
         String sql = """

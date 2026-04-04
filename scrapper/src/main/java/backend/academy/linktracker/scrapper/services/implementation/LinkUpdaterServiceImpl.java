@@ -5,6 +5,9 @@ import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
+import backend.academy.linktracker.scrapper.dto.LinkSubscriptionWithLastDateOfUpdate;
+import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
 import backend.academy.linktracker.scrapper.openapi.client.model.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
@@ -12,6 +15,8 @@ import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
@@ -26,116 +31,142 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final GitHubClient gitHubClient;
     private final StackOverflowClient stackOverflowClient;
     private final BotClientApi botClient;
+    private final SubscriptionRepository subscriptionRepository;
 
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
 
     public LinkUpdaterServiceImpl(
-            ChatRepository chatRepository,
-            LinkRepository linkRepository,
-            GitHubClient gitHubClient,
-            BotClientApi botClient,
-            StackOverflowClient stackOverflowClient) {
+        ChatRepository chatRepository,
+        LinkRepository linkRepository,
+        GitHubClient gitHubClient,
+        BotClientApi botClient,
+        StackOverflowClient stackOverflowClient,
+        SubscriptionRepository subscriptionRepository) {
+
         this.chatRepository = chatRepository;
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
         this.botClient = botClient;
         this.stackOverflowClient = stackOverflowClient;
+        this.subscriptionRepository = subscriptionRepository;
     }
 
     @Override
     public void update() {
-        linkRepository.getRegisteredLinks().forEach(this::processUri);
+        Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscribers = subscriptionRepository.getSubscribers();
+
+        List<LinkWithUpdateDate> updatedLinkWithDate = subscribers.entrySet().stream()
+            .map(entry -> processLinkEntry(entry.getKey(), entry.getValue()))
+            .flatMap(Optional::stream)
+            .toList();
+
+        if(!updatedLinkWithDate.isEmpty()) {
+            linkRepository.changeDateOfUpdate(updatedLinkWithDate);
+        }
     }
 
-    private void processUri(URI uri) {
+    private Optional<LinkWithUpdateDate> processLinkEntry(URI uri, LinkSubscriptionWithLastDateOfUpdate linkSubscriptionWithLastDateOfUpdate) {
         String link = uri.toString();
-        requestToGitHubLink(link);
-        log.atInfo()
-                .addKeyValue("action", "requestToGitHubLink")
+
+        OffsetDateTime dateOfLastResourceUpdate = fetchUpdate(link);
+
+        if(dateOfLastResourceUpdate == null) return Optional.empty();
+
+        if(linkSubscriptionWithLastDateOfUpdate.getLastUpdate().isBefore(dateOfLastResourceUpdate)) {
+            requestToBot(linkSubscriptionWithLastDateOfUpdate.getId(), uri, linkSubscriptionWithLastDateOfUpdate.getChatIds());
+
+            log.atInfo()
+                .addKeyValue("action", "request to bot")
                 .addKeyValue("link", link)
                 .log();
-
-        requestToStackoverflowLink(link);
-        log.atInfo()
-                .addKeyValue("action", "requestToStackoverflowLink")
-                .addKeyValue("link", link)
-                .log();
-    }
-
-    private void requestToStackoverflowLink(String link) {
-        Matcher mather = stackoverflowPattern.matcher(link);
-        if (mather.find()) {
-            try {
-                String id = mather.group("id");
-
-                OffsetDateTime lastUpdateResource =
-                        stackOverflowClient.getLastUpdate(id).items().getFirst().dateOfdLastUpdate();
-
-                notifeSubscribers(link, lastUpdateResource, "stackoverflow");
-            } catch (Exception e) {
-                log.atError()
-                        .addKeyValue("action", "try to get response from github")
-                        .addKeyValue("link", link)
-                        .log();
-                e.printStackTrace();
-            }
         }
+
+        return Optional.of(new LinkWithUpdateDate(uri, dateOfLastResourceUpdate));
     }
 
-    private void requestToGitHubLink(String link) {
-        Matcher matcher = githubPatter.matcher(link);
-        if (matcher.find()) {
-            try {
-                String owner = matcher.group("owner");
-                String repo = matcher.group("repo");
 
-                OffsetDateTime lastUpdateResource =
-                        gitHubClient.getLastUpdate(owner, repo).dateOfLastUpdate();
-                notifeSubscribers(link, lastUpdateResource, "github");
-            } catch (Exception e) {
-                log.atError()
-                        .addKeyValue("action", "try to get response from stackoverflow")
-                        .addKeyValue("link", link)
-                        .log();
-                e.printStackTrace();
-            }
-        }
-    }
-
-    private void notifeSubscribers(String link, OffsetDateTime lastUpdateResource, String fromResource) {
-        URI uri = URI.create(link);
-        List<Long> chatIdsOfLink = chatRepository.getChatsOfLink(uri);
-        for(var chatId : chatIdsOfLink) {
-            LinkDomain linkDomain = linkRepository.getLinkInformation(URI.create(link), chatId);
-            System.out.println(fromResource + ": " + link + ": " + lastUpdateResource);
-            if (linkDomain.getUpdatedDateTime().isBefore(lastUpdateResource)) {
-                requestToBot(linkDomain, lastUpdateResource);
-            }
-        }
-    }
-
-    private void requestToBot(LinkDomain linkDomain, OffsetDateTime lastUpdateResource) {
+    private void requestToBot(long link_id, URI uri, List<Long> chatIds) {
         try {
             LinkUpdate linkUpdate = new LinkUpdate(
-                    linkDomain.getId(),
-                    linkDomain.getLink(),
-                    UPDATE_BY_LINK + linkDomain.getLink(),
-                    chatRepository.getChatsOfLink(linkDomain.getLink()));
+                link_id,
+                uri,
+                UPDATE_BY_LINK + uri.toString(),
+                chatIds);
 
-            linkRepository.changeDateOfUpdate(linkDomain.getLink(), lastUpdateResource);
             botClient.postUpdateToBot(linkUpdate);
         } catch (HttpClientErrorException e) {
             ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
             log.atError()
-                    .addKeyValue("action", "update request to bot from scrapper")
-                    .addKeyValue("description", apiErrorResponse.getDescription())
-                    .addKeyValue("status code", apiErrorResponse.getCode())
-                    .addKeyValue("exception name", apiErrorResponse.getExceptionName())
-                    .addKeyValue("stacktrace", apiErrorResponse.getStacktrace())
-                    .log();
+                .addKeyValue("action", "update request to bot from scrapper")
+                .addKeyValue("description", apiErrorResponse.getDescription())
+                .addKeyValue("status code", apiErrorResponse.getCode())
+                .addKeyValue("exception name", apiErrorResponse.getExceptionName())
+                .addKeyValue("stacktrace", apiErrorResponse.getStacktrace())
+                .log();
             e.printStackTrace();
+        }
+    }
+
+    private OffsetDateTime fetchUpdate(String link) {
+        Matcher stackOverlowMatcher = stackoverflowPattern.matcher(link);
+        Matcher gitHubMather = githubPatter.matcher(link);
+
+        if(stackOverlowMatcher.find()) {
+            var date = getUpdateFromStackOverflow(link, stackOverlowMatcher);
+
+            log.atInfo()
+                .addKeyValue("action", "requestToStackoverflowLink")
+                .addKeyValue("link", link)
+                .log();
+
+            return date;
+        } else if (gitHubMather.find()) {
+            var date = getUpdateFromGitHub(link, gitHubMather);
+
+            log.atInfo()
+                .addKeyValue("action", "requestToGitHubLink")
+                .addKeyValue("link", link)
+                .log();
+
+            return date;
+        }
+
+        return null;
+    }
+
+
+    private OffsetDateTime getUpdateFromStackOverflow(String link, Matcher stackOverlowMatcher) {
+        try {
+            String id = stackOverlowMatcher.group("id");
+
+            return stackOverflowClient.getLastUpdate(id).items().getFirst().dateOfdLastUpdate();
+        } catch (Exception e) {
+            log.atError()
+                .addKeyValue("action", "fail to get response from github")
+                .addKeyValue("link", link)
+                .log();
+            e.printStackTrace();
+
+            return null;
+        }
+    }
+
+    private OffsetDateTime getUpdateFromGitHub(String link, Matcher gitHubMatcher) {
+        try {
+            String owner = gitHubMatcher.group("owner");
+            String repo = gitHubMatcher.group("repo");
+
+            return gitHubClient.getLastUpdate(owner, repo).dateOfLastUpdate();
+        } catch (Exception e) {
+            log.atError()
+                .addKeyValue("action", "fail to get response from stackoverflow")
+                .addKeyValue("link", link)
+                .log();
+            e.printStackTrace();
+
+            return null;
         }
     }
 }

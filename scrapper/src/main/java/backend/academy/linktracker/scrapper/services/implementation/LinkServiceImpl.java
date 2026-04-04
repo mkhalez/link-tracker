@@ -51,17 +51,26 @@ public class LinkServiceImpl implements LinkService {
             throw new ScrapperControllerException(EXCEPTION_MESSAGE, LINK_BEING_TRACK, HttpStatus.CONFLICT);
         }
 
+        linkRepository.addLink(link, OffsetDateTime.now());
         log.atInfo()
-                .addKeyValue("action", "registerLink")
-                .addKeyValue("chat id", chatId)
-                .addKeyValue("link", link)
-                .log();
+            .addKeyValue("action", "add link")
+            .addKeyValue("chat id", chatId)
+            .addKeyValue("link", link)
+            .log();
 
-        if(!linkRepository.containsLink(link)) {
-            linkRepository.addLink(link, OffsetDateTime.now());
-        }
         subscriptionRepository.addSubscription(chatId, link);
+        log.atInfo()
+            .addKeyValue("action", "add suscription")
+            .addKeyValue("chat id", chatId)
+            .addKeyValue("link", link)
+            .log();
+
         tagRepository.addTags(tags, link, chatId);
+        log.atInfo()
+            .addKeyValue("action", "add tags")
+            .addKeyValue("chat id", chatId)
+            .addKeyValue("link", link)
+            .log();
     }
 
     @Override
@@ -94,14 +103,12 @@ public class LinkServiceImpl implements LinkService {
             .addKeyValue("link", link)
             .log();
 
-        if(!subscriptionRepository.containsSubscriptionWithLink(link)) {
-            linkRepository.removeLink(link);
-            log.atInfo()
-                .addKeyValue("action", "remove link")
-                .addKeyValue("chat id", chatId)
-                .addKeyValue("link", link)
-                .log();
-        }
+        linkRepository.removeLink(link);
+        log.atInfo()
+            .addKeyValue("action", "remove link")
+            .addKeyValue("chat id", chatId)
+            .addKeyValue("link", link)
+            .log();
 
         return linkDomain;
     }

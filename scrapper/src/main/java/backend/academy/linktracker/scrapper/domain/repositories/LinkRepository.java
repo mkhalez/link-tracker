@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.domain.repositories;
 
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
+import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -9,9 +10,7 @@ public interface LinkRepository {
 
     List<LinkDomain> getLinksOfChat(long chatId);
 
-    List<URI> getRegisteredLinks();
-
-    void changeDateOfUpdate(URI link, OffsetDateTime dateOfLastUpdate);
+    void changeDateOfUpdate(List<LinkWithUpdateDate> linksWithUpdateDate);
 
     LinkDomain getLinkInformation(URI link, long chatId);
 
@@ -19,6 +18,7 @@ public interface LinkRepository {
 
     void removeLink(URI link);
 
-    boolean containsLink(URI link);
+    void removeLinks(List<LinkDomain> linkDomains);
+
 
 }
