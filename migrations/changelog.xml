@@ -7,9 +7,13 @@
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.14.xsd
         http://www.liquibase.org/xml/ns/dbchangelog-ext https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
 
-    <include relativeToChangelogFile="true" file="initial-chat-table.sql"/>
-    <include relativeToChangelogFile="true" file="initial-link-table.sql"/>
-    <include relativeToChangelogFile="true" file="initial-links-and-chats-table.sql"/>
-    <include relativeToChangelogFile="true" file="initial-tags-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_tables/initial-chat-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_tables/initial-link-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_tables/initial-links-and-chats-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_tables/initial-tags-table.sql"/>
+
+    <include relativeToChangelogFile="true" file="create_indexes/initial-indexes-of-links-chats-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_indexes/initial-indexes-of-tags-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_indexes/intial-indexes-of-links-table.sql"/>
 
 </databaseChangeLog>
