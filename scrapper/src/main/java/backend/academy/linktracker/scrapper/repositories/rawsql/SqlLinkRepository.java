@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 @AllArgsConstructor
-public class SqlLinkRepositoryImpl implements LinkRepository {
+public class SqlLinkRepository implements LinkRepository {
     private final JdbcTemplate jdbcTemplate;
 
     @Override

@@ -12,6 +12,13 @@ spring:
     url: jdbc:postgresql://localhost:5432/link_tracker
     username: scrapper
     password: admin
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 5
+          order_updates: true
+          order_inserts: true
 
   liquibase:
     change-log: file:migrations/changelog.xml
@@ -35,7 +42,7 @@ app:
     base-url: https://api.github.com/repos/
   scheduler:
     interval: 5s
-  repository: sql
+  repository: orm
 
 
 

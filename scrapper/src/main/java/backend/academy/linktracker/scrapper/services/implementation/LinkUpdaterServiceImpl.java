@@ -34,7 +34,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
-    private static final long LIMIT = 2;
+    private static final int LIMIT = 1;
 
     public LinkUpdaterServiceImpl(
         LinkRepository linkRepository,
@@ -52,16 +52,16 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
     @Override
     public void update() {
-        long lastProcessedId = 0;
+        int lastProcessedId = 0;
 
         while (true) {
             SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribers(lastProcessedId, LIMIT);
 
 
             Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscribers = subscribersBatch.subscriptionWithLastDateOfUpdateMap();
-            lastProcessedId = subscribersBatch.lastProcessId();
+            lastProcessedId = subscribersBatch.lastProcessIdentifier();
 
-            if(subscribers.isEmpty()) break;;
+            if(subscribers.isEmpty()) break;
 
             List<LinkWithUpdateDate> updatedLinkWithDate = subscribers.entrySet().stream()
                 .map(entry -> processLinkEntry(entry.getKey(), entry.getValue()))
@@ -151,7 +151,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
             return stackOverflowClient.getLastUpdate(id).items().getFirst().dateOfdLastUpdate();
         } catch (Exception e) {
             log.atError()
-                .addKeyValue("action", "fail to get response from github")
+                .addKeyValue("action", "fail to get response from stackoverflow")
                 .addKeyValue("link", link)
                 .log();
             e.printStackTrace();
@@ -168,7 +168,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
             return gitHubClient.getLastUpdate(owner, repo).dateOfLastUpdate();
         } catch (Exception e) {
             log.atError()
-                .addKeyValue("action", "fail to get response from stackoverflow")
+                .addKeyValue("action", "fail to get response from github")
                 .addKeyValue("link", link)
                 .log();
             e.printStackTrace();

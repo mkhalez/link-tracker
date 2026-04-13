@@ -12,11 +12,10 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @AllArgsConstructor
-public class SqlSubscriptionRepositoryImpl implements SubscriptionRepository {
+public class SqlSubscriptionRepository implements SubscriptionRepository {
     private final JdbcTemplate jdbcTemplate;
 
     @Override
@@ -73,7 +72,7 @@ public class SqlSubscriptionRepositoryImpl implements SubscriptionRepository {
     }
 
     @Override
-    public SubscribersBatch getSubscribers(long processId, long limit) {
+    public SubscribersBatch getSubscribers(int processIdentifier, int limit) {
         String GET_SUBSCRIBERS_OF_LINK_SQL = """
                                     SELECT l.link, lc.chat_id, lc.link_id, l.updated_date_time, lc.id
                                     FROM links as l
@@ -86,8 +85,8 @@ public class SqlSubscriptionRepositoryImpl implements SubscriptionRepository {
 
         return jdbcTemplate.query(
             GET_SUBSCRIBERS_OF_LINK_SQL,
-            (ResultSetExtractor<SubscribersBatch>) rs -> getSubscribersFromResultSet(rs, processId),
-            processId,
+            (ResultSetExtractor<SubscribersBatch>) rs -> getSubscribersFromResultSet(rs, processIdentifier),
+            processIdentifier,
             limit);
     }
 
@@ -116,6 +115,6 @@ public class SqlSubscriptionRepositoryImpl implements SubscriptionRepository {
             linkSubscriptionWithLastDateOfUpdate.getChatIds().add(chatId);
         }
 
-        return new SubscribersBatch(subscribers, currentProcessIndex);
+        return new SubscribersBatch(subscribers, (int)currentProcessIndex);
     }
 }

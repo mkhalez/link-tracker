@@ -1,15 +1,12 @@
 package backend.academy.linktracker.scrapper.repositories.rawsql;
 
-import backend.academy.linktracker.scrapper.domain.models.ChatDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
-import java.net.URI;
-import java.util.List;
 
-public class SqlChatRepositoryImpl implements ChatRepository {
+public class SqlChatRepository implements ChatRepository {
     private final JdbcTemplate jdbcTemplate;
 
-    public SqlChatRepositoryImpl(JdbcTemplate jdbcTemplate) {
+    public SqlChatRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 

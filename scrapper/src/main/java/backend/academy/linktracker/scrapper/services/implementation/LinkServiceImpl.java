@@ -10,7 +10,7 @@ import backend.academy.linktracker.scrapper.services.LinkService;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -38,7 +38,6 @@ public class LinkServiceImpl implements LinkService {
     }
 
     @Override
-    @Transactional
     public void registerLink(long chatId, URI link, List<String> tags) {
         checkChatExisting(chatId);
 

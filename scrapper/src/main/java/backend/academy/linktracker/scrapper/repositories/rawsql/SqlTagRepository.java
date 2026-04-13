@@ -11,7 +11,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 @AllArgsConstructor
-public class SqlTagRepositoryImpl implements TagRepository {
+public class SqlTagRepository implements TagRepository {
     private final JdbcTemplate jdbcTemplate;
 
     @Override

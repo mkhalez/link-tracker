@@ -6,4 +6,4 @@ import java.util.Map;
 public record SubscribersBatch(
     Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscriptionWithLastDateOfUpdateMap,
 
-    long lastProcessId) {}
+    int lastProcessIdentifier) {}
