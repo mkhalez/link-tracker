@@ -43,7 +43,11 @@ app:
     base-url: https://api.github.com/repos/
   scheduler:
     interval: 5s
-  repository: orm
+  repository:
+    implementation: sql
+    chats-limit: 5
+    links-limit: 5
+
 
 
 

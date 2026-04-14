@@ -12,6 +12,7 @@ import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
 import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
 import backend.academy.linktracker.scrapper.openapi.client.model.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
+import backend.academy.linktracker.scrapper.repositories.configuration.RepositoryProperties;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import java.net.URI;
 import java.time.OffsetDateTime;
@@ -34,12 +35,11 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final StackOverflowClient stackOverflowClient;
     private final BotClientApi botClient;
     private final SubscriptionRepository subscriptionRepository;
+    private final RepositoryProperties repositoryProperties;
 
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
-    private static final int LINKS_LIMIT = 3;
-    private static final int CHATS_LIMIT = 2;
     private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
 
     public LinkUpdaterServiceImpl(
@@ -47,13 +47,15 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         GitHubClient gitHubClient,
         BotClientApi botClient,
         StackOverflowClient stackOverflowClient,
-        SubscriptionRepository subscriptionRepository) {
+        SubscriptionRepository subscriptionRepository,
+        RepositoryProperties repositoryProperties) {
 
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
         this.botClient = botClient;
         this.stackOverflowClient = stackOverflowClient;
         this.subscriptionRepository = subscriptionRepository;
+        this.repositoryProperties = repositoryProperties;
     }
 
     @Override
@@ -61,7 +63,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         int lastProcessedLinkIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
         while (true) {
-            LinkBatch linkBatch = linkRepository.getLinks(lastProcessedLinkIdentifier, LINKS_LIMIT);
+            LinkBatch linkBatch =
+                    linkRepository.getLinks(lastProcessedLinkIdentifier, repositoryProperties.linksLimit());
             List<LinkDomain> linkDomainsToProcess = linkBatch.linksToPrecess();
             lastProcessedLinkIdentifier = linkBatch.lastProcessIdentifier();
 
@@ -97,7 +100,9 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
         while(true) {
-            SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribersOfLink(lastProcessIdentifier, CHATS_LIMIT, linkId);;
+            SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribersOfLink(
+                    lastProcessIdentifier, repositoryProperties.chatsLimit(), linkId);
+
             List<Long> chatsIdToNotice = subscribersBatch.chatIds();
             lastProcessIdentifier = subscribersBatch.lastProcessIdentifier();
 
