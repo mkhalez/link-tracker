@@ -28,6 +28,7 @@ public class OrmLinkRepository implements LinkRepository {
     private final JpaSubscriptionRepository jpaSubscriptionRepository;
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public List<LinkDomain> getLinksOfChat(long chatId) {
         List<SubscriberEntity> subscriberEntities = jpaSubscriptionRepository.findAllLinksOfChat(chatId);
 

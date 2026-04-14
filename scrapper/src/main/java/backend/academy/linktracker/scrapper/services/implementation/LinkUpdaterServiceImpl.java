@@ -38,8 +38,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
-    private static final int LINKS_LIMIT = 1;
-    private static final int CHATS_LIMIT = 1;
+    private static final int LINKS_LIMIT = 3;
+    private static final int CHATS_LIMIT = 2;
     private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
 
     public LinkUpdaterServiceImpl(
@@ -101,7 +101,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
             List<Long> chatsIdToNotice = subscribersBatch.chatIds();
             lastProcessIdentifier = subscribersBatch.lastProcessIdentifier();
 
-            if(!chatsIdToNotice.isEmpty()) return;
+            if(chatsIdToNotice.isEmpty()) return;
 
             requestToBot(linkId, uri, chatsIdToNotice);
 

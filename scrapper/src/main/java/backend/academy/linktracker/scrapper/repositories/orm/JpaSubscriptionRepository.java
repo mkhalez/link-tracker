@@ -20,8 +20,6 @@ public interface JpaSubscriptionRepository extends JpaRepository<SubscriberEntit
 
     @Query("""
         SELECT DISTINCT s FROM SubscriberEntity s
-        JOIN FETCH s.linkEntity l
-        LEFT JOIN FETCH l.tagEntities
         WHERE s.chatEntity.chatId = :chatId AND s.linkEntity.link = :link
         """)
     SubscriberEntity findLinkInformation(@Param("link") String link, @Param("chatId") long chatId);

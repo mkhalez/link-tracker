@@ -65,11 +65,6 @@ public class ChatServiceImpl implements ChatService {
             throw new ScrapperControllerException(EXCEPTION_MESSAGE, CHAT_NOT_EXIST, HttpStatus.NOT_FOUND);
         }
 
-        log.atInfo()
-                .addKeyValue("action", "removeChat")
-                .addKeyValue("chat id", chatId)
-                .log();
-
         var linkDomains = linkRepository.getLinksOfChat(chatId);
 
         subscriptionRepository.removeSubscriptionsOfChat(chatId);
@@ -79,5 +74,10 @@ public class ChatServiceImpl implements ChatService {
         linkRepository.removeLinks(linkDomains);
 
         chatRepository.removeChat(chatId);
+
+        log.atInfo()
+            .addKeyValue("action", "removeChat")
+            .addKeyValue("chat id", chatId)
+            .log();
     }
 }
