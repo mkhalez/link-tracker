@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.repositories.orm;
 
+import backend.academy.linktracker.scrapper.domain.jpa.entity.ChatEntity;
 import backend.academy.linktracker.scrapper.domain.jpa.entity.SubscriberEntity;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -42,5 +43,10 @@ public interface JpaSubscriptionRepository extends JpaRepository<SubscriberEntit
 
     boolean existsByChatEntity_ChatIdAndLinkEntity_Link(long chatId, String link);
 
-    List<SubscriberEntity> findAllBy(Pageable pageable);
+    @Query("""
+            SELECT s.chatEntity
+            FROM SubscriberEntity s
+            WHERE s.linkEntity.id = :linkId
+        """)
+    List<ChatEntity> findAllChatsByLinkId(@Param("linkId") long linkId, Pageable pageable);
 }

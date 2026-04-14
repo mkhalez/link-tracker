@@ -1,6 +1,8 @@
 package backend.academy.linktracker.scrapper.repositories.orm;
 
 import backend.academy.linktracker.scrapper.domain.jpa.entity.LinkEntity;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -34,4 +36,6 @@ public interface JpaLinkRepository extends JpaRepository<LinkEntity, Long> {
     LinkEntity getReferenceByLink(String link);
 
     boolean existsByLink(String link);
+
+    List<LinkEntity> findAllBy(Pageable pageable);
 }

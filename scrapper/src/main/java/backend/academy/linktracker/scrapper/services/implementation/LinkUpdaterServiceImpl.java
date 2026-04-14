@@ -2,8 +2,10 @@ package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
+import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
+import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import backend.academy.linktracker.scrapper.dto.LinkSubscriptionWithLastDateOfUpdate;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
@@ -13,6 +15,7 @@ import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,6 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import org.springframework.web.client.HttpClientErrorException;
 
 @Service
@@ -34,7 +38,9 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final String UPDATE_BY_LINK = "Обновление по ссылке: ";
-    private static final int LIMIT = 1;
+    private static final int LINKS_LIMIT = 1;
+    private static final int CHATS_LIMIT = 1;
+    private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
 
     public LinkUpdaterServiceImpl(
         LinkRepository linkRepository,
@@ -52,47 +58,60 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
     @Override
     public void update() {
-        int lastProcessedId = 0;
+        int lastProcessedLinkIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
         while (true) {
-            SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribers(lastProcessedId, LIMIT);
+            LinkBatch linkBatch = linkRepository.getLinks(lastProcessedLinkIdentifier, LINKS_LIMIT);
+            List<LinkDomain> linkDomainsToProcess = linkBatch.linksToPrecess();
+            lastProcessedLinkIdentifier = linkBatch.lastProcessIdentifier();
 
+            if(linkDomainsToProcess.isEmpty()) return;
 
-            Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscribers = subscribersBatch.subscriptionWithLastDateOfUpdateMap();
-            lastProcessedId = subscribersBatch.lastProcessIdentifier();
-
-            if(subscribers.isEmpty()) break;
-
-            List<LinkWithUpdateDate> updatedLinkWithDate = subscribers.entrySet().stream()
-                .map(entry -> processLinkEntry(entry.getKey(), entry.getValue()))
+            List<LinkWithUpdateDate> linkDomainsToUpdate = linkDomainsToProcess.stream()
+                .map(this::processLinkDomain)
                 .flatMap(Optional::stream)
                 .toList();
 
-            if(!updatedLinkWithDate.isEmpty()) {
-                linkRepository.changeDateOfUpdate(updatedLinkWithDate);
+            if(!linkDomainsToUpdate.isEmpty()) {
+                linkRepository.changeDateOfUpdate(linkDomainsToUpdate);
             }
         }
     }
 
-    private Optional<LinkWithUpdateDate> processLinkEntry(URI uri, LinkSubscriptionWithLastDateOfUpdate linkSubscriptionWithLastDateOfUpdate) {
-        String link = uri.toString();
+    private Optional<LinkWithUpdateDate> processLinkDomain(LinkDomain linkDomain) {
+        String link = linkDomain.getLink().toString();
 
         OffsetDateTime dateOfLastResourceUpdate = fetchUpdate(link);
 
         if(dateOfLastResourceUpdate == null) return Optional.empty();
 
-        if(linkSubscriptionWithLastDateOfUpdate.getLastUpdate().isBefore(dateOfLastResourceUpdate)) {
-            requestToBot(linkSubscriptionWithLastDateOfUpdate.getId(), uri, linkSubscriptionWithLastDateOfUpdate.getChatIds());
+        if(linkDomain.getUpdatedDateTime().isBefore(dateOfLastResourceUpdate)) {
+            noticeUser(linkDomain.getId(), linkDomain.getLink());
+
+            return Optional.of(new LinkWithUpdateDate(link, dateOfLastResourceUpdate));
+        }
+        return Optional.empty();
+    }
+
+    private void noticeUser(long linkId, URI uri) {
+        int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
+
+        while(true) {
+            SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribersOfLink(lastProcessIdentifier, CHATS_LIMIT, linkId);;
+            List<Long> chatsIdToNotice = subscribersBatch.chatIds();
+            lastProcessIdentifier = subscribersBatch.lastProcessIdentifier();
+
+            if(!chatsIdToNotice.isEmpty()) return;
+
+            requestToBot(linkId, uri, chatsIdToNotice);
 
             log.atInfo()
                 .addKeyValue("action", "request to bot")
-                .addKeyValue("link", link)
+                .addKeyValue("link", uri.toString())
                 .log();
         }
 
-        return Optional.of(new LinkWithUpdateDate(uri, dateOfLastResourceUpdate));
     }
-
 
     private void requestToBot(long link_id, URI uri, List<Long> chatIds) {
         try {

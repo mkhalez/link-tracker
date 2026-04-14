@@ -12,6 +12,7 @@ import backend.academy.linktracker.scrapper.repositories.orm.JpaSubscriptionRepo
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -49,32 +50,15 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
-    public SubscribersBatch getSubscribers(int processIdentifier, int limit) {
-        Pageable page =  PageRequest.of(processIdentifier, limit);
-        List<SubscriberEntity> subscriberEntities = jpaSubscriptionRepository.findAllBy(page);
+    public SubscribersBatch getSubscribersOfLink(int processIdentifier, int limit, long linkId) {
+        Pageable page =  PageRequest.of(processIdentifier, limit, Sort.by("id"));
+        List<ChatEntity> chatEntitiesToNotice = jpaSubscriptionRepository.findAllChatsByLinkId(linkId, page);
 
         int lastProcessIdentifier = processIdentifier + limit;
-        Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscriptionWithLastDateOfUpdateMap = new HashMap<>();
+        List<Long> chatIdToNotice = chatEntitiesToNotice.stream()
+            .map(ChatEntity::getChatId)
+            .toList();
 
-        for(var subscriberEntity : subscriberEntities) {
-            URI uri = URI.create(subscriberEntity.getLinkEntity().getLink());
-
-            LinkSubscriptionWithLastDateOfUpdate linkSubscriptionWithLastDateOfUpdate = subscriptionWithLastDateOfUpdateMap.get(uri);
-
-            if(linkSubscriptionWithLastDateOfUpdate == null) {
-                linkSubscriptionWithLastDateOfUpdate = new LinkSubscriptionWithLastDateOfUpdate(
-                    uri,
-                    subscriberEntity.getLinkEntity().getId(),
-                    subscriberEntity.getLinkEntity().getUpdatedDateTime(),
-                    new ArrayList<>()
-                );
-
-                subscriptionWithLastDateOfUpdateMap.put(uri, linkSubscriptionWithLastDateOfUpdate);
-            }
-
-            linkSubscriptionWithLastDateOfUpdate.getChatIds().add(subscriberEntity.getChatEntity().getChatId());
-        }
-
-        return new SubscribersBatch(subscriptionWithLastDateOfUpdateMap, lastProcessIdentifier);
+        return new SubscribersBatch(chatIdToNotice, lastProcessIdentifier);
     }
 }

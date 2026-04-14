@@ -15,8 +15,9 @@ spring:
   jpa:
     properties:
       hibernate:
+        default_batch_fetch_size: 10
         jdbc:
-          batch_size: 5
+          batch_size: 10
           order_updates: true
           order_inserts: true
 

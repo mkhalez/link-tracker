@@ -15,5 +15,5 @@ public interface SubscriptionRepository {
 
     void addSubscription(long chatId, URI link);
 
-    SubscribersBatch getSubscribers(int processIdentifier, int limit);
+    SubscribersBatch getSubscribersOfLink(int processIdentifier, int limit, long linkId);
 }

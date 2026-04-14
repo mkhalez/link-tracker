@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @AllArgsConstructor
@@ -72,49 +73,34 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
-    public SubscribersBatch getSubscribers(int processIdentifier, int limit) {
+    public SubscribersBatch getSubscribersOfLink(int processIdentifier, int limit, long linkId) {
         String GET_SUBSCRIBERS_OF_LINK_SQL = """
-                                    SELECT l.link, lc.chat_id, lc.link_id, l.updated_date_time, lc.id
-                                    FROM links as l
-                                    JOIN links_chats as lc ON lc.link_id = l.id
-                                    WHERE lc.id > ?
+                                    SELECT lc.chat_id, lc.id
+                                    FROM links_chats as lc
+                                    WHERE lc.link_id = ?
+                                    AND lc.id > ?
                                     ORDER BY lc.id
                                     LIMIT ?
                                     """;
 
-
         return jdbcTemplate.query(
             GET_SUBSCRIBERS_OF_LINK_SQL,
             (ResultSetExtractor<SubscribersBatch>) rs -> getSubscribersFromResultSet(rs, processIdentifier),
+            linkId,
             processIdentifier,
             limit);
     }
 
     private SubscribersBatch getSubscribersFromResultSet(ResultSet rs, long processIndex) throws SQLException {
-        Map<URI, LinkSubscriptionWithLastDateOfUpdate> subscribers = new HashMap<>();
+        List<Long> chatIds = new ArrayList<>();
         long currentProcessIndex = processIndex;
 
         while (rs.next()) {
             currentProcessIndex = rs.getLong("id");
-            URI link = URI.create(rs.getString("link"));
-            LinkSubscriptionWithLastDateOfUpdate linkSubscriptionWithLastDateOfUpdate = subscribers.get(link);
-
-            if(linkSubscriptionWithLastDateOfUpdate == null) {
-                long linkId = rs.getLong("link_id");
-                OffsetDateTime lastUpdate =  rs.getObject("updated_date_time", OffsetDateTime.class);
-                linkSubscriptionWithLastDateOfUpdate = new LinkSubscriptionWithLastDateOfUpdate(
-                    link,
-                    linkId,
-                    lastUpdate,
-                    new ArrayList<>());
-
-                subscribers.put(link, linkSubscriptionWithLastDateOfUpdate);
-            }
-
-            long chatId = rs.getLong("chat_id");
-            linkSubscriptionWithLastDateOfUpdate.getChatIds().add(chatId);
+            Long newChatId = rs.getLong("chat_id");
+            chatIds.add(newChatId);
         }
 
-        return new SubscribersBatch(subscribers, (int)currentProcessIndex);
+        return new SubscribersBatch(chatIds, (int)currentProcessIndex);
     }
 }

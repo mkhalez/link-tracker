@@ -2,10 +2,13 @@ package backend.academy.linktracker.scrapper.repositories.rawsql;
 
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
+import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import lombok.AllArgsConstructor;
 import org.springframework.jdbc.core.BatchPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import java.net.URI;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -19,6 +22,7 @@ import java.util.Map;
 @AllArgsConstructor
 public class SqlLinkRepository implements LinkRepository {
     private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
     @Override
     public List<LinkDomain> getLinksOfChat(long chatId) {
@@ -63,6 +67,37 @@ public class SqlLinkRepository implements LinkRepository {
         };
 
         jdbcTemplate.batchUpdate(DELETE_LINKS_SQL, batchPreparedStatementSetter);
+    }
+
+    @Override
+    public LinkBatch getLinks(int processIdentifier, int limit) {
+        String GET_LINK_IDS = """
+                            SELECT l.id
+                            FROM links as l
+                            WHERE l.id > ?
+                            ORDER BY l.id
+                            LIMIT ?
+                        """;
+        List<Long> linkIds = jdbcTemplate.query(GET_LINK_IDS, (rm, rawNum)-> rm.getLong("id"), processIdentifier, limit);
+
+        if(linkIds.isEmpty()) {
+            return new LinkBatch(processIdentifier, List.of());
+        }
+
+        long currentLastIdentifier = linkIds.getLast();
+        String GET_LINKS_SQL = """
+                            SELECT l.id, l.link, l.updated_date_time, t.tag
+                            FROM links as l
+                            LEFT JOIN tags as t ON l.id = t.link_id
+                            WHERE l.id IN (:ids)
+                            """;
+
+        Map<String, Object> params = Map.of("ids", linkIds);
+        List<LinkDomain> resultLinkDomain =  namedParameterJdbcTemplate.query(
+           GET_LINKS_SQL,
+            params,
+            this::getListFromResultSet);
+        return new LinkBatch((int)currentLastIdentifier, resultLinkDomain);
     }
 
     @Override
@@ -158,5 +193,6 @@ public class SqlLinkRepository implements LinkRepository {
         }
         return linkDomain;
     }
+
 
 }

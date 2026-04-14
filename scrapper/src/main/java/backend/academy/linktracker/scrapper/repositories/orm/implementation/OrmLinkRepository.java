@@ -2,12 +2,17 @@ package backend.academy.linktracker.scrapper.repositories.orm.implementation;
 
 import backend.academy.linktracker.scrapper.domain.jpa.entity.LinkEntity;
 import backend.academy.linktracker.scrapper.domain.jpa.entity.SubscriberEntity;
+import backend.academy.linktracker.scrapper.domain.jpa.entity.TagEntity;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
+import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaLinkRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaSubscriptionRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import java.net.URI;
@@ -87,6 +92,23 @@ public class OrmLinkRepository implements LinkRepository {
             .toList();
 
         jpaLinkRepository.deleteLinks(links);
+    }
+
+    @Transactional
+    @Override
+    public LinkBatch getLinks(int processIdentifier, int limit) {
+        Pageable pageable = PageRequest.of(processIdentifier, limit, Sort.by("id"));
+
+        List<LinkEntity> linkEntities = jpaLinkRepository.findAllBy(pageable);
+
+        List<LinkDomain> linksToProcess = linkEntities.stream()
+            .map(linkEntity -> new LinkDomain(URI.create(linkEntity.getLink()), maTags(linkEntity), linkEntity.getUpdatedDateTime(), linkEntity.getId()))
+            .toList();
+        return new LinkBatch(processIdentifier + limit, linksToProcess);
+    }
+
+    private List<String> maTags(LinkEntity linkEntity) {
+        return linkEntity.getTagEntities().stream().map(TagEntity::getTag).toList();
     }
 
     private LinkDomain mapSubscriberEntityToLinkDomain(SubscriberEntity entity) {

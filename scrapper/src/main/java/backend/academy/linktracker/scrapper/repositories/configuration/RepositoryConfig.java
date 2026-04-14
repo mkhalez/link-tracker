@@ -20,6 +20,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 @Configuration
 public class RepositoryConfig {
@@ -31,8 +32,8 @@ public class RepositoryConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app", name = "repository", havingValue = "sql")
-    public LinkRepository sqlLinkRepository(JdbcTemplate jdbcTemplate) {
-        return new SqlLinkRepository(jdbcTemplate);
+    public LinkRepository sqlLinkRepository(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+        return new SqlLinkRepository(jdbcTemplate, namedParameterJdbcTemplate);
     }
 
     @Bean
