@@ -6,6 +6,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -17,7 +18,12 @@ import lombok.Setter;
 @AllArgsConstructor @Setter @Getter @NoArgsConstructor
 public class SubscriberEntity {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "subscriberGenerator")
+    @SequenceGenerator(
+        name = "subscriberGenerator",
+        sequenceName = "links_chats_seq",
+        allocationSize = 25
+    )
     private Long id;
 
     @ManyToOne

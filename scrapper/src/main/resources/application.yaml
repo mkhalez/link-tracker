@@ -15,11 +15,12 @@ spring:
   jpa:
     properties:
       hibernate:
-        default_batch_fetch_size: 10
+        default_batch_fetch_size: 25
+        order_updates: true
+        order_inserts: true
         jdbc:
-          batch_size: 10
-          order_updates: true
-          order_inserts: true
+          batch_size: 25
+          batch_versioned_data: true
 
   liquibase:
     change-log: file:migrations/changelog.xml
@@ -44,9 +45,19 @@ app:
   scheduler:
     interval: 5s
   repository:
-    implementation: sql
+    implementation: orm
     chats-limit: 5
     links-limit: 5
+
+logging:
+  level:
+    org:
+      hibernate:
+        SQL: DEBUG
+        orm:
+          jdbc:
+            bind: TRACE
+
 
 
 

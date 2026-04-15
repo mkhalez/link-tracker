@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -19,7 +20,12 @@ import java.util.List;
 @AllArgsConstructor @Setter @Getter @NoArgsConstructor
 public class LinkEntity {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "linkGenerator")
+    @SequenceGenerator(
+        name = "linkGenerator",
+        sequenceName = "links_seq",
+        allocationSize = 25
+    )
     private Long id;
 
     private String link;

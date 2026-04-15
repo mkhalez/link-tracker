@@ -17,8 +17,8 @@ public class SqlTagRepository implements TagRepository {
     @Override
     public void addTags(List<String> tags, URI link, long chatId) {
         String addListOfTagsToTagsTableSql = """
-                                    INSERT INTO tags (link_id, chat_id, tag)
-                                    VALUES (?, ?, ?)
+                                    INSERT INTO tags (tag_id, link_id, chat_id, tag)
+                                    VALUES (nextval('tags_seq'), ?, ?, ?)
                                 """;
 
         int linkId = geLinkId(link.toString());

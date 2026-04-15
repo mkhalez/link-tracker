@@ -143,8 +143,8 @@ public class SqlLinkRepository implements LinkRepository {
     @Override
     public void addLink(URI link, OffsetDateTime dateOfLastUpdate) {
         String addLinkToLinksTableSql = """
-                                    INSERT INTO links (link, updated_date_time)
-                                    VALUES (?, ?)
+                                    INSERT INTO links (id, link, updated_date_time)
+                                    VALUES (nextval('links_seq'), ?, ?)
                                     ON CONFLICT (link) DO NOTHING
                                 """;
         jdbcTemplate.update(addLinkToLinksTableSql, link.toString(), dateOfLastUpdate);

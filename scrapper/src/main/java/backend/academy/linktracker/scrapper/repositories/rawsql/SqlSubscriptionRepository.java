@@ -64,8 +64,8 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
     @Override
     public void addSubscription(long chatId, URI link) {
         String ADD_SUBSCRIPTION_TO_CHATS_LINKS_TABLE = """
-                                        INSERT INTO links_chats (chat_id, link_id)
-                                        VALUES (?, ?)
+                                        INSERT INTO links_chats (id, chat_id, link_id)
+                                        VALUES (nextval('links_chats_seq'), ?, ?)
                                         """;
         int linkId = geLinkId(link.toString());
 

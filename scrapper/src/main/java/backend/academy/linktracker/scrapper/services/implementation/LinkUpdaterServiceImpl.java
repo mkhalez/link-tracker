@@ -6,25 +6,21 @@ import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.dto.LinkBatch;
-import backend.academy.linktracker.scrapper.dto.LinkSubscriptionWithLastDateOfUpdate;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
 import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
 import backend.academy.linktracker.scrapper.openapi.client.model.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
-import backend.academy.linktracker.scrapper.repositories.configuration.RepositoryProperties;
+import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import java.net.URI;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import org.springframework.web.client.HttpClientErrorException;
 
 @Service
