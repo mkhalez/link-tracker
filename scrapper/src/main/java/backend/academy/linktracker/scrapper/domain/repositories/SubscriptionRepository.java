@@ -9,8 +9,6 @@ import java.util.Map;
 public interface SubscriptionRepository {
     void removeSubscription(long chatId, URI link);
 
-    void removeSubscriptionsOfChat(long chatId);
-
     boolean containsSubscription(long chatId, URI link);
 
     void addSubscription(long chatId, URI link);

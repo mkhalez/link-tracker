@@ -30,6 +30,7 @@ public class LinkEntity {
 
     private String link;
 
+    @Column(name = "updated_date_time")
     private OffsetDateTime updatedDateTime;
 
     @OneToMany(mappedBy = "linkEntity")

@@ -4,6 +4,7 @@ import backend.academy.linktracker.scrapper.domain.jpa.entity.ChatEntity;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaChatRepository;
 import lombok.AllArgsConstructor;
+import java.util.ArrayList;
 
 @AllArgsConstructor
 public class OrmChatRepository implements ChatRepository {
@@ -11,7 +12,7 @@ public class OrmChatRepository implements ChatRepository {
 
     @Override
     public void registerChat(long chatId) {
-        ChatEntity chat = new ChatEntity(chatId);
+        ChatEntity chat = new ChatEntity(chatId, new ArrayList<>(), new ArrayList<>());
         jpaChatRepository.save(chat);
     }
 

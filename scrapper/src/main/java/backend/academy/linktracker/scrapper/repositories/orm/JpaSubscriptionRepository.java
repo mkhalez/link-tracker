@@ -10,34 +10,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface JpaSubscriptionRepository extends JpaRepository<SubscriberEntity, Long> {
-    @Query("""
-        SELECT DISTINCT s FROM SubscriberEntity s
-        JOIN FETCH s.linkEntity l
-        LEFT JOIN FETCH l.tagEntities t
-        WHERE s.chatEntity.chatId = :chatId
-        """)
-    List<SubscriberEntity> findAllLinksOfChat(long chatId);
 
-    @Query("""
-        SELECT DISTINCT s FROM SubscriberEntity s
-        WHERE s.chatEntity.chatId = :chatId AND s.linkEntity.link = :link
-        """)
-    SubscriberEntity findLinkInformation(@Param("link") String link, @Param("chatId") long chatId);
-
-    @Modifying
-    @Query("""
-            DELETE FROM SubscriberEntity s
-            WHERE s.chatEntity.chatId = :chatId
-            """)
-    void removeSubscriptionOfChat(@Param("chatId") long chatId);
-
-    @Modifying
-    @Query("""
-            DELETE FROM SubscriberEntity s
-            WHERE s.chatEntity.chatId = :chatId
-            AND s.linkEntity.link = :link
-        """)
-    void removeSubscription(@Param("chatId") long chatId, @Param("link") String link);
+    SubscriberEntity findByChatEntity_ChatIdAndLinkEntity_Link(long chatId, String link);
 
     boolean existsByChatEntity_ChatIdAndLinkEntity_Link(long chatId, String link);
 
@@ -47,4 +21,22 @@ public interface JpaSubscriptionRepository extends JpaRepository<SubscriberEntit
             WHERE s.linkEntity.id = :linkId
         """)
     List<ChatEntity> findAllChatsByLinkId(@Param("linkId") long linkId, Pageable pageable);
+
+
+    @Modifying
+    @Query("""
+            DELETE FROM SubscriberEntity s
+            WHERE s.chatEntity.chatId = :chatId
+            AND s.linkEntity.link = :link
+        """)
+    void removeSubscription(@Param("chatId") long chatId, @Param("link") String link);
+
+    @Query("""
+        SELECT DISTINCT s FROM SubscriberEntity s
+        JOIN FETCH s.linkEntity l
+        LEFT JOIN FETCH l.tagEntities t
+        WHERE s.chatEntity.chatId = :chatId
+        """)
+    List<SubscriberEntity> findAllLinksOfChat(long chatId);
+
 }

@@ -40,14 +40,4 @@ public class OrmTagRepository implements TagRepository {
     public void removeTagsOfChatLink(URI link, long chatId) {
         jpaTagRepository.removeTagsOfChatLink(link.toString(), chatId);
     }
-
-    @Override
-    public void removeTagsOfChatLinks(List<LinkDomain> links, long chatId) {
-        List<String> linksStr = links.stream()
-            .map(LinkDomain::getLink)
-                .map(URI::toString)
-                    .toList();
-
-        jpaTagRepository.removeTagsOfChatLinks(linksStr, chatId);
-    }
 }

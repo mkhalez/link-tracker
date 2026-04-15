@@ -67,13 +67,13 @@ public class ChatServiceImpl implements ChatService {
 
         var linkDomains = linkRepository.getLinksOfChat(chatId);
 
-        subscriptionRepository.removeSubscriptionsOfChat(chatId);
+        chatRepository.removeChat(chatId);
 
-        tagRepository.removeTagsOfChatLinks(linkDomains, chatId);
+//        subscriptionRepository.removeSubscriptionsOfChat(chatId);
+//
+//        tagRepository.removeTagsOfChatLinks(linkDomains, chatId);
 
         linkRepository.removeLinks(linkDomains);
-
-        chatRepository.removeChat(chatId);
 
         log.atInfo()
             .addKeyValue("action", "removeChat")

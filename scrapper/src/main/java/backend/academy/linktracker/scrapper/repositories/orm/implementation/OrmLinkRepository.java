@@ -59,7 +59,7 @@ public class OrmLinkRepository implements LinkRepository {
 
     @Override
     public LinkDomain getLinkInformation(URI link, long chatId) {
-        SubscriberEntity subscriberEntity = jpaSubscriptionRepository.findLinkInformation(link.toString(), chatId);
+        SubscriberEntity subscriberEntity = jpaSubscriptionRepository.findByChatEntity_ChatIdAndLinkEntity_Link(chatId, link.toString());
 
         return mapSubscriberEntityToLinkDomain(subscriberEntity);
     }

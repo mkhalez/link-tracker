@@ -31,11 +31,6 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
-    public void removeSubscriptionsOfChat(long chatId) {
-        jpaSubscriptionRepository.removeSubscriptionOfChat(chatId);
-    }
-
-    @Override
     public boolean containsSubscription(long chatId, URI link) {
         return jpaSubscriptionRepository.existsByChatEntity_ChatIdAndLinkEntity_Link(chatId, link.toString());
     }

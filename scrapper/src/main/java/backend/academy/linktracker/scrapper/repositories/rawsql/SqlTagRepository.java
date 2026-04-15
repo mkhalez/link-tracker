@@ -60,29 +60,5 @@ public class SqlTagRepository implements TagRepository {
 
         jdbcTemplate.update(REMOVE_TAGS_OF_CHAT_LINK_SQL, linkId, chatId);
     }
-
-    @Override
-    public void removeTagsOfChatLinks(List<LinkDomain> links, long chatId) {
-        String REMOVE_TAGS_OF_CHAT_LINK_SQL = """
-                                DELETE FROM tags
-                                WHERE link_id = ? AND chat_id = ?
-                                """;
-
-        BatchPreparedStatementSetter batchPreparedStatementSetter = new BatchPreparedStatementSetter() {
-            @Override
-            public void setValues(PreparedStatement ps, int i) throws SQLException {
-                URI link = links.get(i).getLink();
-                int linkId = geLinkId(link.toString());
-                ps.setInt(1, linkId);
-                ps.setLong(2, chatId);
-            }
-
-            @Override
-            public int getBatchSize() {
-                return links.size();
-            }
-        };
-
-        jdbcTemplate.batchUpdate(REMOVE_TAGS_OF_CHAT_LINK_SQL, batchPreparedStatementSetter);
-    }
+    
 }

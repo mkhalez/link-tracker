@@ -8,5 +8,5 @@ CREATE TABLE tags
     tag     TEXT NOT NULL,
 
     FOREIGN KEY (link_id) REFERENCES links (id),
-    FOREIGN KEY (chat_id) REFERENCES chats (chat_id)
+    FOREIGN KEY (chat_id) REFERENCES chats (chat_id) ON DELETE CASCADE
 );

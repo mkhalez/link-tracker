@@ -31,16 +31,6 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
         jdbcTemplate.update(REMOVE_SUBSCRIPTION_SQL, chatId, linkId);
     }
 
-    @Override
-    public void removeSubscriptionsOfChat(long chatId) {
-        String REMOVE_ALL_SUBSCRIPTION_OF_CHAT_SQL = """
-                                            DELETE FROM links_chats
-                                            WHERE chat_id = ?
-                                            """;
-
-        jdbcTemplate.update(REMOVE_ALL_SUBSCRIPTION_OF_CHAT_SQL, chatId);
-    }
-
     private int geLinkId(String link) {
         String GET_LINK_ID_SQL = """
                         SELECT id FROM links

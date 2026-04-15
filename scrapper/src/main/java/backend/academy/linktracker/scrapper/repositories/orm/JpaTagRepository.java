@@ -10,7 +10,6 @@ import java.net.URI;
 import java.util.List;
 
 public interface JpaTagRepository extends JpaRepository<TagEntity, Long> {
-
     @Modifying
     @Query("""
         DELETE FROM TagEntity t
@@ -18,12 +17,4 @@ public interface JpaTagRepository extends JpaRepository<TagEntity, Long> {
         AND t.linkEntity.link = :link
         """)
     void removeTagsOfChatLink(@Param("link") String link, @Param("chatId") long chatId);
-
-    @Modifying
-    @Query("""
-        DELETE FROM TagEntity t
-        WHERE t.chatEntity.chatId = :chatId
-        AND t.linkEntity.link IN :links
-        """)
-    void removeTagsOfChatLinks(@Param("links") List<String> links, @Param("chatId") long chatId);
 }

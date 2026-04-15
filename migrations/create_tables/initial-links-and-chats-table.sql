@@ -5,6 +5,6 @@ CREATE TABLE links_chats (
     chat_id BIGINT,
     link_id INT,
 
-    FOREIGN KEY (chat_id) REFERENCES chats (chat_id),
+    FOREIGN KEY (chat_id) REFERENCES chats (chat_id) ON DELETE CASCADE,
     FOREIGN KEY (link_id) REFERENCES links (id)
 );
