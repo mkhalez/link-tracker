@@ -18,7 +18,6 @@
 
     <include relativeToChangelogFile="true" file="create_indexes/initial-indexes-of-links-chats-table.sql"/>
     <include relativeToChangelogFile="true" file="create_indexes/initial-indexes-of-tags-table.sql"/>
-    <include relativeToChangelogFile="true" file="create_indexes/intial-indexes-of-links-table.sql"/>
 
 
 

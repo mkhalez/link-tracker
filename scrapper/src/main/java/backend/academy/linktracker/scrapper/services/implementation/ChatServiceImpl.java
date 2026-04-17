@@ -69,10 +69,6 @@ public class ChatServiceImpl implements ChatService {
 
         chatRepository.removeChat(chatId);
 
-//        subscriptionRepository.removeSubscriptionsOfChat(chatId);
-//
-//        tagRepository.removeTagsOfChatLinks(linkDomains, chatId);
-
         linkRepository.removeLinks(linkDomains);
 
         log.atInfo()

@@ -1,9 +1,13 @@
 bot:
   url: ${wiremock.server.baseUrl}
 
+spring:
+  liquibase:
+    change-log: "file:../migrations/changelog.xml"
+
 app:
   scheduler:
-    interval: 2s
+    interval: 5s
   github:
     token: ${GITHUB_TOKEN}
     accept-name: Accept
