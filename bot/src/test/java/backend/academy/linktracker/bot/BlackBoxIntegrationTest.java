@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import backend.academy.linktracker.bot.controller.UpdateController;
 import backend.academy.linktracker.bot.openapi.client.model.AddLinkRequest;
 import backend.academy.linktracker.bot.openapi.controller.model.LinkUpdate;
+import backend.academy.linktracker.bot.service.telegram.SenderMessage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pengrad.telegrambot.TelegramBot;
 import java.net.URI;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -32,6 +34,9 @@ public class BlackBoxIntegrationTest {
 
     @MockitoBean
     private TelegramBot bot;
+
+    @MockitoBean
+    private SenderMessage senderMessage;
 
     @Test
     void PostResponseOnUpdate() throws URISyntaxException {
