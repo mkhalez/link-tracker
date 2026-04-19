@@ -1,0 +1,55 @@
+syntax = 'proto3';
+
+option java_package = "backend.academy.linktracker.grpc.scrapper";
+option java_multiple_files = true;
+
+package scrapper;
+
+import "google/protobuf/empty.proto";
+
+message LinkResponse {
+    int64 id = 1;
+    string url = 2 ;
+    repeated string tags = 3;
+}
+
+message ApiErrorResponse {
+    string description = 1;
+    string code = 2;
+    string exception_name = 3;
+    string exception_message = 4;
+    repeated string stacktrace = 5;
+}
+
+message AddLinkRequest {
+    int32 chat_id = 1;
+    string link = 2;
+    repeated string tags = 3;
+}
+
+message ListLinksResponse {
+    repeated string links = 1;
+    int32 size = 2;
+}
+
+message RemoveLinkRequest {
+    int64 chat_id = 1;
+    string link = 2;
+}
+
+message ChatIdRequest {
+    int64 chat_id = 1;
+}
+
+service ChatService {
+    rpc RegisterChat (ChatIdRequest) returns (google.protobuf.Empty) {}
+    rpc RemoveChat(ChatIdRequest) returns (google.protobuf.Empty) {}
+}
+
+service LinkService {
+    rpc GetLinks (ChatIdRequest) returns (ListLinksResponse) {}
+    rpc RegisterLink (AddLinkRequest) returns (LinkResponse) {}
+    rpc RemoveLink (RemoveLinkRequest) returns (LinkResponse) {}
+}
+
+
