@@ -5,6 +5,13 @@ bot:
   url: http://localhost:8080
 
 spring:
+  grpc:
+    server:
+      port: 9091
+    client:
+      channels:
+        scrapper-client:
+          address: "static://localhost:9090"
   application:
     name: scrapper
   datasource:

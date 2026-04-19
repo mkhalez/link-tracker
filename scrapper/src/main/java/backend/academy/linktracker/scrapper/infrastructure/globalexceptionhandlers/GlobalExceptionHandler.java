@@ -1,86 +1,73 @@
 package backend.academy.linktracker.scrapper.infrastructure.globalexceptionhandlers;
 
+import backend.academy.linktracker.grpc.bot.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
-import backend.academy.linktracker.scrapper.openapi.controller.model.ApiErrorResponse;
 import java.util.Arrays;
-import java.util.List;
+import io.grpc.Metadata;
+import io.grpc.Status;
+import io.grpc.StatusException;
+import io.grpc.protobuf.ProtoUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import org.springframework.grpc.server.exception.GrpcExceptionHandler;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.MissingRequestHeaderException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.HandlerMethodValidationException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice
 @Slf4j
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler implements GrpcExceptionHandler {
     private static final String INCORRECT_ADD_LINK_RESPONSE_PARAMETER = "Некорректные параметры запроса";
 
-    @ExceptionHandler
-    public ResponseEntity<ApiErrorResponse> catchIncorrectRequestParametersException(ScrapperControllerException e) {
-        String description = e.getDescription();
-        HttpStatus status = e.getStatus();
+    @Override
+    public @Nullable StatusException handleException(Throwable exception) {
+        if(exception instanceof ScrapperControllerException) {
+            ScrapperControllerException scrapperControllerException = (ScrapperControllerException)exception;
+            String description = scrapperControllerException.getDescription();
+            HttpStatus status = scrapperControllerException.getStatus();
 
-        log.atError()
-                .addKeyValue("exception name", e.getClass().getSimpleName())
+            log.atError()
+                .addKeyValue("exception name", scrapperControllerException.getClass().getSimpleName())
                 .addKeyValue("status", status)
                 .log();
-        e.printStackTrace();
+            scrapperControllerException.printStackTrace();
 
-        return new ResponseEntity<>(createApiErrorResponse(e, description, status.toString()), status);
+            Metadata.Key<ApiErrorResponse> apiErrorResponseKey = ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance());
+            ApiErrorResponse apiErrorResponse = createApiErrorResponse(scrapperControllerException, description, status.toString());
+            Metadata metadata = new Metadata();
+            metadata.put(apiErrorResponseKey, apiErrorResponse);
+
+            return getStatus(status).asException(metadata);
+        } else {
+            HttpStatus status = HttpStatus.BAD_REQUEST;
+            Metadata.Key<ApiErrorResponse> apiErrorResponseKey = ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance());
+            ApiErrorResponse apiErrorResponse = createApiErrorResponse((Exception) exception,
+                INCORRECT_ADD_LINK_RESPONSE_PARAMETER,
+                status.toString());
+
+            Metadata metadata = new Metadata();
+            metadata.put(apiErrorResponseKey, apiErrorResponse);
+
+            return getStatus(status).asException(metadata);
+        }
     }
-
-    @ExceptionHandler({
-        MethodArgumentTypeMismatchException.class,
-        HandlerMethodValidationException.class,
-        MissingRequestHeaderException.class,
-    })
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ApiErrorResponse catchIncorrectParameterException(Exception e) {
-        HttpStatus status = HttpStatus.BAD_REQUEST;
-
-        log.atError()
-                .addKeyValue("exception name", e.getClass().getSimpleName())
-                .addKeyValue("status", status)
-                .log();
-        e.printStackTrace();
-        return createApiErrorResponse(e, INCORRECT_ADD_LINK_RESPONSE_PARAMETER, status.toString());
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ApiErrorResponse catchIncorrectLinkException(MethodArgumentNotValidException e) {
-        String errorMessage = e.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)
-                .findFirst()
-                .orElse(INCORRECT_ADD_LINK_RESPONSE_PARAMETER);
-        HttpStatus status = HttpStatus.BAD_REQUEST;
-
-        log.atError()
-                .addKeyValue("exception name", e.getClass().getSimpleName())
-                .addKeyValue("status", status)
-                .log();
-        e.printStackTrace();
-        return createApiErrorResponse(e, errorMessage, status.toString());
-    }
-
-    private List<String> getStackTrace(StackTraceElement[] stackTraceElements) {
-        return Arrays.stream(stackTraceElements)
-                .map(StackTraceElement::toString)
-                .toList();
-    }
-
     private ApiErrorResponse createApiErrorResponse(Exception e, String description, String statusCode) {
-        return new ApiErrorResponse(
-                description,
-                statusCode,
-                e.getClass().getSimpleName(),
-                e.getMessage(),
-                getStackTrace(e.getStackTrace()));
+        return ApiErrorResponse.newBuilder()
+            .setDescription(description)
+            .setCode(statusCode)
+            .setExceptionName(e.getClass().getSimpleName())
+            .setExceptionMessage(e.getMessage())
+            .addAllStacktrace(Arrays.stream(e.getStackTrace()).map(StackTraceElement::toString).toList())
+            .build();
+    }
+
+    private Status getStatus(HttpStatus status) {
+        return switch (status) {
+            case NOT_FOUND -> Status.NOT_FOUND;
+            case BAD_REQUEST -> Status.INVALID_ARGUMENT;
+            case CONFLICT -> Status.ALREADY_EXISTS;
+            case FORBIDDEN -> Status.PERMISSION_DENIED;
+            case UNAUTHORIZED -> Status.UNAUTHENTICATED;
+            case SERVICE_UNAVAILABLE -> Status.UNAVAILABLE;
+            default -> Status.INTERNAL;
+        };
     }
 }

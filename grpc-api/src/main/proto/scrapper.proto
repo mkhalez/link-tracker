@@ -22,13 +22,13 @@ message ApiErrorResponse {
 }
 
 message AddLinkRequest {
-    int32 chat_id = 1;
+    int64 chat_id = 1;
     string link = 2;
     repeated string tags = 3;
 }
 
 message ListLinksResponse {
-    repeated string links = 1;
+    repeated LinkResponse links = 1;
     int32 size = 2;
 }
 

@@ -1,12 +1,17 @@
 package backend.academy.linktracker.bot.service.telegram;
 
-import backend.academy.linktracker.bot.openapi.client.api.ScrapperClientApi;
-import backend.academy.linktracker.bot.openapi.client.model.ApiErrorResponse;
+import backend.academy.linktracker.grpc.bot.ApiErrorResponse;
+import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
+import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.SendResponse;
+import io.grpc.Metadata;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
+import io.grpc.protobuf.ProtoUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -16,12 +21,12 @@ import java.io.IOException;
 @Slf4j
 public class SenderMessage {
     private final TelegramBot bot;
-    private final ScrapperClientApi scrapperClient;
+    private final ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
     private final int BOT_IS_BLOCKED_BY_USER_CODE = 403;
 
-    public SenderMessage(TelegramBot bot, ScrapperClientApi scrapperClient) {
+    public SenderMessage(TelegramBot bot, ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub) {
         this.bot = bot;
-        this.scrapperClient = scrapperClient;
+        this.chatServiceBlockingStub = chatServiceBlockingStub;
     }
 
     public void send(Update update, SendMessage message) {
@@ -88,20 +93,24 @@ public class SenderMessage {
     }
 
     private void removeBlockedChat(long chatId) {
+        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder()
+            .setChatId(chatId)
+            .build();
         try {
-            scrapperClient.removeChat(chatId);
+            chatServiceBlockingStub.removeChat(chatIdRequest);
             log.atInfo()
                 .addKeyValue("action", "remove blocked chat")
                 .addKeyValue("chat id", chatId)
                 .log();
-        } catch (HttpClientErrorException e) {
-            ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
+        } catch (StatusRuntimeException e) {
+            Metadata metadata = Status.trailersFromThrowable(e);
+            ApiErrorResponse apiErrorResponse = metadata.get(ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance()));
             log.atError()
                 .addKeyValue("action", "remove chat")
                 .addKeyValue("description", apiErrorResponse.getDescription())
                 .addKeyValue("status code", apiErrorResponse.getCode())
                 .addKeyValue("exception name", apiErrorResponse.getExceptionName())
-                .addKeyValue("stacktrace", apiErrorResponse.getStacktrace())
+                .addKeyValue("stacktrace", apiErrorResponse.getStacktraceList())
                 .log();
 
             e.printStackTrace();

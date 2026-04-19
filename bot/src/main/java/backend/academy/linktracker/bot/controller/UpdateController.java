@@ -1,30 +1,28 @@
 package backend.academy.linktracker.bot.controller;
 
-import backend.academy.linktracker.bot.openapi.controller.api.ControllerApi;
-import backend.academy.linktracker.bot.openapi.controller.model.LinkUpdate;
 import backend.academy.linktracker.bot.service.telegram.SenderMessage;
-import com.pengrad.telegrambot.Callback;
+import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
+import backend.academy.linktracker.grpc.bot.LinkUpdate;
+import com.google.protobuf.Empty;
 import com.pengrad.telegrambot.TelegramBot;
-import com.pengrad.telegrambot.request.SendMessage;
-import com.pengrad.telegrambot.response.SendResponse;
-import java.io.IOException;
+import io.grpc.stub.StreamObserver;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.grpc.server.service.GrpcService;
 
-@RestController
-@AllArgsConstructor
 @Slf4j
-public class UpdateController implements ControllerApi {
-    private final TelegramBot bot;
+@GrpcService
+@AllArgsConstructor
+public class UpdateController extends BotServiceGrpc.BotServiceImplBase {
     private final SenderMessage senderMessage;
 
     @Override
-    public ResponseEntity<Void> getUpdate(LinkUpdate linkUpdate) {
-        linkUpdate.getTgChatIds().forEach(id -> senderMessage.send(id, linkUpdate.getDescription()));
+    public void updateBot(LinkUpdate request, StreamObserver<Empty> responseObserver) {
+        request.getTgChatIdsList().forEach(id -> senderMessage.send(id, request.getDescription()));
 
-        log.atInfo().addKeyValue("url", linkUpdate.getUrl()).log("received update from scrapper");
-        return ResponseEntity.ok().build();
+        log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
+
+        responseObserver.onNext(Empty.getDefaultInstance());
+        responseObserver.onCompleted();
     }
 }

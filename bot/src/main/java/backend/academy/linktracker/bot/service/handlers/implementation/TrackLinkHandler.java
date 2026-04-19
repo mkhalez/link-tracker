@@ -3,9 +3,11 @@ package backend.academy.linktracker.bot.service.handlers.implementation;
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
-import backend.academy.linktracker.bot.openapi.client.api.ScrapperClientApi;
-import backend.academy.linktracker.bot.openapi.client.model.AddLinkRequest;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
+import backend.academy.linktracker.bot.service.validation.Validator;
+import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
+import backend.academy.linktracker.grpc.scrapper.LinkResponse;
+import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import java.net.URI;
@@ -13,6 +15,8 @@ import java.net.URISyntaxException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.regex.Pattern;
+import io.grpc.StatusRuntimeException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -21,19 +25,23 @@ import org.springframework.web.client.HttpClientErrorException;
 @Slf4j
 public class TrackLinkHandler extends AbstractCommandHandler {
     private final ContextRepository repository;
-    private final ScrapperClientApi scrapperClient;
+    private final LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
+    private final Validator linkValidator;
     private static final String NAME = "/track";
     private static final String DESCRIPTION = "Начать отслеживание ссылки";
     private static final String LINK_REQUEST = "Укажите ссылку на ресурс";
     private static final String TAGS_REQUEST =
             "При желании введите теги описывающие ресурс через запятую, если не хотите описывать ресурс тегами - введите *(звездочка)";
-    private static final String SUCCESS_MESSAGE = "Последний добавленный ресурс теперь отслеживается";
+    private static final String SUCCESS_MESSAGE = "Данная ссылка теперь отслеживается: ";
     private static final String UNDEFINED_STAGE = "Не распознанное состояние";
-    private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW = "Введенный текст не является ссылкой";
+    private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW = "Введенный текст не является ссылкой, ведущей на github или stackoverflow";
 
-    public TrackLinkHandler(ContextRepository repository, ScrapperClientApi scrapperClient) {
+    public TrackLinkHandler(ContextRepository repository,
+                            LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub,
+                            Validator linkValidator) {
         this.repository = repository;
-        this.scrapperClient = scrapperClient;
+        this.linkServiceBlockingStub = linkServiceBlockingStub;
+        this.linkValidator = linkValidator;
     }
 
     @Override
@@ -76,21 +84,22 @@ public class TrackLinkHandler extends AbstractCommandHandler {
     private SendMessage handleWaitingLinkState(Update update) {
         String link = update.message().text();
         long id = update.message().chat().id();
-        try {
-            repository.updateState(update.message().chat().id(), UserState.WAITING_FOR_TAGS, new URI(link), NAME);
-            log.atInfo()
-                    .addKeyValue("command", NAME)
-                    .addKeyValue("status", UserState.WAITING_FOR_LINK)
-                    .log();
-            return new SendMessage((long) update.message().chat().id(), TAGS_REQUEST);
-        } catch (URISyntaxException e) {
+
+        if (!linkValidator.validate(link)) {
             log.atError()
-                    .addKeyValue("description", TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW)
-                    .addKeyValue("stacktrace", e.getStackTrace())
-                    .log();
-            e.printStackTrace();
+                .addKeyValue("chat id", id)
+                .addKeyValue("text", link)
+                .addKeyValue("description", TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW)
+                .log();
 
             return new SendMessage(id, TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW);
+        } else {
+            repository.updateState(update.message().chat().id(), UserState.WAITING_FOR_TAGS, URI.create(link), NAME);
+            log.atInfo()
+                .addKeyValue("command", NAME)
+                .addKeyValue("status", UserState.WAITING_FOR_LINK)
+                .log();
+            return new SendMessage((long) update.message().chat().id(), TAGS_REQUEST);
         }
     }
 
@@ -105,17 +114,20 @@ public class TrackLinkHandler extends AbstractCommandHandler {
 
         UserDomain userDomain = repository.getContext(id);
         try {
-            AddLinkRequest addLinkRequest = new AddLinkRequest()
-                    .link(userDomain.temporaryLink())
-                    .tags(tags.stream().toList());
-            scrapperClient.registerLink(id, addLinkRequest);
+            AddLinkRequest addLinkRequest = AddLinkRequest.newBuilder()
+                    .setLink(userDomain.temporaryLink().toString())
+                    .addAllTags(tags.stream().toList())
+                    .setChatId(id)
+                    .build();
+            LinkResponse linkResponse = linkServiceBlockingStub.registerLink(addLinkRequest);
+            String finalMessage = SUCCESS_MESSAGE + linkResponse.getUrl();
             log.atInfo()
                     .addKeyValue("chat_id", id)
                     .addKeyValue("command", NAME)
-                    .addKeyValue("response", SUCCESS_MESSAGE)
+                    .addKeyValue("response", finalMessage)
                     .log();
-            return new SendMessage(id, SUCCESS_MESSAGE);
-        } catch (HttpClientErrorException e) {
+            return new SendMessage(id, finalMessage);
+        } catch (StatusRuntimeException e) {
             return handleException(NAME, id, e);
         } finally {
             repository.reset(id);

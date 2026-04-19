@@ -1,5 +1,7 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
+import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
+import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
@@ -8,9 +10,6 @@ import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepo
 import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
-import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
-import backend.academy.linktracker.scrapper.openapi.client.model.ApiErrorResponse;
-import backend.academy.linktracker.scrapper.openapi.client.model.LinkUpdate;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import java.net.URI;
@@ -19,17 +18,21 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.grpc.Metadata;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.grpc.server.service.GrpcService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 
-@Service
 @Slf4j
+@GrpcService
 public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final LinkRepository linkRepository;
     private final GitHubClient gitHubClient;
     private final StackOverflowClient stackOverflowClient;
-    private final BotClientApi botClient;
+    private final BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
     private final SubscriptionRepository subscriptionRepository;
     private final RepositoryProperties repositoryProperties;
 
@@ -41,14 +44,14 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     public LinkUpdaterServiceImpl(
         LinkRepository linkRepository,
         GitHubClient gitHubClient,
-        BotClientApi botClient,
+        BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub,
         StackOverflowClient stackOverflowClient,
         SubscriptionRepository subscriptionRepository,
         RepositoryProperties repositoryProperties) {
 
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
-        this.botClient = botClient;
+        this.botServiceBlockingStub = botServiceBlockingStub;
         this.stackOverflowClient = stackOverflowClient;
         this.subscriptionRepository = subscriptionRepository;
         this.repositoryProperties = repositoryProperties;
@@ -115,25 +118,16 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     }
 
     private void requestToBot(long link_id, URI uri, List<Long> chatIds) {
-        try {
-            LinkUpdate linkUpdate = new LinkUpdate(
-                link_id,
-                uri,
-                UPDATE_BY_LINK + uri.toString(),
-                chatIds);
+        String link = uri.toString();
+        String description = UPDATE_BY_LINK + link;
+        LinkUpdate linkUpdate = LinkUpdate.newBuilder()
+            .setId(link_id)
+            .setUrl(link)
+            .setDescription(description)
+            .addAllTgChatIds(chatIds)
+            .build();
 
-            botClient.postUpdateToBot(linkUpdate);
-        } catch (HttpClientErrorException e) {
-            ApiErrorResponse apiErrorResponse = e.getResponseBodyAs(ApiErrorResponse.class);
-            log.atError()
-                .addKeyValue("action", "update request to bot from scrapper")
-                .addKeyValue("description", apiErrorResponse.getDescription())
-                .addKeyValue("status code", apiErrorResponse.getCode())
-                .addKeyValue("exception name", apiErrorResponse.getExceptionName())
-                .addKeyValue("stacktrace", apiErrorResponse.getStacktrace())
-                .log();
-            e.printStackTrace();
-        }
+        botServiceBlockingStub.updateBot(linkUpdate);
     }
 
     private OffsetDateTime fetchUpdate(String link) {

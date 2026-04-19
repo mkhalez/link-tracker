@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 public class CancelHandler implements CommandHandler {
     private static final String NAME = "/cancel";
     private static final String DESCRIPTION = "Отменить процесс добавления ссылки для отслеживания";
-    private static final String RESPONSE = "Больше нет ссылок на этапе добавления к отслеживаемым";
+    private static final String RESPONSE = "Больше нет ссылок на этапе обработки";
 
     @Override
     public SendMessage handle(Update update) {
