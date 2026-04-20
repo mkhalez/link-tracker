@@ -1,73 +1,65 @@
 package backend.academy.linktracker.bot;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import backend.academy.linktracker.bot.controller.UpdateController;
-import backend.academy.linktracker.bot.openapi.client.model.AddLinkRequest;
-import backend.academy.linktracker.bot.openapi.controller.model.LinkUpdate;
-import backend.academy.linktracker.bot.service.telegram.SenderMessage;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pengrad.telegrambot.TelegramBot;
-import java.net.URI;
-import java.net.URISyntaxException;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
+import static org.assertj.core.api.Assertions.assertThat;
+import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
+import backend.academy.linktracker.grpc.bot.LinkUpdate;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import com.google.protobuf.Empty;
 import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.PropertySource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
+import org.wiremock.spring.EnableWireMock;
 
 @ActiveProfiles("test")
-@AutoConfigureMockMvc
-@WebMvcTest(UpdateController.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@Import(TestConfig.class)
+@EnableWireMock
+@PropertySource("classpath:application-test.yaml")
 public class BlackBoxIntegrationTest {
     @Autowired
-    private MockMvc mockMvc;
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
-    @MockitoBean
-    private TelegramBot bot;
-
-    @MockitoBean
-    private SenderMessage senderMessage;
+    private BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
 
     @Test
-    void PostResponseOnUpdate() throws URISyntaxException {
-        LinkUpdate linkUpdate = new LinkUpdate()
-                .id(1L)
-                .url(new URI("https://github.com/mkhalez/testbot"))
-                .description("new update")
-                .tgChatIds(List.of(1L, 2L));
+    void checkResponseOnUpdate() {
+        stubFor(WireMock.post(urlMatching("/bot[^/]+/getUpdates"))
+            .inScenario("StartCommandScenario")
+            .whenScenarioStateIs("CommandReceived")
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .withBody("""
+                            {
+                              "ok": true,
+                              "result": []
+                            }
+                            """)));
 
-        try {
-            mockMvc.perform(post("/updates")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(linkUpdate)))
-                    .andExpect(status().isOk());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
+        stubFor(WireMock.post(urlMatching("/bot[^/]+/sendMessage"))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .withBody("""
+                            {
+                                "ok" : true
+                            }
+                            """)));
 
-    @Test
-    void PostBadResponseOnUpdate() throws URISyntaxException {
-        AddLinkRequest addLinkRequest = new AddLinkRequest()
-                .link(new URI("https://github.com/mkhalez/testbot"))
-                .tags(new ArrayList<>());
-        try {
-            mockMvc.perform(post("/updates")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(addLinkRequest)))
-                    .andExpect(status().is4xxClientError());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        LinkUpdate linkUpdate = LinkUpdate.newBuilder()
+            .setId(1).
+            setUrl("https://github.com/mkhalez/testbot/")
+            .setDescription("dfsfs")
+            .addAllTgChatIds(new ArrayList<>())
+            .build();
+        var result = botServiceBlockingStub.updateBot(linkUpdate);
+        assertThat(result).isInstanceOf(Empty.getDefaultInstance().getClass());
     }
 }

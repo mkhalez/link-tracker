@@ -31,12 +31,14 @@ public class OrmTagRepository implements TagRepository {
     }
 
     @Override
+    @Transactional
     public void removeTagsOfChatLink(URI link, long chatId, List<String> tags) {
         jpaTagRepository.removeTagsOfChatLink(chatId, link.toString(), tags);
         entityManager.clear();
     }
 
     @Override
+    @Transactional
     public void addTags(List<String> tags, URI link, long chatId) {
         List<TagEntity> tagEntities = new ArrayList<>();
         for(var tag : tags) {

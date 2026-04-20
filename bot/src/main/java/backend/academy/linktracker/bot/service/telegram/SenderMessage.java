@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.service.telegram;
 
-import backend.academy.linktracker.grpc.bot.ApiErrorResponse;
+import backend.academy.linktracker.grpc.scrapper.ApiErrorResponse;
 import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import com.pengrad.telegrambot.Callback;

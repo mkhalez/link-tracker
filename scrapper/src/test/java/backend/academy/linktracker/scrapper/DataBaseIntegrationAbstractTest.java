@@ -8,6 +8,7 @@ import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepo
 import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
 import backend.academy.linktracker.scrapper.services.ChatService;
 import backend.academy.linktracker.scrapper.services.LinkService;
+import backend.academy.linktracker.scrapper.services.TagService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,8 @@ public abstract class DataBaseIntegrationAbstractTest {
     protected TagRepository tagRepository;
     @Autowired
     protected ChatService chatService;
+    @Autowired
+    protected TagService tagService;
     @Autowired
     protected PostgreSQLContainer postgreSQLContainer;
 
@@ -135,7 +138,7 @@ public abstract class DataBaseIntegrationAbstractTest {
 
         assertThatThrownBy(() -> linkService.registerLink(chatId, uri, tags))
             .isInstanceOf(ScrapperControllerException.class)
-            .hasMessageContaining("ссылка: " + link + "в чате: " + chatId + "уже отслеживается");
+            .hasMessageContaining("ссылка: " + link + "в чате: " + chatId + " уже отслеживается");
 
         chatService.removeChat(chatId);
     }
@@ -256,6 +259,62 @@ public abstract class DataBaseIntegrationAbstractTest {
 
         chatRepository.removeChat(chatId1);
         chatRepository.removeChat(chatId2);
+    }
+
+    @Test
+    void getTagsOfSubscription() {
+        long chatId = 1;
+        String link1 = "https://github.com/mkhalez/first_link";
+        URI uri1 = URI.create(link1);
+        List<String> tags1 = List.of("test", "bot");
+
+        chatService.registerChat(chatId);
+        linkService.registerLink(chatId, uri1, tags1);
+        var tags = tagService.getTags(chatId, uri1).getTags();
+
+        assertThat(tags).hasSize(2);
+        assertThat(tags).contains(tags1.get(0));
+        assertThat(tags).contains(tags1.get(1));
+
+        chatService.removeChat(chatId);
+    }
+
+    @Test
+    void getAddTagsOfSubscription() {
+        long chatId = 1;
+        String link1 = "https://github.com/mkhalez/first_link";
+        URI uri1 = URI.create(link1);
+        List<String> tags1 = List.of("test", "bot");
+        List<String> tags2 = List.of("check", "bot", "test");
+
+        chatService.registerChat(chatId);
+        linkService.registerLink(chatId, uri1, tags1);
+        tagService.addTags(chatId, uri1, tags2);
+        var tags = tagService.getTags(chatId, uri1).getTags();
+
+        assertThat(tags).hasSize(3);
+        assertThat(tags).contains(tags1.get(0));
+        assertThat(tags).contains(tags1.get(1));
+        assertThat(tags).contains("test");
+        chatService.removeChat(chatId);
+    }
+
+    @Test
+    void getRemoveTagsOfSubscription() {
+        long chatId = 1;
+        String link1 = "https://github.com/mkhalez/first_link";
+        URI uri1 = URI.create(link1);
+        List<String> tags1 = List.of("test", "bot", "everything");
+        List<String> tags2 = List.of("check", "bot", "test");
+
+        chatService.registerChat(chatId);
+        linkService.registerLink(chatId, uri1, tags1);
+        tagService.removeTags(chatId, uri1, tags2);
+        var tags = tagService.getTags(chatId, uri1).getTags();
+
+        assertThat(tags).hasSize(1);
+        assertThat(tags).contains("everything");
+        chatService.removeChat(chatId);
     }
 
 }

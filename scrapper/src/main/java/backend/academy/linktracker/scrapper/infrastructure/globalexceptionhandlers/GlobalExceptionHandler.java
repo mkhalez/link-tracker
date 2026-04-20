@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.infrastructure.globalexceptionhandlers;
 
-import backend.academy.linktracker.grpc.bot.ApiErrorResponse;
+import backend.academy.linktracker.grpc.scrapper.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import java.util.Arrays;
 import io.grpc.Metadata;

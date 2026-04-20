@@ -1,9 +1,19 @@
 bot:
   url: ${wiremock.server.baseUrl}
 
+server:
+  port: 8081
+
 spring:
   liquibase:
     change-log: "file:../migrations/changelog.xml"
+  grpc:
+    server:
+      port: 8081
+    client:
+      channels:
+        scrapper-client-test:
+          address: "static://localhost:8081"
 
 app:
   scheduler:

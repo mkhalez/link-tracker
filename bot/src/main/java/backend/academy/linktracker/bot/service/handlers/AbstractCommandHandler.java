@@ -1,13 +1,12 @@
 package backend.academy.linktracker.bot.service.handlers;
 
-import backend.academy.linktracker.grpc.bot.ApiErrorResponse;
+import backend.academy.linktracker.grpc.scrapper.ApiErrorResponse;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.grpc.Metadata;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.protobuf.ProtoUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.client.HttpClientErrorException;
 
 @Slf4j
 public abstract class AbstractCommandHandler implements CommandHandler {

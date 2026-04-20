@@ -7,14 +7,6 @@ package bot;
 
 import "google/protobuf/empty.proto";
 
-message ApiErrorResponse {
-    string description = 1;
-    string code = 2;
-    string exception_name = 3;
-    string exception_message = 4;
-    repeated string stacktrace = 5;
-}
-
 message LinkUpdate {
     int64 id = 1;
     string url = 2;

@@ -1,6 +1,15 @@
 server:
   port: 8080
 
+spring:
+  grpc:
+    server:
+      port: 8080
+    client:
+      channels:
+        bot-client-test:
+          address: "static://localhost:8080"
+
 app:
   telegram:
     url: ${wiremock.server.baseUrl}/bot

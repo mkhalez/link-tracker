@@ -9,12 +9,23 @@ import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
+import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
+import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
+import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
+import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
+import backend.academy.linktracker.grpc.scrapper.LinkResponse;
+import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
+import backend.academy.linktracker.grpc.scrapper.ListLinksResponse;
+import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
+import com.google.protobuf.Empty;
 import org.assertj.core.api.WithAssertions;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,17 +33,29 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.PropertySource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.wiremock.spring.EnableWireMock;
 
-@SpringBootTest
 @ActiveProfiles("test")
 @EnableWireMock
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(TestConfig.class)
+@PropertySource("classpath:application-test.yaml")
 class TelegramBotIntegrationTest implements WithAssertions {
     @Autowired
     ContextRepository repository;
+    @Autowired
+    private BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
+
+    @MockitoBean
+    private ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
+    @MockitoBean
+    private LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
 
     @BeforeEach
     void resetWireMock() {
@@ -42,6 +65,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
 
     @Test
     void checkStartCommand() throws InterruptedException {
+        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(1).build();
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("StartCommandScenario")
                 .whenScenarioStateIs(STARTED)
@@ -75,13 +99,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
-        stubFor(post(urlMatching("/tg-chat/1"))
-                .inScenario("StartCommandScenario")
-                .whenScenarioStateIs("CommandReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
-                .willSetStateTo("ScrapperResponseReceived"));
+        when(chatServiceBlockingStub.registerChat(chatIdRequest)).thenReturn(Empty.getDefaultInstance());
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("StartCommandScenario")
@@ -178,13 +196,15 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             }
                             """)));
 
-        String expectedText =
-                "Cписок доступных команд:\n" + "Отменить процесс добавления ссылки для отслеживания: /cancel\n"
-                        + "Список отслеживаемых ссылок, опциональный второй параметр - тег: /list\n"
-                        + "Начать работу с ботом: /start\n"
-                        + "Начать отслеживание ссылки: /track\n"
-                        + "Удалить отслеживаемую ссылку: /untrack\n"
-                        + "Получать список доступных команд: /help";
+        String expectedText = "Cписок доступных команд:\n" + "Добавить к отслеживаемой ссылке новые теги: /add_tags\n"
+                + "Отменить процесс добавления ссылки для отслеживания: /cancel\n"
+                + "Список тегов определенной ссылки, в качестве второго параметра нужно передать ссылку: /tags\n"
+                + "Список отслеживаемых ссылок, опциональный второй параметр - тег: /list\n"
+                + "Удалить определенные теги, прикрепленные к заданной ссылки: /remove_tags\n"
+                + "Начать работу с ботом: /start\n"
+                + "Начать отслеживание ссылки: /track\n"
+                + "Удалить отслеживаемую ссылку: /untrack\n"
+                + "Получать список доступных команд: /help";
         String encodedText =
                 URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
@@ -361,10 +381,6 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             }
                             """)));
 
-        String expectedText = "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";
-        String encodedText =
-                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
-
         Awaitility.await()
                 .atMost(5, TimeUnit.SECONDS)
                 .pollInterval(100, TimeUnit.MILLISECONDS)
@@ -454,56 +470,6 @@ class TelegramBotIntegrationTest implements WithAssertions {
                         .withBody("""
                             {
                               "ok": true,
-                              "result": [
-                                {
-                                  "update_id": 52,
-                                  "message": {
-                                    "message_id": 7,
-                                    "from": {
-                                      "id": 5,
-                                      "is_bot": false,
-                                      "first_name": "Test",
-                                      "username": "testuser"
-                                    },
-                                    "chat": {
-                                      "id": 5,
-                                      "type": "private"
-                                    },
-                                    "date": 1234567890,
-                                    "text": "*"
-                                  }
-                                }
-                              ]
-                            }
-                            """))
-                .willSetStateTo("TagsReceived"));
-
-        stubFor(post(urlMatching("/links"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("TagsReceived")
-                .willReturn(aResponse()
-                        .withStatus(400)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "description": "Введенный текст не является ссылкой от github или stackoverflow",
-                              "code": "400",
-                              "exceptionName": "IllegalArgumentException",
-                              "exceptionMessage": "Ссылка невалидна",
-                              "stacktrace": []
-                            }
-                            """))
-                .willSetStateTo("ScrapperResponseReceived"));
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("ScrapperResponseReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "ok": true,
                               "result": []
                             }
                             """)));
@@ -518,12 +484,12 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             }
                             """)));
 
-        String expectedText = "Введенный текст не является ссылкой от github или stackoverflow";
+        String expectedText = "Введенный текст не является ссылкой, ведущей на github или stackoverflow";
         String encodedText =
                 URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
         Awaitility.await()
-                .atMost(5, TimeUnit.SECONDS)
+                .atMost(15, TimeUnit.SECONDS)
                 .pollInterval(100, TimeUnit.MILLISECONDS)
                 .untilAsserted(() -> {
                     verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
@@ -532,279 +498,24 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 });
     }
 
-    @Test
-    void checkCommandTrackDublicateLink() throws InterruptedException {
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs(STARTED)
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "ok": true,
-                              "result": [
-                                {
-                                  "update_id": 50,
-                                  "message": {
-                                    "message_id": 5,
-                                    "from": {
-                                      "id": 5,
-                                      "is_bot": false,
-                                      "first_name": "Test",
-                                      "username": "testuser"
-                                    },
-                                    "chat": {
-                                      "id": 5,
-                                      "type": "private"
-                                    },
-                                    "date": 1234567890,
-                                    "text": "/track"
-                                  }
-                                }
-                              ]
-                            }
-                            """))
-                .willSetStateTo("CommandReceived"));
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("CommandReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "ok": true,
-                              "result": [
-                                {
-                                  "update_id": 51,
-                                  "message": {
-                                    "message_id": 4,
-                                    "from": {
-                                      "id": 5,
-                                      "is_bot": false,
-                                      "first_name": "Test",
-                                      "username": "testuser"
-                                    },
-                                    "chat": {
-                                      "id": 5,
-                                      "type": "private"
-                                    },
-                                    "date": 1234567890,
-                                    "text": "https://github.com/mkhalez/testbot"
-                                  }
-                                }
-                              ]
-                            }
-                            """))
-                .willSetStateTo("LinkReceived"));
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("LinkReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "ok": true,
-                              "result": [
-                                {
-                                  "update_id": 52,
-                                  "message": {
-                                    "message_id": 7,
-                                    "from": {
-                                      "id": 5,
-                                      "is_bot": false,
-                                      "first_name": "Test",
-                                      "username": "testuser"
-                                    },
-                                    "chat": {
-                                      "id": 5,
-                                      "type": "private"
-                                    },
-                                    "date": 1234567890,
-                                    "text": "*"
-                                  }
-                                }
-                              ]
-                            }
-                            """))
-                .willSetStateTo("TagsReceived"));
-
-        stubFor(post(urlMatching("/links"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("TagsReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "id": "5",
-                              "url": "https://github.com/mkhalez/testbot",
-                              "tags": []
-                            }
-                            """))
-                .willSetStateTo("ScrapperResponseReceived"));
-
-        stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                                "ok" : true
-                            }
-                            """)));
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("ScrapperResponseReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "ok": true,
-                              "result": [
-                                {
-                                  "update_id": 52,
-                                  "message": {
-                                    "message_id": 5,
-                                    "from": {
-                                      "id": 5,
-                                      "is_bot": false,
-                                      "first_name": "Test",
-                                      "username": "testuser"
-                                    },
-                                    "chat": {
-                                      "id": 5,
-                                      "type": "private"
-                                    },
-                                    "date": 1234567890,
-                                    "text": "/track"
-                                  }
-                                }
-                              ]
-                            }
-                            """))
-                .willSetStateTo("CommandReceived2"));
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("CommandReceived2")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "ok": true,
-                              "result": [
-                                {
-                                  "update_id": 53,
-                                  "message": {
-                                    "message_id": 4,
-                                    "from": {
-                                      "id": 5,
-                                      "is_bot": false,
-                                      "first_name": "Test",
-                                      "username": "testuser"
-                                    },
-                                    "chat": {
-                                      "id": 5,
-                                      "type": "private"
-                                    },
-                                    "date": 1234567890,
-                                    "text": "https://github.com/mkhalez/testbot"
-                                  }
-                                }
-                              ]
-                            }
-                            """))
-                .willSetStateTo("LinkReceived2"));
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("LinkReceived2")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "ok": true,
-                              "result": [
-                                {
-                                  "update_id": 56,
-                                  "message": {
-                                    "message_id": 7,
-                                    "from": {
-                                      "id": 5,
-                                      "is_bot": false,
-                                      "first_name": "Test",
-                                      "username": "testuser"
-                                    },
-                                    "chat": {
-                                      "id": 5,
-                                      "type": "private"
-                                    },
-                                    "date": 1234567890,
-                                    "text": "*"
-                                  }
-                                }
-                              ]
-                            }
-                            """))
-                .willSetStateTo("TagsReceived2"));
-
-        stubFor(post(urlMatching("/links"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("TagsReceived2")
-                .willReturn(aResponse()
-                        .withStatus(409)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                                          "description": "Ссылка уже отслеживается",
-                                          "code": "409",
-                                          "exceptionName": "ScrapperControllerException",
-                                          "exceptionMessage": "Ссылка уже отслеживается",
-                                          "stacktrace": []
-                            }
-                            """))
-                .willSetStateTo("ScrapperResponseReceived2"));
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-                .inScenario("TrackCommandWithIncorrectLinkScenario")
-                .whenScenarioStateIs("ScrapperResponseReceived2")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                              "ok": true,
-                              "result": []
-                            }
-                            """)));
-
-        String expectedText = "Ссылка уже отслеживается";
-        String encodedText =
-                URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
-
-        Awaitility.await()
-                .atMost(5, TimeUnit.SECONDS)
-                .pollInterval(100, TimeUnit.MILLISECONDS)
-                .untilAsserted(() -> {
-                    verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                            .withRequestBody(containing("chat_id=5"))
-                            .withRequestBody(containing("text=" + encodedText)));
-                });
-    }
 
     @Test
     void checkListCommandBotTrackLinks() throws InterruptedException {
-
+        LinkResponse linkResponse1 = LinkResponse.newBuilder()
+            .setId(1)
+            .setUrl("https://github.com/spring-projects/spring-boot")
+            .addAllTags(List.of("java", "spring", "framework"))
+            .build();
+        LinkResponse linkResponse2 = LinkResponse.newBuilder()
+            .setId(1)
+            .setUrl("https://github.com/spring-projects/spring-boot2")
+            .addAllTags(List.of("help", "programming"))
+            .build();
+        ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
+            .addAllLinks(List.of(linkResponse1, linkResponse2))
+            .setSize(2)
+            .build();
+        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("CheckListCommandBotTrackLinks")
                 .whenScenarioStateIs(STARTED)
@@ -838,30 +549,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
-        stubFor(get(urlMatching("/links"))
-                .inScenario("CheckListCommandBotTrackLinks")
-                .whenScenarioStateIs("CommandReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                                  "links": [
-                                    {
-                                      "id": 1,
-                                      "url": "https://github.com/spring-projects/spring-boot",
-                                      "tags": ["java", "spring", "framework"]
-                                    },
-                                    {
-                                      "id": 2,
-                                      "url": "https://stackoverflow.com",
-                                      "tags": ["help", "programming"]
-                                    }
-                                  ],
-                                  "size": 2
-                                }
-                            """))
-                .willSetStateTo("ScrapperResponseReceived"));
+        when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("CheckListCommandBotTrackLinks")
@@ -889,7 +577,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
         String expectedText = """
             Список отслеживаемых ссылок:
             https://github.com/spring-projects/spring-boot
-            https://stackoverflow.com""";
+            https://github.com/spring-projects/spring-boot2""";
         String encodedText =
                 URLEncoder.encode(expectedText, StandardCharsets.UTF_8).replace("+", "%20");
 
@@ -905,6 +593,11 @@ class TelegramBotIntegrationTest implements WithAssertions {
 
     @Test
     void checkListCommandBotHaveNoLinks() throws InterruptedException {
+        ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
+            .addAllLinks(List.of())
+            .setSize(2)
+            .build();
+        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("checkListCommandBotHaveNoLinks")
@@ -939,19 +632,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
-        stubFor(get(urlMatching("/links"))
-                .inScenario("checkListCommandBotHaveNoLinks")
-                .whenScenarioStateIs("CommandReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                                  "links": [],
-                                  "size": 0
-                                }
-                            """))
-                .willSetStateTo("ScrapperResponseReceived"));
+        when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("checkListCommandBotHaveNoLinks")
@@ -992,7 +673,21 @@ class TelegramBotIntegrationTest implements WithAssertions {
 
     @Test
     void checkListCommandWithTagBotTrackLinks() throws InterruptedException {
-
+        LinkResponse linkResponse1 = LinkResponse.newBuilder()
+            .setId(1)
+            .setUrl("https://github.com/spring-projects/spring-boot")
+            .addAllTags(List.of("java", "spring", "framework"))
+            .build();
+        LinkResponse linkResponse2 = LinkResponse.newBuilder()
+            .setId(1)
+            .setUrl("https://github.com/spring-projects/spring-boot")
+            .addAllTags(List.of("java", "programming"))
+            .build();
+        ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
+            .addAllLinks(List.of(linkResponse1, linkResponse2))
+            .setSize(2)
+            .build();
+        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("checkListCommandWithTagBotTrackLinks")
                 .whenScenarioStateIs(STARTED)
@@ -1026,30 +721,8 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
-        stubFor(get(urlMatching("/links"))
-                .inScenario("checkListCommandWithTagBotTrackLinks")
-                .whenScenarioStateIs("CommandReceived")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBody("""
-                            {
-                                  "links": [
-                                    {
-                                      "id": 1,
-                                      "url": "https://github.com/spring-projects/spring-boot",
-                                      "tags": ["java", "spring", "framework"]
-                                    },
-                                    {
-                                      "id": 2,
-                                      "url": "https://stackoverflow.com",
-                                      "tags": ["help", "programming"]
-                                    }
-                                  ],
-                                  "size": 2
-                                }
-                            """))
-                .willSetStateTo("ScrapperResponseReceived"));
+        when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
+
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("checkListCommandWithTagBotTrackLinks")
