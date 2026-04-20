@@ -17,4 +17,13 @@ public interface JpaTagRepository extends JpaRepository<TagEntity, Long> {
         AND t.linkEntity.link = :link
         """)
     void removeTagsOfChatLink(@Param("link") String link, @Param("chatId") long chatId);
+
+    @Modifying
+    @Query ("""
+            DELETE FROM TagEntity t
+            WHERE t.chatEntity.chatId = :chatId
+            AND t.linkEntity.link = :link
+            AND t.tag IN (:tags)
+            """)
+    void removeTagsOfChatLink(@Param("chatId") long chatId, @Param("link") String link, @Param("tags") List<String> tags);
 }

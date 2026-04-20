@@ -1,18 +1,38 @@
 package backend.academy.linktracker.scrapper.repositories.rawsql;
 
-import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.jdbc.core.BatchPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import java.net.URI;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 
 @AllArgsConstructor
 public class SqlTagRepository implements TagRepository {
     private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
+
+    @Override
+    public void removeTagsOfChatLink(URI link, long chatId, List<String> tags) {
+        long linkId = getLinkId(link.toString());
+        String REMOVE_TAGS_SQL = """
+                            DELETE FROM tags
+                            WHERE link_id = :linkId
+                            AND chat_id = :chatId
+                            AND tag IN (:tags)
+                            """;
+        Map<String, Object> params = Map.of(
+            "linkId", linkId,
+            "chatId", chatId,
+            "tags", tags);
+
+        namedParameterJdbcTemplate.update(REMOVE_TAGS_SQL, params);
+
+    }
 
     @Override
     public void addTags(List<String> tags, URI link, long chatId) {
@@ -21,7 +41,7 @@ public class SqlTagRepository implements TagRepository {
                                     VALUES (nextval('tags_seq'), ?, ?, ?)
                                 """;
 
-        int linkId = geLinkId(link.toString());
+        int linkId = getLinkId(link.toString());
 
         BatchPreparedStatementSetter batchPreparedStatementSetter = new BatchPreparedStatementSetter() {
             @Override
@@ -41,7 +61,7 @@ public class SqlTagRepository implements TagRepository {
         jdbcTemplate.batchUpdate(addListOfTagsToTagsTableSql, batchPreparedStatementSetter);
     }
 
-    private int geLinkId(String link) {
+    private int getLinkId(String link) {
         String GET_LINK_ID_SQL = """
                         SELECT id FROM links
                         WHERE link = ?
@@ -52,7 +72,7 @@ public class SqlTagRepository implements TagRepository {
 
     @Override
     public void removeTagsOfChatLink(URI link, long chatId) {
-        int linkId = geLinkId(link.toString());
+        int linkId = getLinkId(link.toString());
         String REMOVE_TAGS_OF_CHAT_LINK_SQL = """
                                 DELETE FROM tags
                                 WHERE link_id = ? AND chat_id = ?
@@ -60,5 +80,5 @@ public class SqlTagRepository implements TagRepository {
 
         jdbcTemplate.update(REMOVE_TAGS_OF_CHAT_LINK_SQL, linkId, chatId);
     }
-    
+
 }

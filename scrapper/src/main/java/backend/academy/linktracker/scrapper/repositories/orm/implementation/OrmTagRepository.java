@@ -8,6 +8,8 @@ import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaChatRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaLinkRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaTagRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.AllArgsConstructor;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,11 +17,24 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
-@AllArgsConstructor
 public class OrmTagRepository implements TagRepository {
     private final JpaTagRepository jpaTagRepository;
     private final JpaChatRepository jpaChatRepository;
     private final JpaLinkRepository jpaLinkRepository;
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    public OrmTagRepository(JpaTagRepository jpaTagRepository, JpaChatRepository jpaChatRepository, JpaLinkRepository jpaLinkRepository) {
+        this.jpaTagRepository = jpaTagRepository;
+        this.jpaChatRepository = jpaChatRepository;
+        this.jpaLinkRepository = jpaLinkRepository;
+    }
+
+    @Override
+    public void removeTagsOfChatLink(URI link, long chatId, List<String> tags) {
+        jpaTagRepository.removeTagsOfChatLink(chatId, link.toString(), tags);
+        entityManager.clear();
+    }
 
     @Override
     public void addTags(List<String> tags, URI link, long chatId) {
@@ -34,6 +49,8 @@ public class OrmTagRepository implements TagRepository {
         }
 
         jpaTagRepository.saveAll(tagEntities);
+        entityManager.flush();
+        entityManager.clear();
     }
 
     @Override

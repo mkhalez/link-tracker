@@ -44,8 +44,8 @@ public class RepositoryConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.repository", name = "implementation", havingValue = "sql")
-    public TagRepository sqlTagRepository(JdbcTemplate jdbcTemplate) {
-        return new SqlTagRepository(jdbcTemplate);
+    public TagRepository sqlTagRepository(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+        return new SqlTagRepository(jdbcTemplate, namedParameterJdbcTemplate);
     }
 
     @Bean

@@ -17,7 +17,6 @@ import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 @Service
 @Slf4j
 public class ListHandler extends AbstractCommandHandler {
-    private final ContextRepository repository;
     private final LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
     private static final String NAME = "/list";
     private static final String DESCRIPTION = "Список отслеживаемых ссылок, опциональный второй параметр - тег";
@@ -26,8 +25,7 @@ public class ListHandler extends AbstractCommandHandler {
     private static final int TWO_OBJECT_IN_MESSAGE_LINK_AND_TAG = 2;
     private static final int INDEX_OF_TAG = 1;
 
-    public ListHandler(ContextRepository repository, LinkServiceGrpc.LinkServiceBlockingStub linkService) {
-        this.repository = repository;
+    public ListHandler(LinkServiceGrpc.LinkServiceBlockingStub linkService) {
         this.linkServiceBlockingStub = linkService;
     }
 
@@ -62,8 +60,6 @@ public class ListHandler extends AbstractCommandHandler {
             }
         } catch (StatusRuntimeException e) {
             return handleException(NAME, id, e);
-        } finally {
-            repository.reset(id);
         }
     }
 
