@@ -2,17 +2,16 @@ package backend.academy.linktracker.scrapper.infrastructure.globalexceptionhandl
 
 import backend.academy.linktracker.grpc.scrapper.ApiErrorResponse;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
-import java.util.Arrays;
 import io.grpc.Metadata;
 import io.grpc.Status;
 import io.grpc.StatusException;
 import io.grpc.protobuf.ProtoUtils;
+import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.grpc.server.exception.GrpcExceptionHandler;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @Slf4j
 @Component
@@ -21,29 +20,35 @@ public class GlobalExceptionHandler implements GrpcExceptionHandler {
 
     @Override
     public @Nullable StatusException handleException(Throwable exception) {
-        if(exception instanceof ScrapperControllerException) {
-            ScrapperControllerException scrapperControllerException = (ScrapperControllerException)exception;
+        if (exception instanceof ScrapperControllerException) {
+            ScrapperControllerException scrapperControllerException = (ScrapperControllerException) exception;
             String description = scrapperControllerException.getDescription();
             HttpStatus status = scrapperControllerException.getStatus();
 
             log.atError()
-                .addKeyValue("exception name", scrapperControllerException.getClass().getSimpleName())
-                .addKeyValue("status", status)
-                .log();
+                    .addKeyValue(
+                            "exception name",
+                            scrapperControllerException.getClass().getSimpleName())
+                    .addKeyValue("status", status)
+                    .log();
             scrapperControllerException.printStackTrace();
 
-            Metadata.Key<ApiErrorResponse> apiErrorResponseKey = ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance());
-            ApiErrorResponse apiErrorResponse = createApiErrorResponse(scrapperControllerException, description, status.toString());
+            Metadata.Key<ApiErrorResponse> apiErrorResponseKey =
+                    ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance());
+            ApiErrorResponse apiErrorResponse =
+                    createApiErrorResponse(scrapperControllerException, description, status.toString());
             Metadata metadata = new Metadata();
             metadata.put(apiErrorResponseKey, apiErrorResponse);
 
             return getStatus(status).asException(metadata);
         } else {
             HttpStatus status = HttpStatus.BAD_REQUEST;
-            Metadata.Key<ApiErrorResponse> apiErrorResponseKey = ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance());
-            ApiErrorResponse apiErrorResponse = createApiErrorResponse((Exception) exception,
-                INCORRECT_ADD_LINK_RESPONSE_PARAMETER,
-                status.toString());
+            Metadata.Key<ApiErrorResponse> apiErrorResponseKey =
+                    ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance());
+            Exception cause =
+                    (exception instanceof Exception) ? (Exception) exception : new RuntimeException(exception);
+            ApiErrorResponse apiErrorResponse =
+                    createApiErrorResponse(cause, INCORRECT_ADD_LINK_RESPONSE_PARAMETER, status.toString());
 
             Metadata metadata = new Metadata();
             metadata.put(apiErrorResponseKey, apiErrorResponse);
@@ -51,14 +56,17 @@ public class GlobalExceptionHandler implements GrpcExceptionHandler {
             return getStatus(status).asException(metadata);
         }
     }
+
     private ApiErrorResponse createApiErrorResponse(Exception e, String description, String statusCode) {
         return ApiErrorResponse.newBuilder()
-            .setDescription(description)
-            .setCode(statusCode)
-            .setExceptionName(e.getClass().getSimpleName())
-            .setExceptionMessage(e.getMessage())
-            .addAllStacktrace(Arrays.stream(e.getStackTrace()).map(StackTraceElement::toString).toList())
-            .build();
+                .setDescription(description)
+                .setCode(statusCode)
+                .setExceptionName(e.getClass().getSimpleName())
+                .setExceptionMessage(e.getMessage())
+                .addAllStacktrace(Arrays.stream(e.getStackTrace())
+                        .map(StackTraceElement::toString)
+                        .toList())
+                .build();
     }
 
     private Status getStatus(HttpStatus status) {

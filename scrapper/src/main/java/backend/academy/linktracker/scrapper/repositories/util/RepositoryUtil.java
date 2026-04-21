@@ -3,10 +3,10 @@ package backend.academy.linktracker.scrapper.repositories.util;
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
+import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import java.net.URI;
 
 @Slf4j
 @Component
@@ -26,10 +26,10 @@ public class RepositoryUtil {
             final String EXCEPTION_MESSAGE = "чат с id: " + chatId + " не зарегистрирован";
 
             log.atError()
-                .addKeyValue("action", "checkChatExisting")
-                .addKeyValue("exception message", EXCEPTION_MESSAGE)
-                .addKeyValue("chat id", chatId)
-                .log();
+                    .addKeyValue("action", "checkChatExisting")
+                    .addKeyValue("exception message", EXCEPTION_MESSAGE)
+                    .addKeyValue("chat id", chatId)
+                    .log();
 
             throw new ScrapperControllerException(EXCEPTION_MESSAGE, CHAT_NOT_EXIST, HttpStatus.NOT_FOUND);
         }
@@ -40,10 +40,10 @@ public class RepositoryUtil {
             final String EXCEPTION_MESSAGE = "ссылка: " + link.toString() + " на данный момент не отслеживается";
 
             log.atError()
-                .addKeyValue("action", "checkChatExisting")
-                .addKeyValue("exception message", EXCEPTION_MESSAGE)
-                .addKeyValue("chat id", chatId)
-                .log();
+                    .addKeyValue("action", "checkChatExisting")
+                    .addKeyValue("exception message", EXCEPTION_MESSAGE)
+                    .addKeyValue("chat id", chatId)
+                    .log();
 
             throw new ScrapperControllerException(EXCEPTION_MESSAGE, LINK_IS_ALREADY_UNTRACK, HttpStatus.NOT_FOUND);
         }

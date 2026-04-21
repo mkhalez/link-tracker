@@ -1,18 +1,17 @@
 package backend.academy.linktracker.bot.service.handlers.implementation;
 
-import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
+import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import io.grpc.StatusRuntimeException;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import io.grpc.StatusRuntimeException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 
 @Service
 @Slf4j
@@ -36,10 +35,12 @@ public class ListHandler extends AbstractCommandHandler {
         String tag = objects.length >= TWO_OBJECT_IN_MESSAGE_LINK_AND_TAG ? objects[INDEX_OF_TAG] : null;
         ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(id).build();
         try {
-            List<LinkResponse> links = linkServiceBlockingStub.getLinks(chatIdRequest).getLinksList();
+            List<LinkResponse> links =
+                    linkServiceBlockingStub.getLinks(chatIdRequest).getLinksList();
 
             String response = links.stream()
-                    .filter(linkObject -> tag == null || linkObject.getTagsList().contains(tag))
+                    .filter(linkObject ->
+                            tag == null || linkObject.getTagsList().contains(tag))
                     .filter(Objects::nonNull)
                     .map(LinkResponse::getUrl)
                     .collect(Collectors.joining("\n"));

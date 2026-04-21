@@ -10,12 +10,9 @@ import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
-import java.net.URI;
-import java.net.URISyntaxException;
 import io.grpc.StatusRuntimeException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 @Slf4j
@@ -28,11 +25,13 @@ public class UntrackHandler extends AbstractCommandHandler {
     private static final String LINK_REQUEST = "Введите ссылку, которую не надо больше отслеживать";
     private static final String LINK_RESPONSE = "Данная ссылка больше не отслеживается: ";
     private static final String UNDEFINED_STAGE = "Не распознанное состояние";
-    private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW = "Введенный текст не является ссылкой, ведущей на github или stackoverflow";
+    private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW =
+            "Введенный текст не является ссылкой, ведущей на github или stackoverflow";
 
-    public UntrackHandler(ContextRepository repository,
-                          LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub,
-                          Validator linkValidator) {
+    public UntrackHandler(
+            ContextRepository repository,
+            LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub,
+            Validator linkValidator) {
         this.repository = repository;
         this.linkServiceBlockingStub = linkServiceBlockingStub;
         this.linkValidator = linkValidator;
@@ -72,19 +71,17 @@ public class UntrackHandler extends AbstractCommandHandler {
 
         if (!linkValidator.validate(link)) {
             log.atError()
-                .addKeyValue("chat id", id)
-                .addKeyValue("text", link)
-                .addKeyValue("description", TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW)
-                .log();
+                    .addKeyValue("chat id", id)
+                    .addKeyValue("text", link)
+                    .addKeyValue("description", TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW)
+                    .log();
 
             return new SendMessage(id, TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW);
         }
 
         try {
-            RemoveLinkRequest removeLinkRequest = RemoveLinkRequest.newBuilder()
-                .setLink(link)
-                .setChatId(id)
-                .build();
+            RemoveLinkRequest removeLinkRequest =
+                    RemoveLinkRequest.newBuilder().setLink(link).setChatId(id).build();
 
             LinkResponse linkResponse = linkServiceBlockingStub.removeLink(removeLinkRequest);
             log.atInfo()

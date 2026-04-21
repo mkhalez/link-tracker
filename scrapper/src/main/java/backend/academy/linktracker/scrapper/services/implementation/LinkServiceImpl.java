@@ -11,10 +11,10 @@ import backend.academy.linktracker.scrapper.services.LinkService;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
@@ -29,11 +29,12 @@ public class LinkServiceImpl implements LinkService {
     private static final String CHAT_NOT_EXIST = "Чат не существует";
     private static final String LINK_IS_ALREADY_UNTRACK = "Данная ссылка и так не отслеживается";
 
-    public LinkServiceImpl(LinkRepository linkRepository,
-                           ChatRepository chatRepository,
-                           SubscriptionRepository subscriptionRepository,
-                           TagRepository tagRepository,
-                           RepositoryUtil repositoryUtil) {
+    public LinkServiceImpl(
+            LinkRepository linkRepository,
+            ChatRepository chatRepository,
+            SubscriptionRepository subscriptionRepository,
+            TagRepository tagRepository,
+            RepositoryUtil repositoryUtil) {
         this.linkRepository = linkRepository;
         this.chatRepository = chatRepository;
         this.subscriptionRepository = subscriptionRepository;
@@ -59,24 +60,24 @@ public class LinkServiceImpl implements LinkService {
 
         linkRepository.addLink(link, OffsetDateTime.now());
         log.atInfo()
-            .addKeyValue("action", "add link")
-            .addKeyValue("chat id", chatId)
-            .addKeyValue("link", link)
-            .log();
+                .addKeyValue("action", "add link")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
 
         subscriptionRepository.addSubscription(chatId, link);
         log.atInfo()
-            .addKeyValue("action", "add suscription")
-            .addKeyValue("chat id", chatId)
-            .addKeyValue("link", link)
-            .log();
+                .addKeyValue("action", "add suscription")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
 
         tagRepository.addTags(tags, link, chatId);
         log.atInfo()
-            .addKeyValue("action", "add tags")
-            .addKeyValue("chat id", chatId)
-            .addKeyValue("link", link)
-            .log();
+                .addKeyValue("action", "add tags")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
     }
 
     @Override
@@ -98,24 +99,24 @@ public class LinkServiceImpl implements LinkService {
         LinkDomain linkDomain = linkRepository.getLinkInformation(link, chatId);
         subscriptionRepository.removeSubscription(chatId, link);
         log.atInfo()
-            .addKeyValue("action", "remove subscription")
-            .addKeyValue("chat id", chatId)
-            .addKeyValue("link", link)
-            .log();
+                .addKeyValue("action", "remove subscription")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
 
         tagRepository.removeTagsOfChatLink(link, chatId);
         log.atInfo()
-            .addKeyValue("action", "remove tags")
-            .addKeyValue("chat id", chatId)
-            .addKeyValue("link", link)
-            .log();
+                .addKeyValue("action", "remove tags")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
 
         linkRepository.removeLink(link);
         log.atInfo()
-            .addKeyValue("action", "remove link")
-            .addKeyValue("chat id", chatId)
-            .addKeyValue("link", link)
-            .log();
+                .addKeyValue("action", "remove link")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
 
         return linkDomain;
     }

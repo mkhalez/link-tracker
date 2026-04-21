@@ -12,17 +12,16 @@ import io.grpc.Metadata;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.protobuf.ProtoUtils;
+import java.io.IOException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpClientErrorException;
-import java.io.IOException;
 
 @Component
 @Slf4j
 public class SenderMessage {
     private final TelegramBot bot;
     private final ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
-    private final int BOT_IS_BLOCKED_BY_USER_CODE = 403;
+    private static final int BOT_IS_BLOCKED_BY_USER_CODE = 403;
 
     public SenderMessage(TelegramBot bot, ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub) {
         this.bot = bot;
@@ -36,26 +35,26 @@ public class SenderMessage {
         bot.execute(message, new Callback<SendMessage, SendResponse>() {
             @Override
             public void onResponse(SendMessage request, SendResponse response) {
-                if(response.errorCode() == BOT_IS_BLOCKED_BY_USER_CODE) {
+                if (response.errorCode() == BOT_IS_BLOCKED_BY_USER_CODE) {
                     removeBlockedChat(chatId);
                     return;
                 }
 
                 log.atInfo()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("request_text", requestText)
-                    .addKeyValue("telegram_ok", response.isOk())
-                    .addKeyValue("telegram_description", response.description())
-                    .log("telegram request processed successfully");
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("request_text", requestText)
+                        .addKeyValue("telegram_ok", response.isOk())
+                        .addKeyValue("telegram_description", response.description())
+                        .log("telegram request processed successfully");
             }
 
             @Override
             public void onFailure(SendMessage request, IOException e) {
                 log.atError()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("request_text", requestText)
-                    .setCause(e)
-                    .log("failed to send message to Telegram");
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("request_text", requestText)
+                        .setCause(e)
+                        .log("failed to send message to Telegram");
                 e.printStackTrace();
             }
         });
@@ -67,51 +66,51 @@ public class SenderMessage {
         bot.execute(message, new Callback<SendMessage, SendResponse>() {
             @Override
             public void onResponse(SendMessage request, SendResponse response) {
-                if(response.errorCode() == BOT_IS_BLOCKED_BY_USER_CODE) {
+                if (response.errorCode() == BOT_IS_BLOCKED_BY_USER_CODE) {
                     removeBlockedChat(chatId);
                     return;
                 }
 
                 log.atInfo()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("text to send", text)
-                    .addKeyValue("telegram_ok", response.isOk())
-                    .addKeyValue("telegram_description", response.description())
-                    .log("telegram request processed successfully");
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("text to send", text)
+                        .addKeyValue("telegram_ok", response.isOk())
+                        .addKeyValue("telegram_description", response.description())
+                        .log("telegram request processed successfully");
             }
 
             @Override
             public void onFailure(SendMessage request, IOException e) {
                 log.atError()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("text to send", text)
-                    .setCause(e)
-                    .log("failed to send message to Telegram");
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("text to send", text)
+                        .setCause(e)
+                        .log("failed to send message to Telegram");
                 e.printStackTrace();
             }
         });
     }
 
     private void removeBlockedChat(long chatId) {
-        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder()
-            .setChatId(chatId)
-            .build();
+        ChatIdRequest chatIdRequest =
+                ChatIdRequest.newBuilder().setChatId(chatId).build();
         try {
             chatServiceBlockingStub.removeChat(chatIdRequest);
             log.atInfo()
-                .addKeyValue("action", "remove blocked chat")
-                .addKeyValue("chat id", chatId)
-                .log();
+                    .addKeyValue("action", "remove blocked chat")
+                    .addKeyValue("chat id", chatId)
+                    .log();
         } catch (StatusRuntimeException e) {
             Metadata metadata = Status.trailersFromThrowable(e);
-            ApiErrorResponse apiErrorResponse = metadata.get(ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance()));
+            ApiErrorResponse apiErrorResponse =
+                    metadata.get(ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance()));
             log.atError()
-                .addKeyValue("action", "remove chat")
-                .addKeyValue("description", apiErrorResponse.getDescription())
-                .addKeyValue("status code", apiErrorResponse.getCode())
-                .addKeyValue("exception name", apiErrorResponse.getExceptionName())
-                .addKeyValue("stacktrace", apiErrorResponse.getStacktraceList())
-                .log();
+                    .addKeyValue("action", "remove chat")
+                    .addKeyValue("description", apiErrorResponse.getDescription())
+                    .addKeyValue("status code", apiErrorResponse.getCode())
+                    .addKeyValue("exception name", apiErrorResponse.getExceptionName())
+                    .addKeyValue("stacktrace", apiErrorResponse.getStacktraceList())
+                    .log();
 
             e.printStackTrace();
         }

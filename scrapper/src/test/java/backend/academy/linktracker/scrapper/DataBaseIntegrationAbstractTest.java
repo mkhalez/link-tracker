@@ -1,5 +1,8 @@
 package backend.academy.linktracker.scrapper;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
@@ -9,51 +12,52 @@ import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
 import backend.academy.linktracker.scrapper.services.ChatService;
 import backend.academy.linktracker.scrapper.services.LinkService;
 import backend.academy.linktracker.scrapper.services.TagService;
-import org.junit.jupiter.api.BeforeAll;
+import java.net.URI;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import java.net.URI;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("test")
 public abstract class DataBaseIntegrationAbstractTest {
     @Autowired
     protected JdbcTemplate jdbcTemplate;
+
     @Autowired
     protected LinkService linkService;
+
     @Autowired
     protected LinkRepository linkRepository;
+
     @Autowired
     protected ChatRepository chatRepository;
+
     @Autowired
     protected SubscriptionRepository subscriptionRepository;
+
     @Autowired
     protected TagRepository tagRepository;
+
     @Autowired
     protected ChatService chatService;
+
     @Autowired
     protected TagService tagService;
+
     @Autowired
     protected PostgreSQLContainer postgreSQLContainer;
 
     @DynamicPropertySource
-    static void configurationMigration(DynamicPropertyRegistry registry) {
-
-    }
+    static void configurationMigration(DynamicPropertyRegistry registry) {}
 
     abstract void checkInstanceOfRepository();
 
@@ -81,8 +85,8 @@ public abstract class DataBaseIntegrationAbstractTest {
         chatService.registerChat(chatId);
 
         assertThatThrownBy(() -> chatService.registerChat(chatId))
-            .isInstanceOf(ScrapperControllerException.class)
-            .hasMessageContaining("чат с id: " + chatId + " уже зарегистрирован");
+                .isInstanceOf(ScrapperControllerException.class)
+                .hasMessageContaining("чат с id: " + chatId + " уже зарегистрирован");
 
         chatService.removeChat(chatId);
     }
@@ -137,8 +141,8 @@ public abstract class DataBaseIntegrationAbstractTest {
         linkService.registerLink(chatId, uri, tags);
 
         assertThatThrownBy(() -> linkService.registerLink(chatId, uri, tags))
-            .isInstanceOf(ScrapperControllerException.class)
-            .hasMessageContaining("ссылка: " + link + "в чате: " + chatId + " уже отслеживается");
+                .isInstanceOf(ScrapperControllerException.class)
+                .hasMessageContaining("ссылка: " + link + "в чате: " + chatId + " уже отслеживается");
 
         chatService.removeChat(chatId);
     }
@@ -167,7 +171,9 @@ public abstract class DataBaseIntegrationAbstractTest {
 
         List<LinkDomain> links = linkRepository.getLinksOfChat(chatId);
         List<URI> gettingLinks = links.stream().map(LinkDomain::getLink).toList();
-        Set<String> gettingTags = links.stream().flatMap(linkDomain -> linkDomain.getTags().stream()).collect(Collectors.toSet());
+        Set<String> gettingTags = links.stream()
+                .flatMap(linkDomain -> linkDomain.getTags().stream())
+                .collect(Collectors.toSet());
 
         assertThat(links).hasSize(2);
         assertThat(gettingLinks).containsExactlyInAnyOrder(uri1, uri2);
@@ -201,7 +207,6 @@ public abstract class DataBaseIntegrationAbstractTest {
 
         assertThat(linkDomains).hasSize(0);
         assertThat(registeredChats).hasSize(0);
-
     }
 
     @Test
@@ -253,7 +258,7 @@ public abstract class DataBaseIntegrationAbstractTest {
 
         LinkDomain linkDomain = linkRepository.getLinkInformation(uri1, chatId2);
         Set<Long> subscribers = subscriptionRepository.getSubscribersOfLink(0, 5, linkDomain.getId()).chatIds().stream()
-            .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
 
         assertThat(subscribers).isEqualTo(Set.of(chatId1, chatId2));
 
@@ -316,5 +321,4 @@ public abstract class DataBaseIntegrationAbstractTest {
         assertThat(tags).contains("everything");
         chatService.removeChat(chatId);
     }
-
 }

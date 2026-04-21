@@ -6,7 +6,6 @@ import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.grpc.StatusRuntimeException;
-import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

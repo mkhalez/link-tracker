@@ -5,15 +5,15 @@ import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
 import backend.academy.linktracker.scrapper.repositories.util.RepositoryUtil;
 import backend.academy.linktracker.scrapper.services.TagService;
-import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
@@ -42,8 +42,8 @@ public class TagServiceImpl implements TagService {
         Set<String> currentTags = new HashSet<>(linkDomain.getTags());
         List<String> tagsToAdd = new ArrayList<>();
 
-        for(var tag : tags) {
-            if(!currentTags.contains(tag)) tagsToAdd.add(tag);
+        for (var tag : tags) {
+            if (!currentTags.contains(tag)) tagsToAdd.add(tag);
         }
 
         if (!tagsToAdd.isEmpty()) {
@@ -63,8 +63,8 @@ public class TagServiceImpl implements TagService {
         Set<String> currentTags = new HashSet<>(linkDomain.getTags());
         List<String> tagsToDelete = new ArrayList<>();
 
-        for(var tag : tags) {
-            if(currentTags.contains(tag)) tagsToDelete.add(tag);
+        for (var tag : tags) {
+            if (currentTags.contains(tag)) tagsToDelete.add(tag);
         }
 
         if (!tagsToDelete.isEmpty()) {

@@ -1,19 +1,15 @@
 package backend.academy.linktracker.scrapper.repositories.rawsql;
 
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
-import backend.academy.linktracker.scrapper.dto.LinkSubscriptionWithLastDateOfUpdate;
 import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
-import lombok.AllArgsConstructor;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.ResultSetExtractor;
 import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import lombok.AllArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
 
 @AllArgsConstructor
 public class SqlSubscriptionRepository implements SubscriptionRepository {
@@ -74,11 +70,11 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                                     """;
 
         return jdbcTemplate.query(
-            GET_SUBSCRIBERS_OF_LINK_SQL,
-            (ResultSetExtractor<SubscribersBatch>) rs -> getSubscribersFromResultSet(rs, processIdentifier),
-            linkId,
-            processIdentifier,
-            limit);
+                GET_SUBSCRIBERS_OF_LINK_SQL,
+                (ResultSetExtractor<SubscribersBatch>) rs -> getSubscribersFromResultSet(rs, processIdentifier),
+                linkId,
+                processIdentifier,
+                limit);
     }
 
     private SubscribersBatch getSubscribersFromResultSet(ResultSet rs, long processIndex) throws SQLException {
@@ -91,6 +87,6 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             chatIds.add(newChatId);
         }
 
-        return new SubscribersBatch(chatIds, (int)currentProcessIndex);
+        return new SubscribersBatch(chatIds, (int) currentProcessIndex);
     }
 }

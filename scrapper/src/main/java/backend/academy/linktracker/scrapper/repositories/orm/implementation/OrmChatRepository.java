@@ -3,8 +3,8 @@ package backend.academy.linktracker.scrapper.repositories.orm.implementation;
 import backend.academy.linktracker.scrapper.domain.jpa.entity.ChatEntity;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaChatRepository;
-import lombok.AllArgsConstructor;
 import java.util.ArrayList;
+import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
 public class OrmChatRepository implements ChatRepository {

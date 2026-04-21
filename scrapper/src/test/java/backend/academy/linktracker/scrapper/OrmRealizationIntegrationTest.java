@@ -1,5 +1,7 @@
 package backend.academy.linktracker.scrapper;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+
 import backend.academy.linktracker.scrapper.repositories.orm.implementation.OrmChatRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.implementation.OrmLinkRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.implementation.OrmSubscriptionRepository;
@@ -9,10 +11,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-
 @SpringBootTest
-public class OrmRealizationIntegrationTest extends DataBaseIntegrationAbstractTest{
+public class OrmRealizationIntegrationTest extends DataBaseIntegrationAbstractTest {
     @DynamicPropertySource
     static void configurationSqlRealization(DynamicPropertyRegistry registry) {
         registry.add("app.repository.implementation", () -> "orm");

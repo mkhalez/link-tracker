@@ -9,18 +9,18 @@ import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaLinkRepository;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaSubscriptionRepository;
-import lombok.AllArgsConstructor;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.AllArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @AllArgsConstructor
 public class OrmLinkRepository implements LinkRepository {
@@ -33,8 +33,8 @@ public class OrmLinkRepository implements LinkRepository {
         List<SubscriberEntity> subscriberEntities = jpaSubscriptionRepository.findAllLinksOfChat(chatId);
 
         List<LinkDomain> linkDomains = subscriberEntities.stream()
-            .map(this::mapSubscriberEntityToLinkDomain)
-            .toList();
+                .map(this::mapSubscriberEntityToLinkDomain)
+                .toList();
 
         return linkDomains;
     }
@@ -44,11 +44,11 @@ public class OrmLinkRepository implements LinkRepository {
     public void changeDateOfUpdate(List<LinkWithUpdateDate> linksWithUpdateDate) {
         Map<String, OffsetDateTime> linkWithDateMap = new HashMap<>();
         linksWithUpdateDate.stream()
-            .forEach(linkWithDate ->
-                linkWithDateMap.put(linkWithDate.link().toString(), linkWithDate.dateOfLastUpdate()));
+                .forEach(linkWithDate ->
+                        linkWithDateMap.put(linkWithDate.link().toString(), linkWithDate.dateOfLastUpdate()));
 
         List<LinkEntity> linkEntities = jpaLinkRepository.findAllByLinkIn(linkWithDateMap.keySet());
-        for(var linkEntity : linkEntities) {
+        for (var linkEntity : linkEntities) {
             String link = linkEntity.getLink();
             OffsetDateTime newUpdateDate = linkWithDateMap.get(link);
             linkEntity.setUpdatedDateTime(newUpdateDate);
@@ -59,7 +59,8 @@ public class OrmLinkRepository implements LinkRepository {
 
     @Override
     public LinkDomain getLinkInformation(URI link, long chatId) {
-        SubscriberEntity subscriberEntity = jpaSubscriptionRepository.findByChatEntity_ChatIdAndLinkEntity_Link(chatId, link.toString());
+        SubscriberEntity subscriberEntity =
+                jpaSubscriptionRepository.findByChatEntity_ChatIdAndLinkEntity_Link(chatId, link.toString());
 
         return mapSubscriberEntityToLinkDomain(subscriberEntity);
     }
@@ -67,15 +68,11 @@ public class OrmLinkRepository implements LinkRepository {
     @Override
     public void addLink(URI link, OffsetDateTime dateOfLastUpdate) {
 
-        if(jpaLinkRepository.existsByLink(link.toString())) {
+        if (jpaLinkRepository.existsByLink(link.toString())) {
             return;
         }
 
-        LinkEntity linkEntity = new LinkEntity(
-            null,
-            link.toString(),
-            dateOfLastUpdate,
-            new ArrayList<>());
+        LinkEntity linkEntity = new LinkEntity(null, link.toString(), dateOfLastUpdate, new ArrayList<>());
 
         jpaLinkRepository.save(linkEntity);
     }
@@ -87,10 +84,8 @@ public class OrmLinkRepository implements LinkRepository {
 
     @Override
     public void removeLinks(List<LinkDomain> linkDomains) {
-        List<String> links = linkDomains.stream()
-            .map(LinkDomain::getLink)
-            .map(URI::toString)
-            .toList();
+        List<String> links =
+                linkDomains.stream().map(LinkDomain::getLink).map(URI::toString).toList();
 
         jpaLinkRepository.deleteLinks(links);
     }
@@ -103,8 +98,12 @@ public class OrmLinkRepository implements LinkRepository {
         List<LinkEntity> linkEntities = jpaLinkRepository.findAllBy(pageable);
 
         List<LinkDomain> linksToProcess = linkEntities.stream()
-            .map(linkEntity -> new LinkDomain(URI.create(linkEntity.getLink()), maTags(linkEntity), linkEntity.getUpdatedDateTime(), linkEntity.getId()))
-            .toList();
+                .map(linkEntity -> new LinkDomain(
+                        URI.create(linkEntity.getLink()),
+                        maTags(linkEntity),
+                        linkEntity.getUpdatedDateTime(),
+                        linkEntity.getId()))
+                .toList();
         return new LinkBatch(processIdentifier + limit, linksToProcess);
     }
 
@@ -118,11 +117,11 @@ public class OrmLinkRepository implements LinkRepository {
         URI link = URI.create(entity.getLinkEntity().getLink());
 
         List<String> tags = entity.getLinkEntity().getTagEntities().stream()
-            .map(tagEntity -> tagEntity.getTag()).toList();
+                .map(tagEntity -> tagEntity.getTag())
+                .toList();
 
         OffsetDateTime updatedDateTime = entity.getLinkEntity().getUpdatedDateTime();
 
         return new LinkDomain(link, tags, updatedDateTime, linkId);
-
     }
 }

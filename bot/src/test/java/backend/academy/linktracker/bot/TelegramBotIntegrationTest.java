@@ -2,7 +2,6 @@ package backend.academy.linktracker.bot;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
-import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
@@ -12,20 +11,18 @@ import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.ListLinksResponse;
-import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
 import com.google.protobuf.Empty;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 import org.assertj.core.api.WithAssertions;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +32,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -49,11 +45,13 @@ import org.wiremock.spring.EnableWireMock;
 class TelegramBotIntegrationTest implements WithAssertions {
     @Autowired
     ContextRepository repository;
+
     @Autowired
     private BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
 
     @MockitoBean
     private ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
+
     @MockitoBean
     private LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
 
@@ -498,23 +496,22 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 });
     }
 
-
     @Test
     void checkListCommandBotTrackLinks() throws InterruptedException {
         LinkResponse linkResponse1 = LinkResponse.newBuilder()
-            .setId(1)
-            .setUrl("https://github.com/spring-projects/spring-boot")
-            .addAllTags(List.of("java", "spring", "framework"))
-            .build();
+                .setId(1)
+                .setUrl("https://github.com/spring-projects/spring-boot")
+                .addAllTags(List.of("java", "spring", "framework"))
+                .build();
         LinkResponse linkResponse2 = LinkResponse.newBuilder()
-            .setId(1)
-            .setUrl("https://github.com/spring-projects/spring-boot2")
-            .addAllTags(List.of("help", "programming"))
-            .build();
+                .setId(1)
+                .setUrl("https://github.com/spring-projects/spring-boot2")
+                .addAllTags(List.of("help", "programming"))
+                .build();
         ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
-            .addAllLinks(List.of(linkResponse1, linkResponse2))
-            .setSize(2)
-            .build();
+                .addAllLinks(List.of(linkResponse1, linkResponse2))
+                .setSize(2)
+                .build();
         ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("CheckListCommandBotTrackLinks")
@@ -593,10 +590,8 @@ class TelegramBotIntegrationTest implements WithAssertions {
 
     @Test
     void checkListCommandBotHaveNoLinks() throws InterruptedException {
-        ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
-            .addAllLinks(List.of())
-            .setSize(2)
-            .build();
+        ListLinksResponse listLinksResponse =
+                ListLinksResponse.newBuilder().addAllLinks(List.of()).setSize(2).build();
         ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
@@ -674,19 +669,19 @@ class TelegramBotIntegrationTest implements WithAssertions {
     @Test
     void checkListCommandWithTagBotTrackLinks() throws InterruptedException {
         LinkResponse linkResponse1 = LinkResponse.newBuilder()
-            .setId(1)
-            .setUrl("https://github.com/spring-projects/spring-boot")
-            .addAllTags(List.of("java", "spring", "framework"))
-            .build();
+                .setId(1)
+                .setUrl("https://github.com/spring-projects/spring-boot")
+                .addAllTags(List.of("java", "spring", "framework"))
+                .build();
         LinkResponse linkResponse2 = LinkResponse.newBuilder()
-            .setId(1)
-            .setUrl("https://github.com/spring-projects/spring-boot")
-            .addAllTags(List.of("java", "programming"))
-            .build();
+                .setId(1)
+                .setUrl("https://github.com/spring-projects/spring-boot")
+                .addAllTags(List.of("java", "programming"))
+                .build();
         ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
-            .addAllLinks(List.of(linkResponse1, linkResponse2))
-            .setSize(2)
-            .build();
+                .addAllLinks(List.of(linkResponse1, linkResponse2))
+                .setSize(2)
+                .build();
         ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("checkListCommandWithTagBotTrackLinks")
@@ -722,7 +717,6 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .willSetStateTo("CommandReceived"));
 
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
-
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("checkListCommandWithTagBotTrackLinks")

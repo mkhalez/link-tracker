@@ -23,7 +23,7 @@
     </Match>
 
     <Match>
-        <Package name="~.*\.openapi\..*"/>
+        <Package name="~.*\.grpc\..*"/>
     </Match>
 
     <!--

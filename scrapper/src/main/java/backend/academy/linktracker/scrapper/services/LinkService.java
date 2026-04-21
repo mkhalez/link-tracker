@@ -10,5 +10,4 @@ public interface LinkService {
     List<LinkDomain> getLinksOfChat(long chatId);
 
     LinkDomain removeLink(long chatId, URI link);
-
 }

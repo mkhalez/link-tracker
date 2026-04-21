@@ -8,24 +8,23 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import java.time.OffsetDateTime;
-import java.util.List;
 
 @Entity
 @Table(name = "links")
-@AllArgsConstructor @Setter @Getter @NoArgsConstructor
+@AllArgsConstructor
+@Setter
+@Getter
+@NoArgsConstructor
 public class LinkEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "linkGenerator")
-    @SequenceGenerator(
-        name = "linkGenerator",
-        sequenceName = "links_seq",
-        allocationSize = 25
-    )
+    @SequenceGenerator(name = "linkGenerator", sequenceName = "links_seq", allocationSize = 25)
     private Long id;
 
     private String link;

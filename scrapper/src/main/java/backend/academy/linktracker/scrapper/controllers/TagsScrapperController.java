@@ -8,10 +8,10 @@ import backend.academy.linktracker.grpc.scrapper.TagsRemoveRequest;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.services.TagService;
 import io.grpc.stub.StreamObserver;
+import java.net.URI;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.service.GrpcService;
-import java.net.URI;
 
 @Slf4j
 @GrpcService
@@ -21,33 +21,30 @@ public class TagsScrapperController extends TagServiceGrpc.TagServiceImplBase {
 
     @Override
     public void getTags(TagsGetRequest request, StreamObserver<LinkResponse> responseObserver) {
-       LinkDomain linkDomain = tagService.getTags(request.getChatId(), URI.create(request.getLink()));
-       log.atInfo().addKeyValue("action", "get tags")
-           .addKeyValue("source", "controller")
-           .log();
+        LinkDomain linkDomain = tagService.getTags(request.getChatId(), URI.create(request.getLink()));
 
-       LinkResponse linkResponse = LinkResponse.newBuilder()
-           .setId(linkDomain.getId())
-               .setUrl(linkDomain.getLink().toString())
-                   .addAllTags(linkDomain.getTags())
-                       .build();
-
-       responseObserver.onNext(linkResponse);
-       responseObserver.onCompleted();
+        sendResponse(linkDomain, responseObserver);
     }
 
     @Override
     public void removeTags(TagsRemoveRequest request, StreamObserver<LinkResponse> responseObserver) {
-        LinkDomain linkDomain = tagService.removeTags(request.getChatId(), URI.create(request.getLink()), request.getTagsList());
-        log.atInfo().addKeyValue("action", "get tags")
-            .addKeyValue("source", "controller")
-            .log();
+        LinkDomain linkDomain =
+                tagService.removeTags(request.getChatId(), URI.create(request.getLink()), request.getTagsList());
+
+        sendResponse(linkDomain, responseObserver);
+    }
+
+    private void sendResponse(LinkDomain linkDomain, StreamObserver<LinkResponse> responseObserver) {
+        log.atInfo()
+                .addKeyValue("action", "get tags")
+                .addKeyValue("source", "controller")
+                .log();
 
         LinkResponse linkResponse = LinkResponse.newBuilder()
-            .setId(linkDomain.getId())
-            .setUrl(linkDomain.getLink().toString())
-            .addAllTags(linkDomain.getTags())
-            .build();
+                .setId(linkDomain.getId())
+                .setUrl(linkDomain.getLink().toString())
+                .addAllTags(linkDomain.getTags())
+                .build();
 
         responseObserver.onNext(linkResponse);
         responseObserver.onCompleted();
@@ -55,18 +52,9 @@ public class TagsScrapperController extends TagServiceGrpc.TagServiceImplBase {
 
     @Override
     public void addTags(TagsAddRequest request, StreamObserver<LinkResponse> responseObserver) {
-        LinkDomain linkDomain = tagService.addTags(request.getChatId(), URI.create(request.getLink()), request.getTagsList());
-        log.atInfo().addKeyValue("action", "get tags")
-            .addKeyValue("source", "controller")
-            .log();
+        LinkDomain linkDomain =
+                tagService.addTags(request.getChatId(), URI.create(request.getLink()), request.getTagsList());
 
-        LinkResponse linkResponse = LinkResponse.newBuilder()
-            .setId(linkDomain.getId())
-            .setUrl(linkDomain.getLink().toString())
-            .addAllTags(linkDomain.getTags())
-            .build();
-
-        responseObserver.onNext(linkResponse);
-        responseObserver.onCompleted();
+        sendResponse(linkDomain, responseObserver);
     }
 }

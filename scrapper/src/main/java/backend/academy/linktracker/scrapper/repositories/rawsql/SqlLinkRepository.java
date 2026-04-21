@@ -4,11 +4,6 @@ import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
-import lombok.AllArgsConstructor;
-import org.springframework.jdbc.core.BatchPreparedStatementSetter;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.ResultSetExtractor;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import java.net.URI;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,6 +13,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.AllArgsConstructor;
+import org.springframework.jdbc.core.BatchPreparedStatementSetter;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 @AllArgsConstructor
 public class SqlLinkRepository implements LinkRepository {
@@ -33,7 +32,7 @@ public class SqlLinkRepository implements LinkRepository {
             LEFT JOIN tags as t ON l.id = t.link_id
             WHERE lc.chat_id = ?
             """;
-        return jdbcTemplate.query(GET_LINKS_OF_CHAT_SQL, this::getListFromResultSet,chatId);
+        return jdbcTemplate.query(GET_LINKS_OF_CHAT_SQL, this::getListFromResultSet, chatId);
     }
 
     @Override
@@ -78,9 +77,10 @@ public class SqlLinkRepository implements LinkRepository {
                             ORDER BY l.id
                             LIMIT ?
                         """;
-        List<Long> linkIds = jdbcTemplate.query(GET_LINK_IDS, (rm, rawNum)-> rm.getLong("id"), processIdentifier, limit);
+        List<Long> linkIds =
+                jdbcTemplate.query(GET_LINK_IDS, (rm, rawNum) -> rm.getLong("id"), processIdentifier, limit);
 
-        if(linkIds.isEmpty()) {
+        if (linkIds.isEmpty()) {
             return new LinkBatch(processIdentifier, List.of());
         }
 
@@ -93,11 +93,9 @@ public class SqlLinkRepository implements LinkRepository {
                             """;
 
         Map<String, Object> params = Map.of("ids", linkIds);
-        List<LinkDomain> resultLinkDomain =  namedParameterJdbcTemplate.query(
-           GET_LINKS_SQL,
-            params,
-            this::getListFromResultSet);
-        return new LinkBatch((int)currentLastIdentifier, resultLinkDomain);
+        List<LinkDomain> resultLinkDomain =
+                namedParameterJdbcTemplate.query(GET_LINKS_SQL, params, this::getListFromResultSet);
+        return new LinkBatch((int) currentLastIdentifier, resultLinkDomain);
     }
 
     @Override
@@ -110,7 +108,8 @@ public class SqlLinkRepository implements LinkRepository {
                 WHERE l.link = ? AND lc.chat_id = ?
                 """;
 
-        return jdbcTemplate.query(GET_ID_LINK_UPDATE_TIME_OF_LINK, this::getLinkDomainFromResultSet, link.toString(), chatId);
+        return jdbcTemplate.query(
+                GET_ID_LINK_UPDATE_TIME_OF_LINK, this::getLinkDomainFromResultSet, link.toString(), chatId);
     }
 
     @Override
@@ -153,25 +152,23 @@ public class SqlLinkRepository implements LinkRepository {
     private List<LinkDomain> getListFromResultSet(ResultSet rs) throws SQLException {
         Map<Integer, LinkDomain> map = new HashMap<>();
 
-        while(rs.next()) {
+        while (rs.next()) {
             int id = rs.getInt("id");
             LinkDomain link = map.get(id);
 
-            if(link == null) {
+            if (link == null) {
                 link = new LinkDomain(
-                    URI.create(rs.getString("link")),
-                    new ArrayList<String>(),
-                    rs.getObject("updated_date_time", OffsetDateTime.class),
-                    id
-                );
+                        URI.create(rs.getString("link")),
+                        new ArrayList<String>(),
+                        rs.getObject("updated_date_time", OffsetDateTime.class),
+                        id);
                 map.put(id, link);
             }
 
             String tag = rs.getString("tag");
-            if(tag != null) {
+            if (tag != null) {
                 link.getTags().add(tag);
             }
-
         }
         return map.values().stream().toList();
     }
@@ -179,20 +176,18 @@ public class SqlLinkRepository implements LinkRepository {
     private LinkDomain getLinkDomainFromResultSet(ResultSet rs) throws SQLException {
         LinkDomain linkDomain = null;
 
-        while(rs.next()) {
+        while (rs.next()) {
 
-            if(linkDomain == null) {
+            if (linkDomain == null) {
                 linkDomain = new LinkDomain(
-                    URI.create(rs.getString("link")),
-                    new ArrayList<String>(),
-                    rs.getObject("updated_date_time", OffsetDateTime.class),
-                    rs.getInt("id"));
+                        URI.create(rs.getString("link")),
+                        new ArrayList<String>(),
+                        rs.getObject("updated_date_time", OffsetDateTime.class),
+                        rs.getInt("id"));
             }
 
             linkDomain.getTags().add(rs.getString("tag"));
         }
         return linkDomain;
     }
-
-
 }

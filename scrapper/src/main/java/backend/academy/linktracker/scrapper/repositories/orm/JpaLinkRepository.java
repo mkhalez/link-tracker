@@ -1,14 +1,13 @@
 package backend.academy.linktracker.scrapper.repositories.orm;
 
 import backend.academy.linktracker.scrapper.domain.jpa.entity.LinkEntity;
+import java.util.List;
+import java.util.Set;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.util.List;
-import java.util.Set;
 
 public interface JpaLinkRepository extends JpaRepository<LinkEntity, Long> {
     List<LinkEntity> findAllByLinkIn(Set<String> links);

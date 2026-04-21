@@ -32,7 +32,8 @@ public class RepositoryConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.repository", name = "implementation", havingValue = "sql")
-    public LinkRepository sqlLinkRepository(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+    public LinkRepository sqlLinkRepository(
+            JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
         return new SqlLinkRepository(jdbcTemplate, namedParameterJdbcTemplate);
     }
 
@@ -44,7 +45,8 @@ public class RepositoryConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.repository", name = "implementation", havingValue = "sql")
-    public TagRepository sqlTagRepository(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+    public TagRepository sqlTagRepository(
+            JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
         return new SqlTagRepository(jdbcTemplate, namedParameterJdbcTemplate);
     }
 
@@ -56,19 +58,26 @@ public class RepositoryConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.repository", name = "implementation", havingValue = "orm")
-    public LinkRepository ormLinkRepository(JpaLinkRepository jpaLinkRepository, JpaSubscriptionRepository jpaSubscriptionRepository) {
+    public LinkRepository ormLinkRepository(
+            JpaLinkRepository jpaLinkRepository, JpaSubscriptionRepository jpaSubscriptionRepository) {
         return new OrmLinkRepository(jpaLinkRepository, jpaSubscriptionRepository);
     }
 
     @Bean
     @ConditionalOnProperty(prefix = "app.repository", name = "implementation", havingValue = "orm")
-    public SubscriptionRepository ormSubscriptionRepository(JpaSubscriptionRepository jpaSubscriptionRepository, JpaLinkRepository jpaLinkRepository, JpaChatRepository jpaChatRepository) {
+    public SubscriptionRepository ormSubscriptionRepository(
+            JpaSubscriptionRepository jpaSubscriptionRepository,
+            JpaLinkRepository jpaLinkRepository,
+            JpaChatRepository jpaChatRepository) {
         return new OrmSubscriptionRepository(jpaSubscriptionRepository, jpaLinkRepository, jpaChatRepository);
     }
 
     @Bean
     @ConditionalOnProperty(prefix = "app.repository", name = "implementation", havingValue = "orm")
-    public TagRepository ormTagRepository(JpaChatRepository jpaChatRepository, JpaLinkRepository jpaLinkRepository, JpaTagRepository jpaTagRepository) {
+    public TagRepository ormTagRepository(
+            JpaChatRepository jpaChatRepository,
+            JpaLinkRepository jpaLinkRepository,
+            JpaTagRepository jpaTagRepository) {
         return new OrmTagRepository(jpaTagRepository, jpaChatRepository, jpaLinkRepository);
     }
 }

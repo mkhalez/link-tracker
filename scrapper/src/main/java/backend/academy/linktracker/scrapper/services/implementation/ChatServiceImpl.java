@@ -6,10 +6,10 @@ import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
 import backend.academy.linktracker.scrapper.services.ChatService;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
@@ -22,10 +22,11 @@ public class ChatServiceImpl implements ChatService {
     private static final String CHAT_EXIST = "Чат уже существует";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
 
-    public ChatServiceImpl(ChatRepository chatRepository,
-                           LinkRepository linkRepository,
-                           TagRepository tagRepository,
-                           SubscriptionRepository subscriptionRepository) {
+    public ChatServiceImpl(
+            ChatRepository chatRepository,
+            LinkRepository linkRepository,
+            TagRepository tagRepository,
+            SubscriptionRepository subscriptionRepository) {
         this.chatRepository = chatRepository;
         this.linkRepository = linkRepository;
         this.tagRepository = tagRepository;
@@ -72,8 +73,8 @@ public class ChatServiceImpl implements ChatService {
         linkRepository.removeLinks(linkDomains);
 
         log.atInfo()
-            .addKeyValue("action", "removeChat")
-            .addKeyValue("chat id", chatId)
-            .log();
+                .addKeyValue("action", "removeChat")
+                .addKeyValue("chat id", chatId)
+                .log();
     }
 }

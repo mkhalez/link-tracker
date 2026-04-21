@@ -4,7 +4,6 @@ import backend.academy.linktracker.bot.service.telegram.SenderMessage;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import com.google.protobuf.Empty;
-import com.pengrad.telegrambot.TelegramBot;
 import io.grpc.stub.StreamObserver;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

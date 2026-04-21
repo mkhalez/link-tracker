@@ -23,8 +23,6 @@ public class SqlChatRepository implements ChatRepository {
     @Override
     public boolean containsChat(long chatId) {
         return jdbcTemplate.queryForObject(
-            "SELECT EXISTS (SELECT 1 FROM chats WHERE chat_id = ?)",
-            Boolean.class,
-            chatId);
+                "SELECT EXISTS (SELECT 1 FROM chats WHERE chat_id = ?)", Boolean.class, chatId);
     }
 }

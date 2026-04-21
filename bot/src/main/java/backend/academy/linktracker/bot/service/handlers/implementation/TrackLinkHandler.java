@@ -1,10 +1,9 @@
 package backend.academy.linktracker.bot.service.handlers.implementation;
 
 import backend.academy.linktracker.bot.domain.models.UserDomain;
-import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
-import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandlerWithState;
+import backend.academy.linktracker.bot.service.handlers.TagUtil;
 import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
@@ -12,16 +11,12 @@ import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.TagServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
-import java.net.URI;
-import java.net.URISyntaxException;
+import io.grpc.StatusRuntimeException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.regex.Pattern;
-import io.grpc.StatusRuntimeException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 @Slf4j
@@ -33,11 +28,14 @@ public class TrackLinkHandler extends AbstractCommandHandlerWithState {
             "При желании введите теги описывающие ресурс через запятую, если не хотите описывать ресурс тегами - введите *(звездочка)";
     private static final String SUCCESS_MESSAGE = "Данная ссылка теперь отслеживается: ";
 
-    public TrackLinkHandler(ContextRepository repository,
-                            Validator linkValidator,
-                            LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub) {
+    public TrackLinkHandler(
+            ContextRepository repository,
+            TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub,
+            Validator linkValidator,
+            TagUtil tagUtil,
+            LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub) {
 
-        super(repository, linkValidator, NAME, DESCRIPTION, TAGS_REQUEST);
+        super(repository, linkValidator, NAME, DESCRIPTION, TAGS_REQUEST, tagUtil, tagServiceBlockingStub);
         this.linkServiceBlockingStub = linkServiceBlockingStub;
     }
 

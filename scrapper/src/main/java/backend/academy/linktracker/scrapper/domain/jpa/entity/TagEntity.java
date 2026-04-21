@@ -15,15 +15,14 @@ import lombok.Setter;
 
 @Entity
 @Table(name = "tags")
-@AllArgsConstructor @Setter @Getter @NoArgsConstructor
+@AllArgsConstructor
+@Setter
+@Getter
+@NoArgsConstructor
 public class TagEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "tagGenerator")
-    @SequenceGenerator(
-        name = "tagGenerator",
-        sequenceName = "tags_seq",
-        allocationSize = 25
-    )
+    @SequenceGenerator(name = "tagGenerator", sequenceName = "tags_seq", allocationSize = 25)
     private Long tagId;
 
     @ManyToOne

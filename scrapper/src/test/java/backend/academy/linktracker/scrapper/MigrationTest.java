@@ -1,18 +1,15 @@
 package backend.academy.linktracker.scrapper;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -21,7 +18,6 @@ public class MigrationTest {
     @Autowired
     protected JdbcTemplate jdbcTemplate;
 
-
     @Test
     void checkTablesName() {
         String GET_TABLES_NAME = """
@@ -29,10 +25,11 @@ public class MigrationTest {
             FROM information_schema.tables
             WHERE table_schema='public'
             """;
-        Set<String> resultTablesName = Set.of("databasechangelog", "databasechangeloglock", "chats", "tags", "links", "links_chats");
+        Set<String> resultTablesName =
+                Set.of("databasechangelog", "databasechangeloglock", "chats", "tags", "links", "links_chats");
 
         Set<String> tablesName = jdbcTemplate.query(GET_TABLES_NAME, (rw, num) -> rw.getString("table_name")).stream()
-            .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
 
         assertThat(tablesName).isEqualTo(resultTablesName);
     }
@@ -45,8 +42,9 @@ public class MigrationTest {
             """;
         Set<String> resultSequencesName = Set.of("links_seq", "links_chats_seq", "tags_seq");
 
-        Set<String> sequencesName = jdbcTemplate.query(GET_SEQUENCES_NAME, (rw, num) -> rw.getString("sequence_name")).stream()
-            .collect(Collectors.toSet());
+        Set<String> sequencesName =
+                jdbcTemplate.query(GET_SEQUENCES_NAME, (rw, num) -> rw.getString("sequence_name")).stream()
+                        .collect(Collectors.toSet());
 
         assertThat(sequencesName).isEqualTo(resultSequencesName);
     }
@@ -58,12 +56,20 @@ public class MigrationTest {
             FROM pg_indexes
             WHERE schemaname = 'public'
             """;
-        Set<String> resultIndexesName = Set.of("databasechangeloglock_pkey", "chats_pkey", "links_chats_pkey",
-            "tags_pkey", "links_chats_chat_id_index", "links_chats_link_id_index", "tags_tag_index",
-            "tags_link_chat_id_index", "unique_link_url", "links_pkey");
+        Set<String> resultIndexesName = Set.of(
+                "databasechangeloglock_pkey",
+                "chats_pkey",
+                "links_chats_pkey",
+                "tags_pkey",
+                "links_chats_chat_id_index",
+                "links_chats_link_id_index",
+                "tags_tag_index",
+                "tags_link_chat_id_index",
+                "unique_link_url",
+                "links_pkey");
 
         Set<String> indexesName = jdbcTemplate.query(GET_INDEXES_NAME, (rw, num) -> rw.getString("indexname")).stream()
-            .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
 
         assertThat(indexesName).isEqualTo(resultIndexesName);
     }
@@ -78,7 +84,7 @@ public class MigrationTest {
         Set<String> resultIndexesName = Set.of("chat_id");
 
         Set<String> indexesName = jdbcTemplate.query(GET_COLUMN_NAME, (rw, num) -> rw.getString("column_name")).stream()
-            .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
 
         assertThat(indexesName).isEqualTo(resultIndexesName);
     }
@@ -93,7 +99,7 @@ public class MigrationTest {
         Set<String> resultIndexesName = Set.of("id", "link", "updated_date_time");
 
         Set<String> indexesName = jdbcTemplate.query(GET_COLUMN_NAME, (rw, num) -> rw.getString("column_name")).stream()
-            .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
 
         assertThat(indexesName).isEqualTo(resultIndexesName);
     }
@@ -108,7 +114,7 @@ public class MigrationTest {
         Set<String> resultIndexesName = Set.of("id", "chat_id", "link_id");
 
         Set<String> indexesName = jdbcTemplate.query(GET_COLUMN_NAME, (rw, num) -> rw.getString("column_name")).stream()
-            .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
 
         assertThat(indexesName).isEqualTo(resultIndexesName);
     }
@@ -123,7 +129,7 @@ public class MigrationTest {
         Set<String> resultIndexesName = Set.of("tag_id", "chat_id", "link_id", "tag");
 
         Set<String> indexesName = jdbcTemplate.query(GET_COLUMN_NAME, (rw, num) -> rw.getString("column_name")).stream()
-            .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
 
         assertThat(indexesName).isEqualTo(resultIndexesName);
     }

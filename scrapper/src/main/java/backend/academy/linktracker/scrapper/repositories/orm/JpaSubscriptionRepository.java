@@ -2,13 +2,13 @@ package backend.academy.linktracker.scrapper.repositories.orm;
 
 import backend.academy.linktracker.scrapper.domain.jpa.entity.ChatEntity;
 import backend.academy.linktracker.scrapper.domain.jpa.entity.SubscriberEntity;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.util.List;
 
 public interface JpaSubscriptionRepository extends JpaRepository<SubscriberEntity, Long> {
 
@@ -23,7 +23,6 @@ public interface JpaSubscriptionRepository extends JpaRepository<SubscriberEntit
             WHERE s.linkEntity.id = :linkId
         """)
     List<ChatEntity> findAllChatsByLinkId(@Param("linkId") long linkId, Pageable pageable);
-
 
     @Modifying
     @Query("""
@@ -40,5 +39,4 @@ public interface JpaSubscriptionRepository extends JpaRepository<SubscriberEntit
         WHERE s.chatEntity.chatId = :chatId
         """)
     List<SubscriberEntity> findAllLinksOfChat(long chatId);
-
 }

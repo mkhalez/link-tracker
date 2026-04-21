@@ -1,15 +1,15 @@
 package backend.academy.linktracker.scrapper.repositories.rawsql;
 
 import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
-import lombok.AllArgsConstructor;
-import org.springframework.jdbc.core.BatchPreparedStatementSetter;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import java.net.URI;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
+import lombok.AllArgsConstructor;
+import org.springframework.jdbc.core.BatchPreparedStatementSetter;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 @AllArgsConstructor
 public class SqlTagRepository implements TagRepository {
@@ -26,12 +26,11 @@ public class SqlTagRepository implements TagRepository {
                             AND tag IN (:tags)
                             """;
         Map<String, Object> params = Map.of(
-            "linkId", linkId,
-            "chatId", chatId,
-            "tags", tags);
+                "linkId", linkId,
+                "chatId", chatId,
+                "tags", tags);
 
         namedParameterJdbcTemplate.update(REMOVE_TAGS_SQL, params);
-
     }
 
     @Override
@@ -80,5 +79,4 @@ public class SqlTagRepository implements TagRepository {
 
         jdbcTemplate.update(REMOVE_TAGS_OF_CHAT_LINK_SQL, linkId, chatId);
     }
-
 }

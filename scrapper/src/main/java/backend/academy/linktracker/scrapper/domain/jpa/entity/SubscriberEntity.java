@@ -15,15 +15,14 @@ import lombok.Setter;
 
 @Entity
 @Table(name = "links_chats")
-@AllArgsConstructor @Setter @Getter @NoArgsConstructor
+@AllArgsConstructor
+@Setter
+@Getter
+@NoArgsConstructor
 public class SubscriberEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "subscriberGenerator")
-    @SequenceGenerator(
-        name = "subscriberGenerator",
-        sequenceName = "links_chats_seq",
-        allocationSize = 25
-    )
+    @SequenceGenerator(name = "subscriberGenerator", sequenceName = "links_chats_seq", allocationSize = 25)
     private Long id;
 
     @ManyToOne

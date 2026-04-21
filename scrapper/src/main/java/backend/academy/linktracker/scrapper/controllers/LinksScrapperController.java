@@ -8,14 +8,12 @@ import backend.academy.linktracker.grpc.scrapper.ListLinksResponse;
 import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.services.LinkService;
+import io.grpc.stub.StreamObserver;
 import java.net.URI;
 import java.util.List;
-import io.grpc.stub.StreamObserver;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.service.GrpcService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 @Slf4j
 @GrpcService
@@ -27,18 +25,18 @@ public class LinksScrapperController extends LinkServiceGrpc.LinkServiceImplBase
     public void getLinks(ChatIdRequest request, StreamObserver<ListLinksResponse> responseObserver) {
         long tgChatId = request.getChatId();
         List<LinkResponse> linkResponses = linkService.getLinksOfChat(tgChatId).stream()
-            .map(linkDomain -> LinkResponse.newBuilder()
-                .setId(tgChatId)
-                .setUrl(linkDomain.getLink().toString())
-                .addAllTags(linkDomain.getTags())
-                .build())
-            .toList();
+                .map(linkDomain -> LinkResponse.newBuilder()
+                        .setId(tgChatId)
+                        .setUrl(linkDomain.getLink().toString())
+                        .addAllTags(linkDomain.getTags())
+                        .build())
+                .toList();
 
         log.atInfo().addKeyValue("action", "get links").log();
         ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
-            .addAllLinks(linkResponses)
-            .setSize(linkResponses.size())
-            .build();
+                .addAllLinks(linkResponses)
+                .setSize(linkResponses.size())
+                .build();
 
         responseObserver.onNext(listLinksResponse);
         responseObserver.onCompleted();
@@ -53,10 +51,10 @@ public class LinksScrapperController extends LinkServiceGrpc.LinkServiceImplBase
         log.atInfo().addKeyValue("action", "add link").log();
 
         LinkResponse linkResponse = LinkResponse.newBuilder()
-            .setId(tgChatId)
-            .setUrl(link)
-            .addAllTags(request.getTagsList())
-            .build();
+                .setId(tgChatId)
+                .setUrl(link)
+                .addAllTags(request.getTagsList())
+                .build();
 
         responseObserver.onNext(linkResponse);
         responseObserver.onCompleted();
@@ -72,13 +70,12 @@ public class LinksScrapperController extends LinkServiceGrpc.LinkServiceImplBase
         log.atInfo().addKeyValue("action", "remove link").log();
 
         LinkResponse linkResponse = LinkResponse.newBuilder()
-            .setId(linkDomain.getId())
-            .setUrl(linkDomain.getLink().toString())
-            .addAllTags(linkDomain.getTags())
-            .build();
+                .setId(linkDomain.getId())
+                .setUrl(linkDomain.getLink().toString())
+                .addAllTags(linkDomain.getTags())
+                .build();
 
         responseObserver.onNext(linkResponse);
         responseObserver.onCompleted();
     }
-
 }

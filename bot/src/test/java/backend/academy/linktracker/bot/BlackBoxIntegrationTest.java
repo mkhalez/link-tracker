@@ -4,6 +4,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static org.assertj.core.api.Assertions.assertThat;
+
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import com.github.tomakehurst.wiremock.client.WireMock;
@@ -31,12 +32,12 @@ public class BlackBoxIntegrationTest {
     @Test
     void checkResponseOnUpdate() {
         stubFor(WireMock.post(urlMatching("/bot[^/]+/getUpdates"))
-            .inScenario("StartCommandScenario")
-            .whenScenarioStateIs("CommandReceived")
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario("StartCommandScenario")
+                .whenScenarioStateIs("CommandReceived")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                               "ok": true,
                               "result": []
@@ -44,21 +45,21 @@ public class BlackBoxIntegrationTest {
                             """)));
 
         stubFor(WireMock.post(urlMatching("/bot[^/]+/sendMessage"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                                 "ok" : true
                             }
                             """)));
 
         LinkUpdate linkUpdate = LinkUpdate.newBuilder()
-            .setId(1).
-            setUrl("https://github.com/mkhalez/testbot/")
-            .setDescription("dfsfs")
-            .addAllTgChatIds(new ArrayList<>())
-            .build();
+                .setId(1)
+                .setUrl("https://github.com/mkhalez/testbot/")
+                .setDescription("dfsfs")
+                .addAllTgChatIds(new ArrayList<>())
+                .build();
         var result = botServiceBlockingStub.updateBot(linkUpdate);
         assertThat(result).isInstanceOf(Empty.getDefaultInstance().getClass());
     }
