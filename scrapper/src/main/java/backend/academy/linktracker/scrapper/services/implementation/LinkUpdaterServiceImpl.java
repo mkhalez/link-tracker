@@ -4,7 +4,7 @@ import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
-import backend.academy.linktracker.scrapper.clients.dto.LastUpdateGitHubActivity;
+import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import com.google.protobuf.Timestamp;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.service.GrpcService;
 
@@ -91,24 +90,24 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         int currentPage = START_PAGE;
         OffsetDateTime newLastCreatedTime = null;
         while(true) {
-            List<LastUpdateGitHubActivity> dateOfLastResourceUpdateList = fetchUpdate(link, dateOfLastCreateFromDb, currentPage);
+            List<? extends LastUpdate> dateOfLastResourceUpdateList = fetchUpdate(link, dateOfLastCreateFromDb, currentPage);
 
             if (dateOfLastResourceUpdateList.isEmpty()) return new LinkWithUpdateDate(link,  Optional.ofNullable(newLastCreatedTime));
 
-            List<LastUpdateGitHubActivity> toNoticeUserList = dateOfLastResourceUpdateList.stream()
-                .filter(item -> dateOfLastCreateFromDb.isBefore(item.getDateOfCreate()))
+            List<? extends LastUpdate> toNoticeUserList = dateOfLastResourceUpdateList.stream()
+                .filter(item -> dateOfLastCreateFromDb.isBefore(item.getCreationDate()))
                 .toList();
 
             for(var toNoticeUser : toNoticeUserList) {
                 noticeUser(linkDomain.getId(), linkDomain.getLink(), toNoticeUser);
-                newLastCreatedTime = toNoticeUser.getDateOfCreate();
+                newLastCreatedTime = toNoticeUser.getCreationDate();
             }
 
             currentPage++;
         }
     }
 
-    private void noticeUser(long linkId, URI uri, LastUpdateGitHubActivity lastUpdateGitHubActivity) {
+    private void noticeUser(long linkId, URI uri, LastUpdate lastUpdateGitHubActivity) {
         int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
         while (true) {
@@ -132,43 +131,38 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private void requestToBot(long link_id,
                               URI uri,
                               List<Long> chatIds,
-                              LastUpdateGitHubActivity lastUpdateGitHubActivity) {
+                              LastUpdate lastUpdateActivity) {
         String link = uri.toString();
-        String descriptionPreview = lastUpdateGitHubActivity.getBody() == null ? EMPTY_DESCRIPTION : lastUpdateGitHubActivity.getBody();
+        String descriptionPreview = lastUpdateActivity.getPreviewText() == null ? EMPTY_DESCRIPTION : lastUpdateActivity.getPreviewText();
             LinkUpdate linkUpdate = LinkUpdate.newBuilder()
                 .setId(link_id)
                 .setUrl(link)
                 .addAllTgChatIds(chatIds)
-                .setTitle(lastUpdateGitHubActivity.getTitle())
-                .setUserName(lastUpdateGitHubActivity.getUser().getLogin())
-                .setTimeOfCreating(lastUpdateGitHubActivity.getDateOfCreate().toString())
+                .setTitle(lastUpdateActivity.getTitle())
+                .setUserName(lastUpdateActivity.getUserName())
+                .setTimeOfCreating(lastUpdateActivity.getCreationDate().toString())
                 .setDescriptionPreview(descriptionPreview)
-                .setTypeOfIssue(getTypeOfIssue(lastUpdateGitHubActivity))
+                .setTypeOfIssue(lastUpdateActivity.getType())
                 .build();
 
         botServiceBlockingStub.updateBot(linkUpdate);
     }
 
-    private String getTypeOfIssue(LastUpdateGitHubActivity lastUpdateGitHubActivity) {
-        return lastUpdateGitHubActivity.isPullRequest() ? PULL_REQUEST_TYPE : ISSUE_TYPE;
-    }
-
-    private List<LastUpdateGitHubActivity> fetchUpdate(String link, OffsetDateTime dateOfLastCreateFromDb, int page) {
+    private List<? extends LastUpdate> fetchUpdate(String link, OffsetDateTime dateOfLastCreateFromDb, int page) {
         Matcher stackOverlowMatcher = stackoverflowPattern.matcher(link);
         Matcher gitHubMather = githubPatter.matcher(link);
 
-//        if (stackOverlowMatcher.find()) {
-//            var date = getUpdateFromStackOverflow(link, stackOverlowMatcher);
-//
-//            log.atInfo()
-//                    .addKeyValue("action", "requestToStackoverflowLink")
-//                    .addKeyValue("link", link)
-//                    .log();
-//
-//            return date;
-//        } else
-        if (gitHubMather.find()) {
-            List<LastUpdateGitHubActivity> date = getUpdateFromGitHub(link, gitHubMather, dateOfLastCreateFromDb, page);
+        if (stackOverlowMatcher.find()) {
+            List<? extends LastUpdate> date = getUpdateFromStackOverflow(link, stackOverlowMatcher, dateOfLastCreateFromDb, page);
+
+            log.atInfo()
+                    .addKeyValue("action", "requestToStackoverflowLink")
+                    .addKeyValue("link", link)
+                    .log();
+
+            return date;
+        } else if (gitHubMather.find()) {
+            List<? extends LastUpdate> date = getUpdateFromGitHub(link, gitHubMather, dateOfLastCreateFromDb, page);
 
             log.atInfo()
                     .addKeyValue("action", "requestToGitHubLink")
@@ -177,15 +171,17 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
             return date;
         }
-//
         return null;
     }
 
-    private OffsetDateTime getUpdateFromStackOverflow(String link, Matcher stackOverlowMatcher) {
+    private List<? extends LastUpdate> getUpdateFromStackOverflow(String link,
+                                                        Matcher stackOverlowMatcher,
+                                                        OffsetDateTime dateOfLastCreateFromDb,
+                                                        int page) {
         try {
             String id = stackOverlowMatcher.group("id");
 
-            return stackOverflowClient.getLastUpdate(id).items().getFirst().dateOfdLastUpdate();
+            return stackOverflowClient.getLastAnswerUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
         } catch (Exception e) {
             log.atError()
                     .addKeyValue("action", "fail to get response from stackoverflow")
@@ -197,18 +193,15 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         }
     }
 
-    private List<LastUpdateGitHubActivity> getUpdateFromGitHub(String link, Matcher gitHubMatcher, OffsetDateTime dataOfLastCreateFromDb, int page) {
+    private List<? extends LastUpdate> getUpdateFromGitHub(String link,
+                                                               Matcher gitHubMatcher,
+                                                               OffsetDateTime dateOfLastCreateFromDb,
+                                                               int page) {
         try {
             String owner = gitHubMatcher.group("owner");
             String repo = gitHubMatcher.group("repo");
 
-            return gitHubClient.getLastUpdate(owner,
-                repo,
-                dataOfLastCreateFromDb,
-                githubProperties.getPerPage(),
-                page,
-                githubProperties.getSort(),
-                githubProperties.getDirection());
+            return gitHubClient.getLastUpdate(owner,repo,dateOfLastCreateFromDb, page);
         } catch (Exception e) {
             log.atError()
                     .addKeyValue("action", "fail to get response from github")

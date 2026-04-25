@@ -6,11 +6,12 @@ import lombok.Getter;
 import lombok.Setter;
 import java.time.OffsetDateTime;
 
-@Getter
 @Setter
-public class LastUpdateGitHubActivity {
-    private static int FIRST_DESCRIPTION_INDEX = 0;
-    private static int LAST_DESCRIPTION_INDEX = 197;
+public class LastUpdateGitHubActivity implements LastUpdate {
+    private final static int FIRST_DESCRIPTION_INDEX = 0;
+    private final static int LAST_DESCRIPTION_INDEX = 197;
+    private final static String PULL_REQUEST_TYPE = "pull request";
+    private final static String ISSUE_TYPE = "issue";
 
     private String title;
     @JsonProperty("created_at")
@@ -20,9 +21,11 @@ public class LastUpdateGitHubActivity {
     @JsonProperty("pull_request")
     private Object pullRequest;
 
-    public boolean isPullRequest() {
-        return pullRequest != null;
+    @Override
+    public String getType() {
+        return pullRequest == null ? ISSUE_TYPE : PULL_REQUEST_TYPE;
     }
+
 
     public void setDescription(String description) {
         if(description.length() <= 200) {
@@ -32,9 +35,29 @@ public class LastUpdateGitHubActivity {
         }
     }
 
+    @Override
+    public String getTitle() {
+        return title;
+    }
+
+    @Override
+    public String getUserName() {
+        return user.getLogin();
+    }
+
+    @Override
+    public OffsetDateTime getCreationDate() {
+        return dateOfCreate;
+    }
+
+    @Override
+    public String getPreviewText() {
+        return body;
+    }
+
     @Setter
     @Getter
-    public static class User {
+    private static class User {
         private String login;
     }
 }

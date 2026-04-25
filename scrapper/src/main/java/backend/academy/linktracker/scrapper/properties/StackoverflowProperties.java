@@ -29,4 +29,27 @@ public class StackoverflowProperties {
 
     @NotEmpty
     private String nameKeyParameter;
+
+    @NotEmpty
+    private String pageSizeName;
+
+    private int pageSize;
+
+    @NotEmpty
+    private String orderName;
+
+    @NotEmpty
+    private String order;
+
+    @NotEmpty
+    private String sortName;
+
+    @NotEmpty
+    private String sort;
+
+    @NotEmpty
+    private String filterName;
+
+    @NotEmpty
+    private String filter;
 }

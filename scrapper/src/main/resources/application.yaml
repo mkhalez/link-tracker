@@ -36,10 +36,19 @@ app:
   stackoverflow:
     key: ${STACKOVERFLOW_KEY}
     access-token: ${STACKOVERFLOW_ACCESS_KEY}
-    url: https://api.stackexchange.com/2.3/
+    url: https://api.stackexchange.com/2.3/questions
     site: stackoverflow.com
     name-site-parameter: site
     name-key-parameter: key
+    pagesize-name: pagesize
+    pagesize: 2
+    order-name: order
+    order: asc
+    sort-name: sort
+    sort: creation
+    filter-name: filter
+    filter: "!)qYyqP0KwU_96lzlxJ7X"
+
   github:
     token: ${GITHUB_TOKEN}
     accept-name: Accept

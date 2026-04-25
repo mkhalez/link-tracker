@@ -11,13 +11,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface GitHubClient {
-    @GetExchange("/{owner}/{repo}/issues")
+    @GetExchange("/{owner}/{repo}/issues?per_page={per_page}&sort={sort}&direction={direction}")
     List<LastUpdateGitHubActivity> getLastUpdate(
         @PathVariable("owner") String owner,
         @PathVariable("repo") String repo,
         @RequestParam("since") @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'") OffsetDateTime dateOfLastCreate,
-        @RequestParam("per_page") int perPage,
-        @RequestParam("page") int page,
-        @RequestParam("sort") String sort,
-        @RequestParam("direction") String direction);
+        @RequestParam("page") int page);
 }
