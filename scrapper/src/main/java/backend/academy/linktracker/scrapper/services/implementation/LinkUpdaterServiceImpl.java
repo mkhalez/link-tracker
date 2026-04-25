@@ -16,6 +16,7 @@ import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -32,15 +33,16 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
     private final SubscriptionRepository subscriptionRepository;
     private final RepositoryProperties repositoryProperties;
-    private final GithubProperties githubProperties;
 
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
     private static final int START_PAGE = 1;
-    private static final String PULL_REQUEST_TYPE = "pull request";
-    private static final String ISSUE_TYPE = "issue";
+    private static final String ANSWER_TYPE = "answer";
+    private static final String COMMENT_TYPE = "comment";
     private static final String EMPTY_DESCRIPTION = "отсутсвует";
+    private String currentTitleOfStackOverflowQuestion = "undefined";
+    private static final int INDEX_OF_FIRST_ELEMENT = 0;
 
     public LinkUpdaterServiceImpl(
             LinkRepository linkRepository,
@@ -48,8 +50,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
             BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub,
             StackOverflowClient stackOverflowClient,
             SubscriptionRepository subscriptionRepository,
-            RepositoryProperties repositoryProperties,
-            GithubProperties githubProperties) {
+            RepositoryProperties repositoryProperties) {
 
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
@@ -57,7 +58,6 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         this.stackOverflowClient = stackOverflowClient;
         this.subscriptionRepository = subscriptionRepository;
         this.repositoryProperties = repositoryProperties;
-        this.githubProperties = githubProperties;
     }
 
     @Override
@@ -153,23 +153,23 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         Matcher gitHubMather = githubPatter.matcher(link);
 
         if (stackOverlowMatcher.find()) {
-            List<? extends LastUpdate> date = getUpdateFromStackOverflow(link, stackOverlowMatcher, dateOfLastCreateFromDb, page);
+            List<? extends LastUpdate> data = getUpdateFromStackOverflow(link, stackOverlowMatcher, dateOfLastCreateFromDb, page);
 
             log.atInfo()
                     .addKeyValue("action", "requestToStackoverflowLink")
                     .addKeyValue("link", link)
                     .log();
 
-            return date;
+            return data;
         } else if (gitHubMather.find()) {
-            List<? extends LastUpdate> date = getUpdateFromGitHub(link, gitHubMather, dateOfLastCreateFromDb, page);
+            List<? extends LastUpdate> data = getUpdateFromGitHub(link, gitHubMather, dateOfLastCreateFromDb, page);
 
             log.atInfo()
                     .addKeyValue("action", "requestToGitHubLink")
                     .addKeyValue("link", link)
                     .log();
 
-            return date;
+            return data;
         }
         return null;
     }
@@ -181,7 +181,21 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         try {
             String id = stackOverlowMatcher.group("id");
 
-            return stackOverflowClient.getLastAnswerUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
+            var answerData =  stackOverflowClient.getLastAnswerUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
+            var commentData =  stackOverflowClient.getLastCommentUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
+
+            if(!answerData.isEmpty()) currentTitleOfStackOverflowQuestion = answerData.get(INDEX_OF_FIRST_ELEMENT).getTitle();
+            answerData.forEach(data -> data.setType(ANSWER_TYPE));
+            commentData.forEach(data -> {
+                data.setType(COMMENT_TYPE);
+                data.setTitle(currentTitleOfStackOverflowQuestion);
+            });
+
+            answerData.addAll(commentData);
+
+            answerData.sort(Comparator.comparing(LastUpdate::getCreationDate));
+
+            return answerData;
         } catch (Exception e) {
             log.atError()
                     .addKeyValue("action", "fail to get response from stackoverflow")

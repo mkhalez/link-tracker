@@ -46,8 +46,10 @@ app:
     order: asc
     sort-name: sort
     sort: creation
-    filter-name: filter
-    filter: "!)qYyqP0KwU_96lzlxJ7X"
+    answer-filter-name: answer-filter-name
+    answer-filter: "!)qYyqP0KwU_96lzlxJ7X"
+    comment-filter-name: comment-filter-name
+    comment-filter: "!0Wd9Vj32AKafXyf(kSRA7e7jt"
 
   github:
     token: ${GITHUB_TOKEN}

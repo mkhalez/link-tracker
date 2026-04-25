@@ -48,8 +48,14 @@ public class StackoverflowProperties {
     private String sort;
 
     @NotEmpty
-    private String filterName;
+    private String answerFilterName;
 
     @NotEmpty
-    private String filter;
+    private String answerFilter;
+
+    @NotEmpty
+    private String commentFilterName;
+
+    @NotEmpty
+    private String commentFilter;
 }
