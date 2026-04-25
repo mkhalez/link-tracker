@@ -49,6 +49,12 @@ app:
     github-api-name: X-GitHub-Api-Version
     github-api-value: 2022-11-28
     base-url: https://api.github.com/repos/
+    per-page-name: per_page
+    per_page: 2
+    sort-name: sort
+    sort: created
+    direction-name: direction
+    direction: asc
   scheduler:
     interval: 5s
   repository:

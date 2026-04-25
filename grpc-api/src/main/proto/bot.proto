@@ -10,8 +10,12 @@ import "google/protobuf/empty.proto";
 message LinkUpdate {
     int64 id = 1;
     string url = 2;
-    string description = 3;
-    repeated int64 tg_chat_ids = 4;
+    repeated int64 tg_chat_ids = 3;
+    string title = 4;
+    string user_name = 5;
+    string time_of_creating = 6;
+    string description_preview = 7;
+    string type_of_issue = 8;
 }
 
 service BotService {

@@ -17,11 +17,26 @@ public class UpdateController extends BotServiceGrpc.BotServiceImplBase {
 
     @Override
     public void updateBot(LinkUpdate request, StreamObserver<Empty> responseObserver) {
-        request.getTgChatIdsList().forEach(id -> senderMessage.send(id, request.getDescription()));
+        request.getTgChatIdsList().forEach(id -> senderMessage.send(id, createFormattedText(request)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
 
         responseObserver.onNext(Empty.getDefaultInstance());
         responseObserver.onCompleted();
     }
+
+    private String createFormattedText(LinkUpdate request) {
+        return String.format("""
+                        !НОВОЕ ОБНОВЛЕНИЕ!
+                        тип: %s
+                        по ссылке: %s
+                        назвение: %s
+                        от пользователя: %s
+                        время создания: %s
+                        описание: %s
+                        """,
+            request.getTypeOfIssue(), request.getUrl(),
+            request.getTitle(), request.getUserName(),
+            request.getTimeOfCreating(), request.getDescriptionPreview());
+    };
 }

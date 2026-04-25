@@ -38,4 +38,22 @@ public class GithubProperties {
 
     @NotEmpty
     private String baseUrl;
+
+    @NotEmpty
+    private String perPageName;
+
+    private int perPage;
+
+    @NotEmpty
+    private String sortName;
+
+    @NotEmpty
+    private String sort;
+
+    @NotEmpty
+    private String directionName;
+
+    @NotEmpty
+    private String direction;
+
 }
