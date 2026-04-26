@@ -55,5 +55,4 @@ public class GithubProperties {
 
     @NotEmpty
     private String direction;
-
 }

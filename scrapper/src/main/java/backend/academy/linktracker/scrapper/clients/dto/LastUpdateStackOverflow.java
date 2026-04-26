@@ -1,20 +1,21 @@
 package backend.academy.linktracker.scrapper.clients.dto;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Getter;
-import lombok.Setter;
-import org.jsoup.Jsoup;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import lombok.Getter;
+import lombok.Setter;
+import org.jsoup.Jsoup;
 
 @Setter
-public class LastUpdateStackOverflow implements LastUpdate{
+public class LastUpdateStackOverflow implements LastUpdate {
     private String title;
     private Owner owner;
+
     @JsonProperty("creation_date")
     private long creationDate;
+
     private String body;
     private String type;
 
@@ -28,7 +29,7 @@ public class LastUpdateStackOverflow implements LastUpdate{
 
     public void setBody(String description) {
         description = Jsoup.parse(description).text();
-        if(description.length() <= 200) {
+        if (description.length() <= 200) {
             this.body = description;
         } else {
             this.body = description.substring(FIRST_DESCRIPTION_INDEX, LAST_DESCRIPTION_INDEX) + "...";

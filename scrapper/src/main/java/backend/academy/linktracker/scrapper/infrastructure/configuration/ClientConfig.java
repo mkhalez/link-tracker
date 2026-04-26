@@ -22,10 +22,9 @@ public class ClientConfig {
                 .defaultHeader(properties.getAuthorizationName(), properties.getAuthorizationValue())
                 .defaultHeader(properties.getGithubApiName(), properties.getGithubApiValue())
                 .defaultUriVariables(Map.of(
-                properties.getPerPageName(), properties.getPerPage(),
-                properties.getSortName(), properties.getSort(),
-                properties.getDirectionName(), properties.getDirection()
-            ))
+                        properties.getPerPageName(), properties.getPerPage(),
+                        properties.getSortName(), properties.getSort(),
+                        properties.getDirectionName(), properties.getDirection()))
                 .build();
 
         RestClientAdapter adapter = RestClientAdapter.create(restClient);
@@ -52,7 +51,7 @@ public class ClientConfig {
                         properties.getSortName(), properties.getSort(),
                         properties.getCommentFilterName(), properties.getCommentFilter(),
                         properties.getAnswerFilterName(), properties.getAnswerFilter()))
-                        .build();
+                .build();
 
         RestClientAdapter adapter = RestClientAdapter.create(restClient);
         HttpServiceProxyFactory httpServiceProxyFactory =

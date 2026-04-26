@@ -1,21 +1,16 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
-import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
-import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
 import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
-import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.dto.LinkBatch;
 import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
-import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
-import backend.academy.linktracker.scrapper.properties.GithubProperties;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.properties.ThreadPullProperties;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
-import java.net.URI;
+import backend.academy.linktracker.scrapper.services.NoticeSender;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -24,7 +19,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import backend.academy.linktracker.scrapper.services.NoticeSender;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.service.GrpcService;
 
@@ -51,13 +45,13 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final boolean FAIL_LINK_PROCESS = false;
 
     public LinkUpdaterServiceImpl(
-        LinkRepository linkRepository,
-        GitHubClient gitHubClient,
-        StackOverflowClient stackOverflowClient,
-        RepositoryProperties repositoryProperties,
-        NoticeSender noticeSender,
-        Executor linkUpdateExecutor,
-        ThreadPullProperties threadPullProperties) {
+            LinkRepository linkRepository,
+            GitHubClient gitHubClient,
+            StackOverflowClient stackOverflowClient,
+            RepositoryProperties repositoryProperties,
+            NoticeSender noticeSender,
+            Executor linkUpdateExecutor,
+            ThreadPullProperties threadPullProperties) {
 
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
@@ -70,7 +64,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
     @Override
     public void update() {
-         int lastProcessedLinkIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
+        int lastProcessedLinkIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
         while (true) {
             LinkBatch linkBatch =
@@ -81,28 +75,30 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
             if (linkDomainsToProcess.isEmpty()) return;
 
             List<CompletableFuture<LinkWithUpdateDate>> result = linkDomainsToProcess.stream()
-                .map(linkDomain -> CompletableFuture.supplyAsync(
-                    () -> processLinkDomain(linkDomain), linkUpdateExecutor)
-                    .exceptionally(ex -> {
-                        String link = linkDomain.getLink().toString();
-                        log.atError()
-                            .addKeyValue("action", "fail to get response from external service")
-                            .addKeyValue("link", link)
-                            .log();
-                        ex.printStackTrace();
+                    .map(linkDomain -> CompletableFuture.supplyAsync(
+                                    () -> processLinkDomain(linkDomain), linkUpdateExecutor)
+                            .exceptionally(ex -> {
+                                String link = linkDomain.getLink().toString();
+                                log.atError()
+                                        .addKeyValue("action", "fail to get response from external service")
+                                        .addKeyValue("link", link)
+                                        .log();
+                                ex.printStackTrace();
 
-                        noticeSender.sendNoticeAboutSuccessfulOperation(linkDomain.getId(), linkDomain.getLink(), null, FAIL_LINK_PROCESS);
+                                noticeSender.sendNoticeAboutSuccessfulOperation(
+                                        linkDomain.getId(), linkDomain.getLink(), null, FAIL_LINK_PROCESS);
 
-                        return new LinkWithUpdateDate(link,  Optional.empty());
-                    }))
-                .toList();
+                                return new LinkWithUpdateDate(link, Optional.empty());
+                            }))
+                    .toList();
 
-            CompletableFuture.allOf(result.toArray(new CompletableFuture[0])).join();
+            CompletableFuture.allOf(result.toArray(new CompletableFuture<?>[0])).join();
 
             List<LinkWithUpdateDate> linkDomainsToUpdate = result.stream()
-                .map(CompletableFuture::join)
-                .filter(linkWithUpdateDate -> linkWithUpdateDate.dateOfLastUpdate().isPresent())
-                .toList();
+                    .map(CompletableFuture::join)
+                    .filter(linkWithUpdateDate ->
+                            linkWithUpdateDate.dateOfLastUpdate().isPresent())
+                    .toList();
 
             if (!linkDomainsToUpdate.isEmpty()) {
                 linkRepository.changeDateOfUpdate(linkDomainsToUpdate);
@@ -116,17 +112,20 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
         int currentPage = START_PAGE;
         OffsetDateTime newLastCreatedTime = null;
-        while(true) {
-            List<? extends LastUpdate> dateOfLastResourceUpdateList = fetchUpdate(link, dateOfLastCreateFromDb, currentPage);
+        while (true) {
+            List<? extends LastUpdate> dateOfLastResourceUpdateList =
+                    fetchUpdate(link, dateOfLastCreateFromDb, currentPage);
 
-            if (dateOfLastResourceUpdateList.isEmpty()) return new LinkWithUpdateDate(link,  Optional.ofNullable(newLastCreatedTime));
+            if (dateOfLastResourceUpdateList.isEmpty())
+                return new LinkWithUpdateDate(link, Optional.ofNullable(newLastCreatedTime));
 
             List<? extends LastUpdate> toNoticeUserList = dateOfLastResourceUpdateList.stream()
-                .filter(item -> dateOfLastCreateFromDb.isBefore(item.getCreationDate()))
-                .toList();
+                    .filter(item -> dateOfLastCreateFromDb.isBefore(item.getCreationDate()))
+                    .toList();
 
-            for(var toNoticeUser : toNoticeUserList) {
-                noticeSender.sendNoticeAboutSuccessfulOperation(linkDomain.getId(), linkDomain.getLink(), toNoticeUser, SUCCESS_LINK_PROCESS);
+            for (var toNoticeUser : toNoticeUserList) {
+                noticeSender.sendNoticeAboutSuccessfulOperation(
+                        linkDomain.getId(), linkDomain.getLink(), toNoticeUser, SUCCESS_LINK_PROCESS);
                 newLastCreatedTime = toNoticeUser.getCreationDate();
             }
 
@@ -139,7 +138,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         Matcher gitHubMather = githubPatter.matcher(link);
 
         if (stackOverlowMatcher.find()) {
-            List<? extends LastUpdate> data = getUpdateFromStackOverflow(link, stackOverlowMatcher, dateOfLastCreateFromDb, page);
+            List<? extends LastUpdate> data =
+                    getUpdateFromStackOverflow(stackOverlowMatcher, dateOfLastCreateFromDb, page);
 
             log.atInfo()
                     .addKeyValue("action", "requestToStackoverflowLink")
@@ -148,7 +148,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
             return data;
         } else if (gitHubMather.find()) {
-            List<? extends LastUpdate> data = getUpdateFromGitHub(link, gitHubMather, dateOfLastCreateFromDb, page);
+            List<? extends LastUpdate> data = getUpdateFromGitHub(gitHubMather, dateOfLastCreateFromDb, page);
 
             log.atInfo()
                     .addKeyValue("action", "requestToGitHubLink")
@@ -160,17 +160,21 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         return null;
     }
 
-    private List<? extends LastUpdate> getUpdateFromStackOverflow(String link,
-                                                        Matcher stackOverlowMatcher,
-                                                        OffsetDateTime dateOfLastCreateFromDb,
-                                                        int page) {
+    private List<? extends LastUpdate> getUpdateFromStackOverflow(
+            Matcher stackOverlowMatcher, OffsetDateTime dateOfLastCreateFromDb, int page) {
 
         String id = stackOverlowMatcher.group("id");
 
-        var answerData =  stackOverflowClient.getLastAnswerUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
-        var commentData =  stackOverflowClient.getLastCommentUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
+        var answerData = stackOverflowClient
+                .getLastAnswerUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond())
+                .items();
+        var commentData = stackOverflowClient
+                .getLastCommentUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond())
+                .items();
 
-        if(!answerData.isEmpty()) currentTitleOfStackOverflowQuestion = answerData.get(INDEX_OF_FIRST_ELEMENT).getTitle();
+        if (!answerData.isEmpty())
+            currentTitleOfStackOverflowQuestion =
+                    answerData.get(INDEX_OF_FIRST_ELEMENT).getTitle();
         answerData.forEach(data -> data.setType(ANSWER_TYPE));
         commentData.forEach(data -> {
             data.setType(COMMENT_TYPE);
@@ -184,13 +188,11 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         return answerData;
     }
 
-    private List<? extends LastUpdate> getUpdateFromGitHub(String link,
-                                                               Matcher gitHubMatcher,
-                                                               OffsetDateTime dateOfLastCreateFromDb,
-                                                               int page) {
+    private List<? extends LastUpdate> getUpdateFromGitHub(
+            Matcher gitHubMatcher, OffsetDateTime dateOfLastCreateFromDb, int page) {
         String owner = gitHubMatcher.group("owner");
         String repo = gitHubMatcher.group("repo");
 
-        return gitHubClient.getLastUpdate(owner,repo,dateOfLastCreateFromDb, page);
+        return gitHubClient.getLastUpdate(owner, repo, dateOfLastCreateFromDb, page);
     }
 }

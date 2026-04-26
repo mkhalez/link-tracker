@@ -7,13 +7,13 @@ import org.springframework.web.service.annotation.GetExchange;
 
 public interface StackOverflowClient {
 
-    @GetExchange("/{ids}/answers?site={site}&key={key}&pagesize={pagesize}&order={order}&sort={sort}&filter={answer-filter-name}")
-    LastUpdateStackOverflowActivityWrapper getLastAnswerUpdate(@PathVariable String ids,
-                                                               @RequestParam int page,
-                                                               @RequestParam("fromdate") long fromDate);
+    @GetExchange(
+            "/{ids}/answers?site={site}&key={key}&pagesize={pagesize}&order={order}&sort={sort}&filter={answer-filter-name}")
+    LastUpdateStackOverflowActivityWrapper getLastAnswerUpdate(
+            @PathVariable String ids, @RequestParam int page, @RequestParam("fromdate") long fromDate);
 
-    @GetExchange("/{ids}/comments?site={site}&key={key}&pagesize={pagesize}&order={order}&sort={sort}&filter={comment-filter-name}")
-    LastUpdateStackOverflowActivityWrapper getLastCommentUpdate(@PathVariable String ids,
-                                                                @RequestParam int page,
-                                                                @RequestParam("fromdate") long fromDate);
+    @GetExchange(
+            "/{ids}/comments?site={site}&key={key}&pagesize={pagesize}&order={order}&sort={sort}&filter={comment-filter-name}")
+    LastUpdateStackOverflowActivityWrapper getLastCommentUpdate(
+            @PathVariable String ids, @RequestParam int page, @RequestParam("fromdate") long fromDate);
 }

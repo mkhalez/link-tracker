@@ -39,17 +39,27 @@ public class UpdateController extends BotServiceGrpc.BotServiceImplBase {
     }
 
     private String createFormattedText(LinkUpdate request) {
-        return String.format("""
-                        !НОВОЕ ОБНОВЛЕНИЕ!
-                        тип: %s
-                        по ссылке: %s
-                        назвение: %s
-                        от пользователя: %s
-                        время создания: %s
-                        описание: %s
-                        """,
-            request.getTypeOfIssue(), request.getUrl(),
-            request.getTitle(), request.getUserName(),
-            request.getTimeOfCreating(), request.getDescriptionPreview());
-    };
+        return new StringBuilder()
+                .append("!Новое обновление!")
+                .append("\n")
+                .append("Тип: ")
+                .append(request.getTypeOfIssue())
+                .append("\n")
+                .append("По ссылке: ")
+                .append(request.getUrl())
+                .append("\n")
+                .append("Название: ")
+                .append(request.getTitle())
+                .append("\n")
+                .append("От пользователя: ")
+                .append(request.getUserName())
+                .append("\n")
+                .append("Время создания: ")
+                .append(request.getTimeOfCreating())
+                .append("\n")
+                .append("Описание: ")
+                .append(request.getDescriptionPreview())
+                .append("\n")
+                .toString();
+    }
 }

@@ -44,8 +44,9 @@ public class OrmLinkRepository implements LinkRepository {
     public void changeDateOfUpdate(List<LinkWithUpdateDate> linksWithUpdateDate) {
         Map<String, OffsetDateTime> linkWithDateMap = new HashMap<>();
         linksWithUpdateDate.stream()
-                .forEach(linkWithDate ->
-                        linkWithDateMap.put(linkWithDate.link().toString(), linkWithDate.dateOfLastUpdate().get()));
+                .forEach(linkWithDate -> linkWithDateMap.put(
+                        linkWithDate.link().toString(),
+                        linkWithDate.dateOfLastUpdate().orElseThrow()));
 
         List<LinkEntity> linkEntities = jpaLinkRepository.findAllByLinkIn(linkWithDateMap.keySet());
         for (var linkEntity : linkEntities) {

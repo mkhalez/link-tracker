@@ -27,6 +27,23 @@ app:
     github-api-name: X-GitHub-Api-Version
     github-api-value: 2022-11-28
     base-url: ${wiremock.server.baseUrl}
+
+  stackoverflow:
+    key: something
+    url: ${wiremock.server.baseUrl}
+    site: stackoverflow.com
+    name-site-parameter: site
+    name-key-parameter: key
+    pagesize-name: pagesize
+    pagesize: 2
+    order-name: order
+    order: asc
+    sort-name: sort
+    sort: creation
+    answer-filter-name: answer-filter-name
+    answer-filter: "!)qYyqP0KwU_96lzlxJ7X"
+    comment-filter-name: comment-filter-name
+    comment-filter: "!0Wd9Vj32AKafXyf(kSRA7e7jt"
   error:
     scrapper-controller:
       incorrect-response-parameter: Некорректные параметры запроса
