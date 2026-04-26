@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import backend.academy.linktracker.scrapper.services.NoticeSender;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.server.service.GrpcService;
 
@@ -30,34 +31,30 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final LinkRepository linkRepository;
     private final GitHubClient gitHubClient;
     private final StackOverflowClient stackOverflowClient;
-    private final BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
-    private final SubscriptionRepository subscriptionRepository;
     private final RepositoryProperties repositoryProperties;
+    private final NoticeSender noticeSender;
 
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
     private static final int START_PAGE = 1;
-    private static final String ANSWER_TYPE = "answer";
-    private static final String COMMENT_TYPE = "comment";
-    private static final String EMPTY_DESCRIPTION = "отсутсвует";
-    private String currentTitleOfStackOverflowQuestion = "undefined";
+    private static final String ANSWER_TYPE = "вопрос";
+    private static final String COMMENT_TYPE = "комментарий";
+    private String currentTitleOfStackOverflowQuestion = "не указано";
     private static final int INDEX_OF_FIRST_ELEMENT = 0;
 
     public LinkUpdaterServiceImpl(
-            LinkRepository linkRepository,
-            GitHubClient gitHubClient,
-            BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub,
-            StackOverflowClient stackOverflowClient,
-            SubscriptionRepository subscriptionRepository,
-            RepositoryProperties repositoryProperties) {
+        LinkRepository linkRepository,
+        GitHubClient gitHubClient,
+        StackOverflowClient stackOverflowClient,
+        RepositoryProperties repositoryProperties,
+        NoticeSender noticeSender) {
 
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
-        this.botServiceBlockingStub = botServiceBlockingStub;
         this.stackOverflowClient = stackOverflowClient;
-        this.subscriptionRepository = subscriptionRepository;
         this.repositoryProperties = repositoryProperties;
+        this.noticeSender = noticeSender;
     }
 
     @Override
@@ -99,53 +96,12 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                 .toList();
 
             for(var toNoticeUser : toNoticeUserList) {
-                noticeUser(linkDomain.getId(), linkDomain.getLink(), toNoticeUser);
+                noticeSender.sendNotice(linkDomain.getId(), linkDomain.getLink(), toNoticeUser);
                 newLastCreatedTime = toNoticeUser.getCreationDate();
             }
 
             currentPage++;
         }
-    }
-
-    private void noticeUser(long linkId, URI uri, LastUpdate lastUpdateGitHubActivity) {
-        int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
-
-        while (true) {
-            SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribersOfLink(
-                    lastProcessIdentifier, repositoryProperties.chatsLimit(), linkId);
-
-            List<Long> chatsIdToNotice = subscribersBatch.chatIds();
-            lastProcessIdentifier = subscribersBatch.lastProcessIdentifier();
-
-            if (chatsIdToNotice.isEmpty()) return;
-
-            requestToBot(linkId, uri, chatsIdToNotice, lastUpdateGitHubActivity);
-
-            log.atInfo()
-                    .addKeyValue("action", "request to bot")
-                    .addKeyValue("link", uri.toString())
-                    .log();
-        }
-    }
-
-    private void requestToBot(long link_id,
-                              URI uri,
-                              List<Long> chatIds,
-                              LastUpdate lastUpdateActivity) {
-        String link = uri.toString();
-        String descriptionPreview = lastUpdateActivity.getPreviewText() == null ? EMPTY_DESCRIPTION : lastUpdateActivity.getPreviewText();
-            LinkUpdate linkUpdate = LinkUpdate.newBuilder()
-                .setId(link_id)
-                .setUrl(link)
-                .addAllTgChatIds(chatIds)
-                .setTitle(lastUpdateActivity.getTitle())
-                .setUserName(lastUpdateActivity.getUserName())
-                .setTimeOfCreating(lastUpdateActivity.getCreationDate().toString())
-                .setDescriptionPreview(descriptionPreview)
-                .setTypeOfIssue(lastUpdateActivity.getType())
-                .build();
-
-        botServiceBlockingStub.updateBot(linkUpdate);
     }
 
     private List<? extends LastUpdate> fetchUpdate(String link, OffsetDateTime dateOfLastCreateFromDb, int page) {
