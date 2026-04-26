@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
+import backend.academy.linktracker.grpc.bot.FailLinkUpdate;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
@@ -30,8 +31,9 @@ public class BotNoticeSender implements NoticeSender {
         this.repositoryProperties = repositoryProperties;
     }
 
+
     @Override
-    public void sendNotice(long linkId, URI uri, LastUpdate lastUpdateGitHubActivity) {
+    public void sendNoticeAboutSuccessfulOperation(long linkId, URI uri, LastUpdate lastUpdateResourceActivity, boolean isSuccessful) {
         int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
         while (true) {
@@ -43,7 +45,11 @@ public class BotNoticeSender implements NoticeSender {
 
             if (chatsIdToNotice.isEmpty()) return;
 
-            requestToBot(linkId, uri, chatsIdToNotice, lastUpdateGitHubActivity);
+            if(isSuccessful) {
+                successRequestToBot(linkId, uri, chatsIdToNotice, lastUpdateResourceActivity);
+            } else {
+                failRequestToBot(linkId, uri, chatsIdToNotice);
+            }
 
             log.atInfo()
                 .addKeyValue("action", "request to bot")
@@ -52,14 +58,28 @@ public class BotNoticeSender implements NoticeSender {
         }
     }
 
-    private void requestToBot(long link_id,
+    private void failRequestToBot(long linkId,
+                                  URI uri,
+                                  List<Long> chatIds) {
+        String link = uri.toString();
+        FailLinkUpdate failLinkUpdate = FailLinkUpdate.newBuilder()
+                .setId(linkId)
+                    .setUrl(link)
+                        .addAllTgChatIds(chatIds)
+                            .build();
+
+
+        botServiceBlockingStub.failUpdateLink(failLinkUpdate);
+    }
+
+    private void successRequestToBot(long linkId,
                               URI uri,
                               List<Long> chatIds,
                               LastUpdate lastUpdateActivity) {
         String link = uri.toString();
         String descriptionPreview = lastUpdateActivity.getPreviewText() == null ? EMPTY_DESCRIPTION : lastUpdateActivity.getPreviewText();
         LinkUpdate linkUpdate = LinkUpdate.newBuilder()
-            .setId(link_id)
+            .setId(linkId)
             .setUrl(link)
             .addAllTgChatIds(chatIds)
             .setTitle(lastUpdateActivity.getTitle())

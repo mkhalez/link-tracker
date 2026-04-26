@@ -13,12 +13,15 @@ import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
 import backend.academy.linktracker.scrapper.properties.GithubProperties;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
+import backend.academy.linktracker.scrapper.properties.ThreadPullProperties;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import backend.academy.linktracker.scrapper.services.NoticeSender;
@@ -33,6 +36,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final StackOverflowClient stackOverflowClient;
     private final RepositoryProperties repositoryProperties;
     private final NoticeSender noticeSender;
+    private final Executor linkUpdateExecutor;
+    ThreadPullProperties threadPullProperties;
 
     private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
@@ -42,19 +47,25 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final String COMMENT_TYPE = "комментарий";
     private String currentTitleOfStackOverflowQuestion = "не указано";
     private static final int INDEX_OF_FIRST_ELEMENT = 0;
+    private static final boolean SUCCESS_LINK_PROCESS = true;
+    private static final boolean FAIL_LINK_PROCESS = false;
 
     public LinkUpdaterServiceImpl(
         LinkRepository linkRepository,
         GitHubClient gitHubClient,
         StackOverflowClient stackOverflowClient,
         RepositoryProperties repositoryProperties,
-        NoticeSender noticeSender) {
+        NoticeSender noticeSender,
+        Executor linkUpdateExecutor,
+        ThreadPullProperties threadPullProperties) {
 
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
         this.stackOverflowClient = stackOverflowClient;
         this.repositoryProperties = repositoryProperties;
         this.noticeSender = noticeSender;
+        this.linkUpdateExecutor = linkUpdateExecutor;
+        this.threadPullProperties = threadPullProperties;
     }
 
     @Override
@@ -69,10 +80,29 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
             if (linkDomainsToProcess.isEmpty()) return;
 
-            List<LinkWithUpdateDate> linkDomainsToUpdate = linkDomainsToProcess.stream()
-                    .map(this::processLinkDomain)
-                    .filter(linkWithUpdateDate -> linkWithUpdateDate.dateOfLastUpdate().isPresent())
-                    .toList();
+            List<CompletableFuture<LinkWithUpdateDate>> result = linkDomainsToProcess.stream()
+                .map(linkDomain -> CompletableFuture.supplyAsync(
+                    () -> processLinkDomain(linkDomain), linkUpdateExecutor)
+                    .exceptionally(ex -> {
+                        String link = linkDomain.getLink().toString();
+                        log.atError()
+                            .addKeyValue("action", "fail to get response from external service")
+                            .addKeyValue("link", link)
+                            .log();
+                        ex.printStackTrace();
+
+                        noticeSender.sendNoticeAboutSuccessfulOperation(linkDomain.getId(), linkDomain.getLink(), null, FAIL_LINK_PROCESS);
+
+                        return new LinkWithUpdateDate(link,  Optional.empty());
+                    }))
+                .toList();
+
+            CompletableFuture.allOf(result.toArray(new CompletableFuture[0])).join();
+
+            List<LinkWithUpdateDate> linkDomainsToUpdate = result.stream()
+                .map(CompletableFuture::join)
+                .filter(linkWithUpdateDate -> linkWithUpdateDate.dateOfLastUpdate().isPresent())
+                .toList();
 
             if (!linkDomainsToUpdate.isEmpty()) {
                 linkRepository.changeDateOfUpdate(linkDomainsToUpdate);
@@ -96,7 +126,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                 .toList();
 
             for(var toNoticeUser : toNoticeUserList) {
-                noticeSender.sendNotice(linkDomain.getId(), linkDomain.getLink(), toNoticeUser);
+                noticeSender.sendNoticeAboutSuccessfulOperation(linkDomain.getId(), linkDomain.getLink(), toNoticeUser, SUCCESS_LINK_PROCESS);
                 newLastCreatedTime = toNoticeUser.getCreationDate();
             }
 
@@ -134,52 +164,33 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                                                         Matcher stackOverlowMatcher,
                                                         OffsetDateTime dateOfLastCreateFromDb,
                                                         int page) {
-        try {
-            String id = stackOverlowMatcher.group("id");
 
-            var answerData =  stackOverflowClient.getLastAnswerUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
-            var commentData =  stackOverflowClient.getLastCommentUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
+        String id = stackOverlowMatcher.group("id");
 
-            if(!answerData.isEmpty()) currentTitleOfStackOverflowQuestion = answerData.get(INDEX_OF_FIRST_ELEMENT).getTitle();
-            answerData.forEach(data -> data.setType(ANSWER_TYPE));
-            commentData.forEach(data -> {
-                data.setType(COMMENT_TYPE);
-                data.setTitle(currentTitleOfStackOverflowQuestion);
-            });
+        var answerData =  stackOverflowClient.getLastAnswerUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
+        var commentData =  stackOverflowClient.getLastCommentUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond()).items();
 
-            answerData.addAll(commentData);
+        if(!answerData.isEmpty()) currentTitleOfStackOverflowQuestion = answerData.get(INDEX_OF_FIRST_ELEMENT).getTitle();
+        answerData.forEach(data -> data.setType(ANSWER_TYPE));
+        commentData.forEach(data -> {
+            data.setType(COMMENT_TYPE);
+            data.setTitle(currentTitleOfStackOverflowQuestion);
+        });
 
-            answerData.sort(Comparator.comparing(LastUpdate::getCreationDate));
+        answerData.addAll(commentData);
 
-            return answerData;
-        } catch (Exception e) {
-            log.atError()
-                    .addKeyValue("action", "fail to get response from stackoverflow")
-                    .addKeyValue("link", link)
-                    .log();
-            e.printStackTrace();
+        answerData.sort(Comparator.comparing(LastUpdate::getCreationDate));
 
-            return null;
-        }
+        return answerData;
     }
 
     private List<? extends LastUpdate> getUpdateFromGitHub(String link,
                                                                Matcher gitHubMatcher,
                                                                OffsetDateTime dateOfLastCreateFromDb,
                                                                int page) {
-        try {
-            String owner = gitHubMatcher.group("owner");
-            String repo = gitHubMatcher.group("repo");
+        String owner = gitHubMatcher.group("owner");
+        String repo = gitHubMatcher.group("repo");
 
-            return gitHubClient.getLastUpdate(owner,repo,dateOfLastCreateFromDb, page);
-        } catch (Exception e) {
-            log.atError()
-                    .addKeyValue("action", "fail to get response from github")
-                    .addKeyValue("link", link)
-                    .log();
-            e.printStackTrace();
-
-            return null;
-        }
+        return gitHubClient.getLastUpdate(owner,repo,dateOfLastCreateFromDb, page);
     }
 }

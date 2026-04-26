@@ -6,5 +6,8 @@ import java.net.URI;
 
 @Service
 public interface NoticeSender {
-    void sendNotice(long linkId, URI uri, LastUpdate lastUpdateGitHubActivity);
+    void sendNoticeAboutSuccessfulOperation(long linkId,
+                                            URI uri,
+                                            LastUpdate lastUpdateResourceActivity,
+                                            boolean isSuccessful);
 }

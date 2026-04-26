@@ -68,6 +68,8 @@ app:
     direction: asc
   scheduler:
     interval: 5s
+    core-pool-size: 4
+    max-pool-size: 4
   repository:
     implementation: orm
     chats-limit: 5
