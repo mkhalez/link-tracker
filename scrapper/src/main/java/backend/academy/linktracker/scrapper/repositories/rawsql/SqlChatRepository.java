@@ -1,0 +1,28 @@
+package backend.academy.linktracker.scrapper.repositories.rawsql;
+
+import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+public class SqlChatRepository implements ChatRepository {
+    private final JdbcTemplate jdbcTemplate;
+
+    public SqlChatRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Override
+    public void registerChat(long chatId) {
+        jdbcTemplate.update("INSERT INTO chats (chat_id) VALUES (?)", chatId);
+    }
+
+    @Override
+    public void removeChat(long chatId) {
+        jdbcTemplate.update("DELETE FROM chats WHERE chat_id = ?", chatId);
+    }
+
+    @Override
+    public boolean containsChat(long chatId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM chats WHERE chat_id = ?)", Boolean.class, chatId);
+    }
+}

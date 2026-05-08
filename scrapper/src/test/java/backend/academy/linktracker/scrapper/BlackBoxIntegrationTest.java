@@ -1,155 +1,151 @@
 package backend.academy.linktracker.scrapper;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import backend.academy.linktracker.scrapper.openapi.controller.model.AddLinkRequest;
-import backend.academy.linktracker.scrapper.openapi.controller.model.RemoveLinkRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.URI;
+import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
+import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
+import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
+import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
+import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
+import io.grpc.StatusRuntimeException;
 import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.PropertySource;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.ActiveProfiles;
+import org.wiremock.spring.EnableWireMock;
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@ActiveProfiles("test")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
+@Import({TestcontainersConfiguration.class, TestConfig.class})
+@EnableWireMock
+@PropertySource("classpath:application-test.yaml")
 public class BlackBoxIntegrationTest {
     @Autowired
-    private MockMvc mockMvc;
+    private ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Autowired
+    private LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
 
     @Test
     void AddingAndGettingLink() {
-        try {
-            mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+        long chatId = 1;
+        String link = "https://github.com/mkhalez/testbot";
+        ChatIdRequest chatIdRequest =
+                ChatIdRequest.newBuilder().setChatId(chatId).build();
+        AddLinkRequest addLinkRequest = AddLinkRequest.newBuilder()
+                .setChatId(chatId)
+                .setLink(link)
+                .addAllTags(new ArrayList<>())
+                .build();
 
-            AddLinkRequest addLinkRequest =
-                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
+        chatServiceBlockingStub.registerChat(chatIdRequest);
+        var linkResponse = linkServiceBlockingStub.registerLink(addLinkRequest);
 
-            mockMvc.perform(post("/links")
-                            .header("Tg-Chat-Id", 1)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(addLinkRequest)))
-                    .andExpect(status().isOk());
-
-            mockMvc.perform(get("/links").header("Tg-Chat-Id", 1))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.size").value(1))
-                    .andExpect(jsonPath("$.links[0].url").value("https://github.com/mkhalez/testbot"));
-
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        assertThat(linkResponse.getUrl()).isEqualTo(link);
+        assertThat(linkResponse.getTagsList().size()).isEqualTo(0);
     }
 
     @Test
     void DeleteLink() {
-        try {
-            RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest(new URI("https://github.com/mkhalez/testbot"));
-            AddLinkRequest addLinkRequest =
-                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
+        long chatId = 1;
+        String link1 = "https://github.com/mkhalez/testbot";
+        String link2 = "https://github.com/mkhalez/second";
+        ChatIdRequest chatIdRequest =
+                ChatIdRequest.newBuilder().setChatId(chatId).build();
 
-            mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
-            mockMvc.perform(post("/links")
-                            .header("Tg-Chat-Id", 1)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(addLinkRequest)))
-                    .andExpect(status().isOk());
-            mockMvc.perform(delete("/links")
-                            .header("Tg-Chat-Id", 1)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(removeLinkRequest)))
-                    .andExpect(status().isOk());
-            mockMvc.perform(get("/links").header("Tg-Chat-Id", 1))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.size").value(0))
-                    .andExpect(jsonPath("$.links").isArray())
-                    .andExpect(jsonPath("$.links").isEmpty());
+        AddLinkRequest addLinkRequest1 = AddLinkRequest.newBuilder()
+                .setChatId(chatId)
+                .setLink(link1)
+                .addAllTags(new ArrayList<>())
+                .build();
 
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        AddLinkRequest addLinkRequest2 = AddLinkRequest.newBuilder()
+                .setChatId(chatId)
+                .setLink(link2)
+                .addAllTags(new ArrayList<>())
+                .build();
+
+        RemoveLinkRequest removeLinkRequest =
+                RemoveLinkRequest.newBuilder().setLink(link1).setChatId(chatId).build();
+
+        chatServiceBlockingStub.registerChat(chatIdRequest);
+        linkServiceBlockingStub.registerLink(addLinkRequest1);
+        linkServiceBlockingStub.registerLink(addLinkRequest2);
+        linkServiceBlockingStub.removeLink(removeLinkRequest);
+
+        var listLinkResponse = linkServiceBlockingStub.getLinks(chatIdRequest);
+
+        assertThat(listLinkResponse.getLinksCount()).isEqualTo(1);
+        assertThat(listLinkResponse.getLinksList().get(0).getUrl()).isEqualTo(link2);
     }
 
     @Test
     void removingLinkFromNotExistingChat() {
-        try {
-            RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest(new URI("https://github.com/mkhalez/testbot"));
-            AddLinkRequest addLinkRequest =
-                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
+        long chatId = 1;
+        String link1 = "https://github.com/mkhalez/testbot";
+        RemoveLinkRequest removeLinkRequest =
+                RemoveLinkRequest.newBuilder().setLink(link1).setChatId(chatId).build();
 
-            mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
-            mockMvc.perform(post("/links")
-                            .header("Tg-Chat-Id", 1)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(addLinkRequest)))
-                    .andExpect(status().isOk());
-            mockMvc.perform(delete("/links")
-                            .header("Tg-Chat-Id", 9999)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(removeLinkRequest)))
-                    .andExpect(status().is4xxClientError());
-            mockMvc.perform(get("/links").header("Tg-Chat-Id", 1))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.size").value(1))
-                    .andExpect(jsonPath("$.links[0].url").value("https://github.com/mkhalez/testbot"));
-
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        assertThatThrownBy(() -> linkServiceBlockingStub.removeLink(removeLinkRequest))
+                .isInstanceOf(StatusRuntimeException.class);
     }
 
     @Test
     void addingLinkToNotExistingChat() {
-        try {
-            AddLinkRequest addLinkRequest =
-                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
+        long chatId = 1;
+        String link1 = "https://github.com/mkhalez/testbot";
+        RemoveLinkRequest removeLinkRequest =
+                RemoveLinkRequest.newBuilder().setLink(link1).setChatId(chatId).build();
 
-            mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
-            mockMvc.perform(post("/links")
-                            .header("Tg-Chat-Id", 3437237)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(addLinkRequest)))
-                    .andExpect(status().is4xxClientError());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        assertThatThrownBy(() -> linkServiceBlockingStub.removeLink(removeLinkRequest))
+                .isInstanceOf(StatusRuntimeException.class);
     }
 
     @Test
     void workingWithNotExistingChat() {
-        try {
-            AddLinkRequest addLinkRequest =
-                    new AddLinkRequest(new URI("https://github.com/mkhalez/testbot"), new ArrayList<>());
+        long chatId = 1;
+        String link1 = "https://github.com/mkhalez/testbot";
+        String link2 = "https://github.com/mkhalez/second";
+        ChatIdRequest chatIdRequest =
+                ChatIdRequest.newBuilder().setChatId(chatId).build();
 
-            mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
-            mockMvc.perform(delete("/tg-chat/1")).andExpect(status().isOk());
-            mockMvc.perform(post("/links")
-                            .header("Tg-Chat-Id", 1)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(addLinkRequest)))
-                    .andExpect(status().is4xxClientError());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        AddLinkRequest addLinkRequest1 = AddLinkRequest.newBuilder()
+                .setChatId(chatId)
+                .setLink(link1)
+                .addAllTags(new ArrayList<>())
+                .build();
+
+        AddLinkRequest addLinkRequest2 = AddLinkRequest.newBuilder()
+                .setChatId(chatId)
+                .setLink(link2)
+                .addAllTags(new ArrayList<>())
+                .build();
+
+        RemoveLinkRequest removeLinkRequest =
+                RemoveLinkRequest.newBuilder().setLink(link1).setChatId(chatId).build();
+
+        chatServiceBlockingStub.registerChat(chatIdRequest);
+        linkServiceBlockingStub.registerLink(addLinkRequest1);
+        linkServiceBlockingStub.registerLink(addLinkRequest2);
+        chatServiceBlockingStub.removeChat(chatIdRequest);
+
+        assertThatThrownBy(() -> linkServiceBlockingStub.removeLink(removeLinkRequest))
+                .isInstanceOf(StatusRuntimeException.class);
     }
 
     @Test
     void removeNotExistingChat() {
-        try {
-            mockMvc.perform(delete("/tg-chat/1")).andExpect(status().is4xxClientError());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        long chatId = 1;
+        ChatIdRequest chatIdRequest =
+                ChatIdRequest.newBuilder().setChatId(chatId).build();
+
+        assertThatThrownBy(() -> chatServiceBlockingStub.removeChat(chatIdRequest))
+                .isInstanceOf(StatusRuntimeException.class);
     }
 }

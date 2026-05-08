@@ -2,7 +2,11 @@ package backend.academy.linktracker.scrapper.services.implementation;
 
 import backend.academy.linktracker.scrapper.domain.exceptions.ScrapperControllerException;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
-import backend.academy.linktracker.scrapper.domain.repositories.UserRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.TagRepository;
+import backend.academy.linktracker.scrapper.repositories.util.RepositoryUtil;
 import backend.academy.linktracker.scrapper.services.LinkService;
 import java.net.URI;
 import java.time.OffsetDateTime;
@@ -10,25 +14,41 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
 public class LinkServiceImpl implements LinkService {
-    private final UserRepository repository;
+    private final LinkRepository linkRepository;
+    private final ChatRepository chatRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final TagRepository tagRepository;
+    private final RepositoryUtil repositoryUtil;
+
     private static final String LINK_BEING_TRACK = "Ссылка уже отслеживается";
     private static final String CHAT_NOT_EXIST = "Чат не существует";
     private static final String LINK_IS_ALREADY_UNTRACK = "Данная ссылка и так не отслеживается";
 
-    public LinkServiceImpl(UserRepository repository) {
-        this.repository = repository;
+    public LinkServiceImpl(
+            LinkRepository linkRepository,
+            ChatRepository chatRepository,
+            SubscriptionRepository subscriptionRepository,
+            TagRepository tagRepository,
+            RepositoryUtil repositoryUtil) {
+        this.linkRepository = linkRepository;
+        this.chatRepository = chatRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.tagRepository = tagRepository;
+        this.repositoryUtil = repositoryUtil;
     }
 
     @Override
+    @Transactional
     public void registerLink(long chatId, URI link, List<String> tags) {
-        checkChatExisting(chatId);
+        repositoryUtil.checkChatExisting(chatId);
 
-        if (repository.containsLink(chatId, link)) {
-            final String EXCEPTION_MESSAGE = "ссылка: " + link + "в чате: " + chatId + "уже отслеживается";
+        if (subscriptionRepository.containsSubscription(chatId, link)) {
+            final String EXCEPTION_MESSAGE = "ссылка: " + link + "в чате: " + chatId + " уже отслеживается";
             log.atError()
                     .addKeyValue("action", "registerLink")
                     .addKeyValue("exception message", EXCEPTION_MESSAGE)
@@ -38,63 +58,66 @@ public class LinkServiceImpl implements LinkService {
             throw new ScrapperControllerException(EXCEPTION_MESSAGE, LINK_BEING_TRACK, HttpStatus.CONFLICT);
         }
 
+        linkRepository.addLink(link, OffsetDateTime.now());
         log.atInfo()
-                .addKeyValue("action", "registerLink")
+                .addKeyValue("action", "add link")
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
                 .log();
 
-        repository.addLink(chatId, link, tags, OffsetDateTime.now());
+        subscriptionRepository.addSubscription(chatId, link);
+        log.atInfo()
+                .addKeyValue("action", "add suscription")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
+
+        tagRepository.addTags(tags, link, chatId);
+        log.atInfo()
+                .addKeyValue("action", "add tags")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
     }
 
     @Override
-    public List<LinkDomain> getLinks(long chatId) {
-        checkChatExisting(chatId);
+    public List<LinkDomain> getLinksOfChat(long chatId) {
+        repositoryUtil.checkChatExisting(chatId);
         log.atInfo()
                 .addKeyValue("action", "getLinks")
                 .addKeyValue("chat id", chatId)
                 .log();
-        return repository.getLinks(chatId).stream().toList();
+        return linkRepository.getLinksOfChat(chatId);
     }
 
     @Override
+    @Transactional
     public LinkDomain removeLink(long chatId, URI link) {
-        checkChatExisting(chatId);
-        checkLinkExisting(chatId, link);
+        repositoryUtil.checkChatExisting(chatId);
+        repositoryUtil.checkSubscriptionExisting(chatId, link);
 
+        LinkDomain linkDomain = linkRepository.getLinkInformation(link, chatId);
+        subscriptionRepository.removeSubscription(chatId, link);
         log.atInfo()
-                .addKeyValue("action", "removeLink")
+                .addKeyValue("action", "remove subscription")
                 .addKeyValue("chat id", chatId)
                 .addKeyValue("link", link)
                 .log();
-        return repository.removeLink(chatId, link);
-    }
 
-    private void checkLinkExisting(long chatId, URI link) {
-        if (!repository.containsLink(chatId, link)) {
-            final String EXCEPTION_MESSAGE = "ссылка: " + link.toString() + " на данный момент и так не отслеживается";
+        tagRepository.removeTagsOfChatLink(link, chatId);
+        log.atInfo()
+                .addKeyValue("action", "remove tags")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
 
-            log.atError()
-                    .addKeyValue("action", "checkChatExisting")
-                    .addKeyValue("exception message", EXCEPTION_MESSAGE)
-                    .addKeyValue("chat id", chatId)
-                    .log();
+        linkRepository.removeLink(link);
+        log.atInfo()
+                .addKeyValue("action", "remove link")
+                .addKeyValue("chat id", chatId)
+                .addKeyValue("link", link)
+                .log();
 
-            throw new ScrapperControllerException(EXCEPTION_MESSAGE, LINK_IS_ALREADY_UNTRACK, HttpStatus.NOT_FOUND);
-        }
-    }
-
-    private void checkChatExisting(long chatId) {
-        if (!repository.containsChat(chatId)) {
-            final String EXCEPTION_MESSAGE = "чат с id: " + chatId + " не зарегистрирован";
-
-            log.atError()
-                    .addKeyValue("action", "checkChatExisting")
-                    .addKeyValue("exception message", EXCEPTION_MESSAGE)
-                    .addKeyValue("chat id", chatId)
-                    .log();
-
-            throw new ScrapperControllerException(EXCEPTION_MESSAGE, CHAT_NOT_EXIST, HttpStatus.NOT_FOUND);
-        }
+        return linkDomain;
     }
 }

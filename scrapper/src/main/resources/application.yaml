@@ -5,8 +5,32 @@ bot:
   url: http://localhost:8080
 
 spring:
+  grpc:
+    server:
+      port: 9091
+    client:
+      channels:
+        scrapper-client:
+          address: "static://localhost:9090"
   application:
     name: scrapper
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/link_tracker
+    username: scrapper
+    password: admin
+  jpa:
+    properties:
+      hibernate:
+        default_batch_fetch_size: 25
+        order_updates: true
+        order_inserts: true
+        jdbc:
+          batch_size: 25
+          batch_versioned_data: true
+
+  liquibase:
+    change-log: file:migrations/changelog.xml
 
 app:
   stackoverflow:
@@ -27,6 +51,21 @@ app:
     base-url: https://api.github.com/repos/
   scheduler:
     interval: 5s
+  repository:
+    implementation: orm
+    chats-limit: 5
+    links-limit: 5
+
+logging:
+  level:
+    org:
+      hibernate:
+        SQL: DEBUG
+        orm:
+          jdbc:
+            bind: TRACE
+
+
 
 
 

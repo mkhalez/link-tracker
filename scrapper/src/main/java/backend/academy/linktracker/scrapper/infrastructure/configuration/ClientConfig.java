@@ -1,14 +1,14 @@
 package backend.academy.linktracker.scrapper.infrastructure.configuration;
 
+import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.scrapper.clients.GitHubClient;
 import backend.academy.linktracker.scrapper.clients.StackOverflowClient;
-import backend.academy.linktracker.scrapper.openapi.client.api.BotClientApi;
-import backend.academy.linktracker.scrapper.properties.BotProperties;
 import backend.academy.linktracker.scrapper.properties.GithubProperties;
 import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
 import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
@@ -32,14 +32,8 @@ public class ClientConfig {
     }
 
     @Bean
-    public BotClientApi telegramClient(RestClient.Builder builder, BotProperties properties) {
-        RestClient restClient = builder.baseUrl(properties.getUrl()).build();
-
-        RestClientAdapter adapter = RestClientAdapter.create(restClient);
-        HttpServiceProxyFactory httpServiceProxyFactory =
-                HttpServiceProxyFactory.builderFor(adapter).build();
-
-        return httpServiceProxyFactory.createClient(BotClientApi.class);
+    public BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub(GrpcChannelFactory factory) {
+        return BotServiceGrpc.newBlockingStub(factory.createChannel("scrapper-client"));
     }
 
     @Bean

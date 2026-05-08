@@ -4,15 +4,13 @@ import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import backend.academy.linktracker.bot.service.handlers.CommandHandler;
-import com.pengrad.telegrambot.Callback;
+import backend.academy.linktracker.bot.service.telegram.SenderMessage;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.BotCommand;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.request.SetMyCommands;
-import com.pengrad.telegrambot.response.SendResponse;
 import jakarta.annotation.PostConstruct;
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -29,17 +27,23 @@ public class CommandDispatcher {
     private final TelegramBot bot;
     private final Environment environment;
     private final ContextRepository repository;
+    private final SenderMessage senderMessage;
     private static final String UNDEFINED_COMMAND =
             "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
     private static final String UNDEFINED_TEXT = "Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
 
     public CommandDispatcher(
-            List<CommandHandler> handlersList, TelegramBot bot, Environment environment, ContextRepository repository) {
+            List<CommandHandler> handlersList,
+            TelegramBot bot,
+            Environment environment,
+            ContextRepository repository,
+            SenderMessage senderMessage) {
         this.handlers =
                 handlersList.stream().collect(Collectors.toMap(CommandHandler::getCommand, Function.identity()));
         this.bot = bot;
         this.environment = environment;
         this.repository = repository;
+        this.senderMessage = senderMessage;
     }
 
     public void processUpdate(Update update) {
@@ -73,12 +77,12 @@ public class CommandDispatcher {
                 repository.reset(chatId);
                 SendMessage notFoundHandlerMessage =
                         new SendMessage((long) update.message().chat().id(), UNDEFINED_COMMAND);
-                sendMessageToUser(update, notFoundHandlerMessage);
+                senderMessage.send(update, notFoundHandlerMessage);
                 return;
             }
             SendMessage notFoundHandlerMessage =
                     new SendMessage((long) update.message().chat().id(), UNDEFINED_TEXT);
-            sendMessageToUser(update, notFoundHandlerMessage);
+            senderMessage.send(update, notFoundHandlerMessage);
         }
     }
 
@@ -86,7 +90,7 @@ public class CommandDispatcher {
         CommandHandler handler = handlers.get(command);
         if (handler != null) {
             SendMessage message = handler.handle(update);
-            sendMessageToUser(update, message);
+            senderMessage.send(update, message);
         }
     }
 
@@ -106,32 +110,5 @@ public class CommandDispatcher {
 
         SetMyCommands setMyCommands = new SetMyCommands(botCommands);
         bot.execute(setMyCommands);
-    }
-
-    private void sendMessageToUser(Update update, SendMessage message) {
-        long chatId = update.message().chat().id();
-        String requestText = update.message().text();
-
-        bot.execute(message, new Callback<SendMessage, SendResponse>() {
-            @Override
-            public void onResponse(SendMessage request, SendResponse response) {
-                log.atInfo()
-                        .addKeyValue("chat_id", chatId)
-                        .addKeyValue("request_text", requestText)
-                        .addKeyValue("telegram_ok", response.isOk())
-                        .addKeyValue("telegram_description", response.description())
-                        .log("telegram request processed successfully");
-            }
-
-            @Override
-            public void onFailure(SendMessage request, IOException e) {
-                log.atError()
-                        .addKeyValue("chat_id", chatId)
-                        .addKeyValue("request_text", requestText)
-                        .setCause(e)
-                        .log("failed to send message to Telegram");
-                e.printStackTrace();
-            }
-        });
     }
 }
