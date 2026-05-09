@@ -6,6 +6,7 @@ import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
+import com.pengrad.telegrambot.model.request.ParseMode;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.SendResponse;
 import io.grpc.Metadata;
@@ -62,6 +63,7 @@ public class SenderMessage {
 
     public void send(long chatId, String text) {
         SendMessage message = new SendMessage(chatId, text);
+        message.setParseMode(ParseMode.HTML);
 
         bot.execute(message, new Callback<SendMessage, SendResponse>() {
             @Override

@@ -13,7 +13,8 @@ public interface GitHubClient {
     List<LastUpdateGitHubActivity> getLastUpdate(
             @PathVariable("owner") String owner,
             @PathVariable("repo") String repo,
-            @RequestParam("since") @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'")
+            @RequestParam("since")
+             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
                     OffsetDateTime dateOfLastCreate,
             @RequestParam("page") int page);
 }
