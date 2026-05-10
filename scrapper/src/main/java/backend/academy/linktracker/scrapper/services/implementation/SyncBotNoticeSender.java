@@ -7,6 +7,7 @@ import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
+import backend.academy.linktracker.scrapper.services.BotNoticeSender;
 import backend.academy.linktracker.scrapper.services.NoticeSender;
 import java.net.URI;
 import java.util.List;
@@ -14,25 +15,17 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Slf4j
-@Service
-public class BotNoticeSender implements NoticeSender {
-    private static final String EMPTY_DESCRIPTION = "отсутсвует";
-    private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
-
+public class SyncBotNoticeSender extends BotNoticeSender {
     private final BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
-    private final SubscriptionRepository subscriptionRepository;
-    private final RepositoryProperties repositoryProperties;
 
-    public BotNoticeSender(
-            BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub,
-            SubscriptionRepository subscriptionRepository,
-            RepositoryProperties repositoryProperties) {
+    public SyncBotNoticeSender(BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub,
+                               SubscriptionRepository subscriptionRepository,
+                               RepositoryProperties repositoryProperties) {
+
+        super(subscriptionRepository, repositoryProperties);
         this.botServiceBlockingStub = botServiceBlockingStub;
-        this.subscriptionRepository = subscriptionRepository;
-        this.repositoryProperties = repositoryProperties;
     }
 
-    @Override
     public void sendNoticeAboutSuccessfulOperation(
             long linkId, URI uri, LastUpdate lastUpdateResourceActivity, boolean isSuccessful) {
         int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
@@ -62,7 +55,8 @@ public class BotNoticeSender implements NoticeSender {
         }
     }
 
-    private void failRequestToBot(long linkId, URI uri, List<Long> chatIds) {
+    @Override
+    protected void failRequestToBot(long linkId, URI uri, List<Long> chatIds) {
         String link = uri.toString();
         FailLinkUpdate failLinkUpdate = FailLinkUpdate.newBuilder()
                 .setId(linkId)
@@ -73,7 +67,8 @@ public class BotNoticeSender implements NoticeSender {
         botServiceBlockingStub.failUpdateLink(failLinkUpdate);
     }
 
-    private void successRequestToBot(long linkId, URI uri, List<Long> chatIds, LastUpdate lastUpdateActivity) {
+    @Override
+    protected void successRequestToBot(long linkId, URI uri, List<Long> chatIds, LastUpdate lastUpdateActivity) {
         String link = uri.toString();
         String descriptionPreview =
                 lastUpdateActivity.getPreviewText() == null ? EMPTY_DESCRIPTION : lastUpdateActivity.getPreviewText();

@@ -34,7 +34,21 @@ spring:
   liquibase:
     change-log: file:migrations/changelog.xml
 
+  kafka:
+    bootstrap-servers:
+      - localhost:29092
+      - localhost:29093
+      - localhost:29094
+    producer:
+      acks: all
+      batch.size: 1024
+      linger.ms: 10000
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: backend.academy.linktracker.scrapper.domain.serialization.KafkaDtoSerializer
+
+
 app:
+  notice-communication: message-broker
   stackoverflow:
     key: ${STACKOVERFLOW_KEY}
     access-token: ${STACKOVERFLOW_ACCESS_KEY}
@@ -88,6 +102,16 @@ logging:
         orm:
           jdbc:
             bind: TRACE
+
+kafka:
+  topics:
+    notification-topic:
+      topic-name: notification-events
+      partitions: 3
+      replicas: 3
+
+
+
 
 
 

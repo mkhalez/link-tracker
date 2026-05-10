@@ -6,6 +6,6 @@ import org.springframework.stereotype.Service;
 
 @Service
 public interface NoticeSender {
-    void sendNoticeAboutSuccessfulOperation(
+    void sendNoticeAboutOperation(
             long linkId, URI uri, LastUpdate lastUpdateResourceActivity, boolean isSuccessful);
 }

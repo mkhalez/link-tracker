@@ -83,7 +83,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                                         .setCause(ex)
                                         .log();
 
-                                noticeSender.sendNoticeAboutSuccessfulOperation(
+                                noticeSender.sendNoticeAboutOperation(
                                         linkDomain.getId(), linkDomain.getLink(), null, FAIL_LINK_PROCESS);
 
                                 return new LinkWithUpdateDate(link, Optional.empty());
@@ -141,7 +141,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                     .toList();
 
             for (var toNoticeUser : toNoticeUserList) {
-                noticeSender.sendNoticeAboutSuccessfulOperation(
+                noticeSender.sendNoticeAboutOperation(
                         linkDomain.getId(), linkDomain.getLink(), toNoticeUser, SUCCESS_LINK_PROCESS);
                 newLastCreatedTime = toNoticeUser.getCreationDate();
             }

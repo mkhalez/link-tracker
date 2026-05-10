@@ -7,6 +7,20 @@ bot:
 
 
 spring:
+  kafka:
+    bootstrap-servers:
+      - localhost:29092
+      - localhost:29093
+      - localhost:29094
+    consumer:
+      enable.auto.commit: false
+      auto.offset.reset: earliest
+      fetch.min.bytes: 1024
+      fetch.max.bytes: 1048576
+      fetch.max.wait.ms: 10000
+      max.poll.interval.ms: 10000
+      max.poll.records: 10
+
   config:
     import: "optional:file:.env[.properties]"
   grpc:
@@ -26,3 +40,7 @@ app:
     update-listener-sleep: 1s
     debug: false
 
+kafka:
+  topics:
+    notification-topic:
+      topic-name: notification-events
