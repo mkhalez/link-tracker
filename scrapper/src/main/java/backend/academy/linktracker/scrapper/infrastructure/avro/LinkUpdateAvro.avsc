@@ -1,0 +1,43 @@
+{
+    "type": "record",
+    "name": "LinkUpdateAvro",
+    "namespace": "backend.academy.linktracker.infrastructure.avro",
+    "fields": [
+        {
+            "name": "id",
+            "type": "long"
+        },
+        {
+            "name": "url",
+            "type": "string"
+        },
+        {
+            "name": "tg_chat_ids",
+            "type": {
+                "type": "array",
+                "items": "long"
+            }
+        },
+        {
+            "name": "title",
+            "type": "string"
+        },
+        {
+            "name": "user_name",
+            "type": "string"
+        },
+        {
+            "name": "time_of_creating",
+            "type": "string"
+        },
+        {
+            "name": "description_preview",
+            "type": "string"
+        },
+        {
+            "name": "type_of_issue",
+            "type": "string"
+        }
+    ]
+}
+

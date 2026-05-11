@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.services.implementation;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
+import backend.academy.linktracker.infrastructure.avro.LinkUpdateAvro;
 import backend.academy.linktracker.scrapper.properties.KafkaTopicProperties;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.services.BotNoticeSender;
@@ -11,10 +12,10 @@ import java.net.URI;
 import java.util.List;
 
 public class AsyncBotNoticeSender extends BotNoticeSender {
-    private final KafkaTemplate<String, LinkUpdate> kafkaTemplate;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
     private final KafkaTopicProperties kafkaProperties;
 
-    public AsyncBotNoticeSender(KafkaTemplate<String, LinkUpdate> kafkaTemplate,
+    public AsyncBotNoticeSender(KafkaTemplate<String, Object> kafkaTemplate,
                                 SubscriptionRepository subscriptionRepository,
                                 RepositoryProperties repositoryProperties,
                                 KafkaTopicProperties kafkaProperties) {
@@ -28,10 +29,10 @@ public class AsyncBotNoticeSender extends BotNoticeSender {
         String link = uri.toString();
         String descriptionPreview =
             lastUpdateActivity.getPreviewText() == null ? EMPTY_DESCRIPTION : lastUpdateActivity.getPreviewText();
-        LinkUpdate linkUpdate = LinkUpdate.newBuilder()
+        LinkUpdateAvro linkUpdate = LinkUpdateAvro.newBuilder()
             .setId(linkId)
             .setUrl(link)
-            .addAllTgChatIds(chatIds)
+            .setTgChatIds(chatIds)
             .setTitle(lastUpdateActivity.getTitle())
             .setUserName(lastUpdateActivity.getUserName())
             .setTimeOfCreating(lastUpdateActivity.getCreationDate().toString())

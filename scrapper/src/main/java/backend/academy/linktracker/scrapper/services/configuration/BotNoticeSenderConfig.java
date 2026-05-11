@@ -9,6 +9,7 @@ import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.services.NoticeSender;
 import backend.academy.linktracker.scrapper.services.implementation.AsyncBotNoticeSender;
 import backend.academy.linktracker.scrapper.services.implementation.SyncBotNoticeSender;
+import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.RoundRobinPartitioner;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -32,8 +33,7 @@ public class BotNoticeSenderConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
-    public NoticeSender kafkaNoticeSender(KafkaTemplate<String,
-                                          LinkUpdate> kafkaTemplate,
+    public NoticeSender kafkaNoticeSender(KafkaTemplate<String, Object> kafkaTemplate,
                                           SubscriptionRepository subscriptionRepository,
                                           RepositoryProperties repositoryProperties,
                                           KafkaTopicProperties kafkaProperties) {
@@ -42,13 +42,13 @@ public class BotNoticeSenderConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
-    public KafkaTemplate<String, LinkUpdate> generateKafkaTemplate(KafkaProperties properties) {
+    public KafkaTemplate<String, Object> generateKafkaTemplate(KafkaProperties properties) {
         var props = properties.buildProducerProperties();
 
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, LinkUpdateSerializer.class);
+        props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class);
 
-        var factory = new DefaultKafkaProducerFactory<String, LinkUpdate>(props);
+        var factory = new DefaultKafkaProducerFactory<String, Object>(props);
         return new KafkaTemplate<>(factory);
     }
 }

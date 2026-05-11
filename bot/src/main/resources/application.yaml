@@ -12,14 +12,17 @@ spring:
       - localhost:29092
       - localhost:29093
       - localhost:29094
-    consumer:
+    consumer.properties:
+
       enable.auto.commit: false
       auto.offset.reset: earliest
-      fetch.min.bytes: 1024
+      fetch.min.bytes: 20
       fetch.max.bytes: 1048576
-      fetch.max.wait.ms: 10000
-      max.poll.interval.ms: 10000
+      fetch.max.wait.ms: 100
+      max.poll.interval.ms: 100
       max.poll.records: 10
+      schema.registry.url: "http://localhost:8087"
+      specific.avro.reader: true
 
   config:
     import: "optional:file:.env[.properties]"

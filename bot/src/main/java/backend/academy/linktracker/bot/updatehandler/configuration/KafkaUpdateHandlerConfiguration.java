@@ -6,6 +6,8 @@ import backend.academy.linktracker.bot.updatehandler.AsynchronizedUpdateHandler;
 import backend.academy.linktracker.bot.updatehandler.MessageFormater;
 import backend.academy.linktracker.bot.updatehandler.SynchronizedUpdateHandler;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
+import backend.academy.linktracker.infrastructure.avro.LinkUpdateAvro;
+import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.RoundRobinAssignor;
@@ -32,14 +34,13 @@ public class KafkaUpdateHandlerConfiguration {
     private static final String CONSUMER_GROUP_NAME = "bot-services";
     private final KafkaProperties kafkaProperties;
 
-    private <T>ConsumerFactory<String, T> consumerFactory(Class<? extends Deserializer<T>> deserializerClass,
-                                                          Consumer<Map<String, Object>> propsModifier) {
+    private <T>ConsumerFactory<String, T> consumerFactory(Consumer<Map<String, Object>> propsModifier) {
         var props = kafkaProperties.buildConsumerProperties();
 
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
         props.put(ErrorHandlingDeserializer.KEY_DESERIALIZER_CLASS, StringDeserializer.class);
-        props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, deserializerClass);
+        props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, KafkaAvroDeserializer.class);
         props.put(ConsumerConfig.PARTITION_ASSIGNMENT_STRATEGY_CONFIG, RoundRobinAssignor.class.getName());
 
         propsModifier.accept(props);
@@ -48,10 +49,9 @@ public class KafkaUpdateHandlerConfiguration {
 
     @Bean("defaultConsumerFactory")
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
-    public KafkaListenerContainerFactory<ConcurrentMessageListenerContainer<String, LinkUpdate>> defaultConsumerFactory() {
-        var factory = new ConcurrentKafkaListenerContainerFactory<String, LinkUpdate>();
+    public KafkaListenerContainerFactory<ConcurrentMessageListenerContainer<String, LinkUpdateAvro>> defaultConsumerFactory() {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, LinkUpdateAvro>();
         factory.setConsumerFactory(consumerFactory(
-            LinkUpdateDeserialization.class,
             props -> props.put(ConsumerConfig.GROUP_ID_CONFIG, CONSUMER_GROUP_NAME)
         ));
 

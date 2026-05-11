@@ -31,7 +31,6 @@
         <module>grpc-api</module>
         <module>scrapper</module>
     </modules>
-
     <scm>
         <connection/>
         <developerConnection/>
@@ -82,7 +81,17 @@
         <spotless-maven-plugin.version>3.2.1</spotless-maven-plugin.version>
         <error-prone-annotations.version>2.41.0</error-prone-annotations.version>
         <jsoup.version>1.22.2</jsoup.version>
+        <kafka-avro-serializer.version>8.2.0</kafka-avro-serializer.version>
     </properties>
+
+    <repositories>
+        <repository>
+            <id>confluent</id>
+            <name>Confluent Maven Repository</name>
+            <url>https://packages.confluent.io/maven/</url>
+        </repository>
+    </repositories>
+
 
     <dependencyManagement>
         <dependencies>
@@ -205,6 +214,11 @@
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
                 <version>${jsoup.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.confluent</groupId>
+                <artifactId>kafka-avro-serializer</artifactId>
+                <version>${kafka-avro-serializer.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

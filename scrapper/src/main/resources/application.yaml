@@ -41,8 +41,9 @@ spring:
       - localhost:29094
     producer.properties:
       acks: all
-      batch.size: 1024
-      linger.ms: 10000
+      batch.size: 20
+      linger.ms: 10
+      schema.registry.url: "http://localhost:8087"
 
 
 app:
@@ -83,7 +84,7 @@ app:
     direction-name: direction
     direction: asc
   scheduler:
-    interval: 5s
+    interval: 2s
     core-pool-size: 4
     max-pool-size: 4
   repository:
