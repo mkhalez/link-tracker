@@ -39,7 +39,7 @@ spring:
       - localhost:29092
       - localhost:29093
       - localhost:29094
-    producer:
+    producer.properties:
       acks: all
       batch.size: 1024
       linger.ms: 10000

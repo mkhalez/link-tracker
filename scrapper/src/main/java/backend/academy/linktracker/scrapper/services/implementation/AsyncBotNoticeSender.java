@@ -39,7 +39,7 @@ public class AsyncBotNoticeSender extends BotNoticeSender {
             .setTypeOfIssue(lastUpdateActivity.getType())
             .build();
 
-        kafkaTemplate.send(kafkaProperties.getTopicName(), String.valueOf(linkId), linkUpdate);
+        kafkaTemplate.send(kafkaProperties.getTopicName(), linkUpdate);
     }
 
     @Override
