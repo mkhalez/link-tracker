@@ -43,12 +43,10 @@ spring:
       acks: all
       batch.size: 1024
       linger.ms: 10000
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: backend.academy.linktracker.scrapper.domain.serialization.KafkaDtoSerializer
 
 
 app:
-  notice-communication: message-broker
+  notice-communication: message-broker # synchronized-communication
   stackoverflow:
     key: ${STACKOVERFLOW_KEY}
     access-token: ${STACKOVERFLOW_ACCESS_KEY}

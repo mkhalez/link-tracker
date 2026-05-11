@@ -29,7 +29,7 @@ public class LastUpdateGitHubActivity implements LastUpdate {
     }
 
     public void setBody(String description) {
-        if (description.length() <= 200) {
+        if (description == null || description.length() <= 200) {
             this.body = description;
         } else {
             this.body = description.substring(FIRST_DESCRIPTION_INDEX, LAST_DESCRIPTION_INDEX) + "...";

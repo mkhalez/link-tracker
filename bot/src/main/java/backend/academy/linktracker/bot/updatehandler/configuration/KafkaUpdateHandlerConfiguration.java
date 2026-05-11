@@ -1,12 +1,17 @@
-package backend.academy.linktracker.bot.service.configuration;
+package backend.academy.linktracker.bot.updatehandler.configuration;
 
 import backend.academy.linktracker.bot.domain.LinkUpdateDeserialization;
+import backend.academy.linktracker.bot.service.telegram.SenderMessage;
+import backend.academy.linktracker.bot.updatehandler.AsynchronizedUpdateHandler;
+import backend.academy.linktracker.bot.updatehandler.MessageFormater;
+import backend.academy.linktracker.bot.updatehandler.SynchronizedUpdateHandler;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.RoundRobinAssignor;
 import org.apache.kafka.common.serialization.Deserializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,8 +28,8 @@ import java.util.function.Consumer;
 
 @Configuration
 @RequiredArgsConstructor
-public class KafkaProducerConfiguration {
-    private static final String CONSUMER_GROUP_NAME = "bot-services2";
+public class KafkaUpdateHandlerConfiguration {
+    private static final String CONSUMER_GROUP_NAME = "bot-services";
     private final KafkaProperties kafkaProperties;
 
     private <T>ConsumerFactory<String, T> consumerFactory(Class<? extends Deserializer<T>> deserializerClass,
@@ -42,12 +47,13 @@ public class KafkaProducerConfiguration {
     }
 
     @Bean("defaultConsumerFactory")
+    @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
     public KafkaListenerContainerFactory<ConcurrentMessageListenerContainer<String, LinkUpdate>> defaultConsumerFactory() {
         var factory = new ConcurrentKafkaListenerContainerFactory<String, LinkUpdate>();
-        factory.setConsumerFactory(consumerFactory(LinkUpdateDeserialization.class, props -> {
-            props.put(ConsumerConfig.GROUP_ID_CONFIG, CONSUMER_GROUP_NAME);
-            props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-        }));
+        factory.setConsumerFactory(consumerFactory(
+            LinkUpdateDeserialization.class,
+            props -> props.put(ConsumerConfig.GROUP_ID_CONFIG, CONSUMER_GROUP_NAME)
+        ));
 
         factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL);
         factory.setCommonErrorHandler(new CommonLoggingErrorHandler());
@@ -55,5 +61,17 @@ public class KafkaProducerConfiguration {
         factory.setConcurrency(3);
 
         return factory;
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
+    public AsynchronizedUpdateHandler createAsynchronizedUpdateHandler(SenderMessage senderMessage, MessageFormater messageFormater) {
+        return new AsynchronizedUpdateHandler(senderMessage, messageFormater);
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "synchronized-communication")
+    public SynchronizedUpdateHandler createSynchronizedUpdateHandler(SenderMessage senderMessage, MessageFormater messageFormater) {
+        return new SynchronizedUpdateHandler(senderMessage, messageFormater);
     }
 }

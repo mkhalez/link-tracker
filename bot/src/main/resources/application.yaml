@@ -34,6 +34,7 @@ spring:
     name: bot
 
 app:
+  notice-communication: message-broker # synchronized-communication
   telegram:
     url: https://api.telegram.org/bot
     token: ${TELEGRAM_TOKEN}

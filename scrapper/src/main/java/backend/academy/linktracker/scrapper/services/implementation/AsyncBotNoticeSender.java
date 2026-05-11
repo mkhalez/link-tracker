@@ -3,24 +3,21 @@ package backend.academy.linktracker.scrapper.services.implementation;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
-import backend.academy.linktracker.scrapper.infrastructure.configuration.KafkaTopicConfig;
-import backend.academy.linktracker.scrapper.properties.KafkaProperties;
+import backend.academy.linktracker.scrapper.properties.KafkaTopicProperties;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.services.BotNoticeSender;
-import backend.academy.linktracker.scrapper.services.NoticeSender;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Service;
 import java.net.URI;
 import java.util.List;
 
 public class AsyncBotNoticeSender extends BotNoticeSender {
     private final KafkaTemplate<String, LinkUpdate> kafkaTemplate;
-    private final KafkaProperties kafkaProperties;
+    private final KafkaTopicProperties kafkaProperties;
 
     public AsyncBotNoticeSender(KafkaTemplate<String, LinkUpdate> kafkaTemplate,
                                 SubscriptionRepository subscriptionRepository,
                                 RepositoryProperties repositoryProperties,
-                                KafkaProperties kafkaProperties) {
+                                KafkaTopicProperties kafkaProperties) {
         super(subscriptionRepository, repositoryProperties);
         this.kafkaTemplate = kafkaTemplate;
         this.kafkaProperties = kafkaProperties;
@@ -42,7 +39,7 @@ public class AsyncBotNoticeSender extends BotNoticeSender {
             .setTypeOfIssue(lastUpdateActivity.getType())
             .build();
 
-        kafkaTemplate.send(kafkaProperties.getTopicName(), linkUpdate);
+        kafkaTemplate.send(kafkaProperties.getTopicName(), String.valueOf(linkId), linkUpdate);
     }
 
     @Override
