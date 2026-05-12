@@ -58,4 +58,10 @@ public class StackoverflowProperties {
 
     @NotEmpty
     private String commentFilter;
+
+    @NotEmpty
+    private String titleFilterName;
+
+    @NotEmpty
+    private String titleFilter;
 }

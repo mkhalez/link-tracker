@@ -50,6 +50,8 @@ app:
     answer-filter: "!)qYyqP0KwU_96lzlxJ7X"
     comment-filter-name: comment-filter-name
     comment-filter: "!0Wd9Vj32AKafXyf(kSRA7e7jt"
+    title-filter-name: title-filter-name
+    title-filter: "!Oev7Wy_R1Vb9or0EEFfw6Z7_haAUEpdkUj-Mtp48isd"
 
   github:
     token: ${GITHUB_TOKEN}
@@ -74,6 +76,7 @@ app:
     implementation: orm
     chats-limit: 5
     links-limit: 5
+    max-page-number: 100000
 
 logging:
   level:

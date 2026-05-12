@@ -94,18 +94,18 @@ public class ScrapperIntegrationTest {
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("""
-            [
-              {
-                "title": "Found a bug in scheduler",
-                "created_at": "2026-04-26T10:00:00Z",
-                "body": "The software developer decided to write a very long description for this specific task to ensure that the character limit was exceeded. It is important to test how the system handles longer senten...",
-                "user": {
-                  "login": "mkh-alez"
-                },
-                "pull_request": null
-              }
-            ]
-            """))
+                            [
+                              {
+                                "title": "Found a bug in scheduler",
+                                "created_at": "2026-04-26T10:00:00Z",
+                                "body": "The software developer decided to write a very long description for this specific task to ensure that the character limit was exceeded. It is important to test how the system handles longer senten...",
+                                "user": {
+                                  "login": "mkh-alez"
+                                },
+                                "pull_request": null
+                              }
+                            ]
+                            """))
                 .willSetStateTo("No More Updates"));
 
         stubFor(get(urlPathMatching("/mkhalez/testbot/issues"))
@@ -127,8 +127,9 @@ public class ScrapperIntegrationTest {
         LinkUpdate linkUpdate = captor.getValue();
 
         assertThat(linkUpdate.getDescriptionPreview())
-                .isEqualTo(
-                        "The software developer decided to write a very long description for this specific task to ensure that the character limit was exceeded. It is important to test how the system handles longer senten...");
+                .isEqualTo("The software developer decided to write a very long description for this specific task to"
+                        + " ensure that the character limit was exceeded. It is important to test how the system"
+                        + " handles longer senten...");
         assertThat(linkUpdate.getUrl()).isEqualTo("https://github.com/mkhalez/testbot");
         assertThat(linkUpdate.getTypeOfIssue()).isEqualTo("issue");
         assertThat(linkUpdate.getTgChatIdsList().size()).isEqualTo(1);
@@ -149,9 +150,26 @@ public class ScrapperIntegrationTest {
         subscriptionRepository.addSubscription(1, uri);
         tagRepository.addTags(tags, uri, 1);
 
-        stubFor(get(urlPathMatching("/12345678/answers"))
+        stubFor(get(urlPathMatching("/12345678"))
                 .inScenario(scenarioName)
                 .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                            {
+                                "items": [
+                                    {
+                                        "title": "Conflict between &quot;Approachable concurrency&quot; vs &quot;nonisolated(nonsending) by Default&quot; vs &quot;Default actor isolation&quot; settings in Xcode"
+                                    }
+                                ]
+                            }
+                            """))
+                .willSetStateTo("Get Answers"));
+
+        stubFor(get(urlPathMatching("/12345678/answers"))
+                .inScenario(scenarioName)
+                .whenScenarioStateIs("Get Answers")
                 .withQueryParam("site", matching(".*"))
                 .withQueryParam("key", matching(".*"))
                 .withQueryParam("pagesize", matching(".*"))
@@ -164,19 +182,19 @@ public class ScrapperIntegrationTest {
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("""
-                {
-                  "items": [
-                    {
-                      "title": "How to fix bug",
-                      "owner": {
-                        "display_name": "mkh-alez"
-                      },
-                      "creation_date": 1745664000,
-                      "body": "The software developer decided to write a very long answer for this specific question to ensure that the character limit was exceeded. It is important to test how the system handles longer senten..."
-                    }
-                  ]
-                }
-                """))
+                            {
+                              "items": [
+                                {
+                                  "title": "How to fix bug",
+                                  "owner": {
+                                    "display_name": "mkh-alez"
+                                  },
+                                  "creation_date": 1745664000,
+                                  "body": "The software developer decided to write a very long answer for this specific question to ensure that the character limit was exceeded. It is important to test how the system handles longer senten..."
+                                }
+                              ]
+                            }
+                            """))
                 .willSetStateTo("No More Answers"));
 
         stubFor(get(urlPathMatching("/12345678/answers"))
@@ -186,20 +204,20 @@ public class ScrapperIntegrationTest {
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("""
-                {
-                  "items": []
-                }
-                """)));
+                            {
+                              "items": []
+                            }
+                            """)));
 
         stubFor(get(urlPathMatching("/12345678/comments"))
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("""
-                {
-                  "items": []
-                }
-                """)));
+                            {
+                              "items": []
+                            }
+                            """)));
 
         when(botServiceBlockingStub.updateBot(captor.capture())).thenReturn(Empty.getDefaultInstance());
 
@@ -213,8 +231,9 @@ public class ScrapperIntegrationTest {
         LinkUpdate linkUpdate = captor.getValue();
 
         assertThat(linkUpdate.getDescriptionPreview())
-                .isEqualTo(
-                        "The software developer decided to write a very long answer for this specific question to ensure that the character limit was exceeded. It is important to test how the system handles longer senten...");
+                .isEqualTo("The software developer decided to write a very long answer for this specific question to"
+                        + " ensure that the character limit was exceeded. It is important to test how the system"
+                        + " handles longer senten...");
         assertThat(linkUpdate.getUrl()).isEqualTo("https://stackoverflow.com/questions/12345678/how-to-fix-bug");
         assertThat(linkUpdate.getTypeOfIssue()).isEqualTo("вопрос");
         assertThat(linkUpdate.getTgChatIdsList().size()).isEqualTo(1);
@@ -239,10 +258,10 @@ public class ScrapperIntegrationTest {
                         .withStatus(503)
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("""
-                {
-                  "message": "Service Unavailable"
-                }
-                """)));
+                            {
+                              "message": "Service Unavailable"
+                            }
+                            """)));
 
         when(botServiceBlockingStub.failUpdateLink(captor.capture())).thenReturn(Empty.getDefaultInstance());
 

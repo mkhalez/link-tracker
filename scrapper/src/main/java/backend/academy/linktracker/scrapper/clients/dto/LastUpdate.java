@@ -12,4 +12,6 @@ public interface LastUpdate {
     String getPreviewText();
 
     String getType();
+
+    void setTitle(String title);
 }

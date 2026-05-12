@@ -50,7 +50,8 @@ public class ClientConfig {
                         properties.getOrderName(), properties.getOrder(),
                         properties.getSortName(), properties.getSort(),
                         properties.getCommentFilterName(), properties.getCommentFilter(),
-                        properties.getAnswerFilterName(), properties.getAnswerFilter()))
+                        properties.getAnswerFilterName(), properties.getAnswerFilter(),
+                        properties.getTitleFilterName(), properties.getTitleFilter()))
                 .build();
 
         RestClientAdapter adapter = RestClientAdapter.create(restClient);

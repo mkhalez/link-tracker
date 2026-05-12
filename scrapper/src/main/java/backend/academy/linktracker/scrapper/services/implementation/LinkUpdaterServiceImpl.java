@@ -33,14 +33,12 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final Executor linkUpdateExecutor;
     ThreadPullProperties threadPullProperties;
 
-    private static final Pattern githubPatter = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
+    private static final Pattern githubPattern = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
     private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
     private static final int START_PAGE = 1;
     private static final String ANSWER_TYPE = "вопрос";
     private static final String COMMENT_TYPE = "комментарий";
-    private String currentTitleOfStackOverflowQuestion = "не указано";
-    private static final int INDEX_OF_FIRST_ELEMENT = 0;
     private static final boolean SUCCESS_LINK_PROCESS = true;
     private static final boolean FAIL_LINK_PROCESS = false;
 
@@ -82,8 +80,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                                 log.atError()
                                         .addKeyValue("action", "fail to get response from external service")
                                         .addKeyValue("link", link)
+                                        .setCause(ex)
                                         .log();
-                                ex.printStackTrace();
 
                                 noticeSender.sendNoticeAboutSuccessfulOperation(
                                         linkDomain.getId(), linkDomain.getLink(), null, FAIL_LINK_PROCESS);
@@ -112,12 +110,31 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
         int currentPage = START_PAGE;
         OffsetDateTime newLastCreatedTime = null;
+
+        String currentTitle = null;
+        var stackOverflowMatcher = stackoverflowPattern.matcher(link);
+        if (stackOverflowMatcher.find()) {
+            String id = stackOverflowMatcher.group("id");
+            currentTitle = stackOverflowClient
+                    .getTitleOfQuestion(id)
+                    .items()
+                    .getFirst()
+                    .title();
+        }
+
         while (true) {
             List<? extends LastUpdate> dateOfLastResourceUpdateList =
                     fetchUpdate(link, dateOfLastCreateFromDb, currentPage);
 
             if (dateOfLastResourceUpdateList.isEmpty())
                 return new LinkWithUpdateDate(link, Optional.ofNullable(newLastCreatedTime));
+
+            if (currentTitle != null) {
+                String finalCurrentTitle = currentTitle;
+                dateOfLastResourceUpdateList.stream()
+                        .filter(u -> u.getTitle() == null)
+                        .forEach(u -> u.setTitle(finalCurrentTitle));
+            }
 
             List<? extends LastUpdate> toNoticeUserList = dateOfLastResourceUpdateList.stream()
                     .filter(item -> dateOfLastCreateFromDb.isBefore(item.getCreationDate()))
@@ -135,7 +152,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
     private List<? extends LastUpdate> fetchUpdate(String link, OffsetDateTime dateOfLastCreateFromDb, int page) {
         Matcher stackOverlowMatcher = stackoverflowPattern.matcher(link);
-        Matcher gitHubMather = githubPatter.matcher(link);
+        Matcher gitHubMather = githubPattern.matcher(link);
 
         if (stackOverlowMatcher.find()) {
             List<? extends LastUpdate> data =
@@ -172,14 +189,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                 .getLastCommentUpdate(id, page, dateOfLastCreateFromDb.toEpochSecond())
                 .items();
 
-        if (!answerData.isEmpty())
-            currentTitleOfStackOverflowQuestion =
-                    answerData.get(INDEX_OF_FIRST_ELEMENT).getTitle();
         answerData.forEach(data -> data.setType(ANSWER_TYPE));
-        commentData.forEach(data -> {
-            data.setType(COMMENT_TYPE);
-            data.setTitle(currentTitleOfStackOverflowQuestion);
-        });
+        commentData.forEach(data -> data.setType(COMMENT_TYPE));
 
         answerData.addAll(commentData);
 
