@@ -44,6 +44,7 @@ spring:
       batch.size: 20
       linger.ms: 10
       schema.registry.url: "http://localhost:8087"
+      value.subject.name.strategy: "io.confluent.kafka.serializers.subject.TopicRecordNameStrategy"
 
 
 app:
