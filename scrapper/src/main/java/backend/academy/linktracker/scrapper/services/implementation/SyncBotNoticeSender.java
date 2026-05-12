@@ -26,35 +26,6 @@ public class SyncBotNoticeSender extends BotNoticeSender {
         this.botServiceBlockingStub = botServiceBlockingStub;
     }
 
-    public void sendNoticeAboutSuccessfulOperation(
-            long linkId, URI uri, LastUpdate lastUpdateResourceActivity, boolean isSuccessful) {
-        int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
-
-        int count = 0;
-        while (count < repositoryProperties.maxPageNumber()) {
-            SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribersOfLink(
-                    lastProcessIdentifier, repositoryProperties.chatsLimit(), linkId);
-
-            List<Long> chatsIdToNotice = subscribersBatch.chatIds();
-            lastProcessIdentifier = subscribersBatch.lastProcessIdentifier();
-
-            if (chatsIdToNotice.isEmpty()) return;
-
-            if (isSuccessful) {
-                successRequestToBot(linkId, uri, chatsIdToNotice, lastUpdateResourceActivity);
-            } else {
-                failRequestToBot(linkId, uri, chatsIdToNotice);
-            }
-
-            log.atInfo()
-                    .addKeyValue("action", "request to bot")
-                    .addKeyValue("link", uri.toString())
-                    .log();
-
-            count++;
-        }
-    }
-
     @Override
     protected void failRequestToBot(long linkId, URI uri, List<Long> chatIds) {
         String link = uri.toString();

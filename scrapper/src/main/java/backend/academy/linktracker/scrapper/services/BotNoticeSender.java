@@ -37,7 +37,8 @@ public abstract class BotNoticeSender implements NoticeSender {
         long linkId, URI uri, LastUpdate lastUpdateResourceActivity, boolean isSuccessful) {
         int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
-        while (true) {
+        int count = 0;
+        while (count < repositoryProperties.maxPageNumber()) {
             SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribersOfLink(
                 lastProcessIdentifier, repositoryProperties.chatsLimit(), linkId);
 
@@ -56,6 +57,8 @@ public abstract class BotNoticeSender implements NoticeSender {
                 .addKeyValue("action", "request to bot")
                 .addKeyValue("link", uri.toString())
                 .log();
+
+            count++;
         }
     }
 }

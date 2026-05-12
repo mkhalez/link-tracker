@@ -1,6 +1,8 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
+import backend.academy.linktracker.grpc.bot.FailLinkUpdate;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
+import backend.academy.linktracker.infrastructure.avro.FailLinkUpdateAvro;
 import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
 import backend.academy.linktracker.infrastructure.avro.LinkUpdateAvro;
@@ -45,6 +47,13 @@ public class AsyncBotNoticeSender extends BotNoticeSender {
 
     @Override
     protected void failRequestToBot(long linkId, URI uri, List<Long> chatIds) {
+        String link = uri.toString();
+        FailLinkUpdateAvro failLinkUpdate = FailLinkUpdateAvro.newBuilder()
+            .setId(linkId)
+            .setUrl(link)
+            .setTgChatIds(chatIds)
+            .build();
 
+        kafkaTemplate.send(kafkaProperties.getTopicName(), failLinkUpdate);
     }
 }

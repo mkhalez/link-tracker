@@ -49,8 +49,8 @@ public class KafkaUpdateHandlerConfiguration {
 
     @Bean("defaultConsumerFactory")
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
-    public KafkaListenerContainerFactory<ConcurrentMessageListenerContainer<String, LinkUpdateAvro>> defaultConsumerFactory() {
-        var factory = new ConcurrentKafkaListenerContainerFactory<String, LinkUpdateAvro>();
+    public KafkaListenerContainerFactory<ConcurrentMessageListenerContainer<String, Object>> defaultConsumerFactory() {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, Object>();
         factory.setConsumerFactory(consumerFactory(
             props -> props.put(ConsumerConfig.GROUP_ID_CONFIG, CONSUMER_GROUP_NAME)
         ));
