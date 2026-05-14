@@ -8,11 +8,17 @@ import backend.academy.linktracker.bot.updatehandler.SynchronizedUpdateHandler;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.infrastructure.avro.LinkUpdateAvro;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
+import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import lombok.RequiredArgsConstructor;
+import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.RoundRobinAssignor;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.Deserializer;
+import org.apache.kafka.common.serialization.Serializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
@@ -21,10 +27,14 @@ import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.config.KafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.CommonLoggingErrorHandler;
 import org.springframework.kafka.listener.ConcurrentMessageListenerContainer;
 import org.springframework.kafka.listener.ContainerProperties;
+import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -55,7 +65,7 @@ public class KafkaUpdateHandlerConfiguration {
             props -> props.put(ConsumerConfig.GROUP_ID_CONFIG, CONSUMER_GROUP_NAME)
         ));
 
-        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL);
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
         factory.setCommonErrorHandler(new CommonLoggingErrorHandler());
         factory.setAutoStartup(true);
         factory.setConcurrency(3);
@@ -67,6 +77,23 @@ public class KafkaUpdateHandlerConfiguration {
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
     public AsynchronizedUpdateHandler createAsynchronizedUpdateHandler(SenderMessage senderMessage, MessageFormater messageFormater) {
         return new AsynchronizedUpdateHandler(senderMessage, messageFormater);
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
+    public KafkaTemplate<String, Object> dlqKafkaTemplate(KafkaProperties properties) {
+        var props = properties.buildProducerProperties();
+
+        Map<Class<?>, Serializer<?>> delegates = new HashMap<>();
+        delegates.put(byte[].class, new ByteArraySerializer());
+        delegates.put(Object.class, new KafkaAvroSerializer());
+        DelegatingByTypeSerializer valueSerializer = new DelegatingByTypeSerializer(delegates, true);
+
+        var factory = new DefaultKafkaProducerFactory<String , Object>(
+            props,
+            new StringSerializer(),
+            valueSerializer);
+        return new KafkaTemplate<>(factory);
     }
 
     @Bean

@@ -5,12 +5,18 @@ import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.infrastructure.avro.FailLinkUpdateAvro;
 import backend.academy.linktracker.infrastructure.avro.LinkUpdateAvro;
 import com.google.protobuf.Empty;
+import jakarta.xml.bind.ValidationException;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.BackOff;
 import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.TopicSuffixingStrategy;
 import org.springframework.kafka.support.Acknowledgment;
+import org.springframework.kafka.support.serializer.DeserializationException;
+import javax.sql.rowset.serial.SerialException;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -18,28 +24,34 @@ import org.springframework.kafka.support.Acknowledgment;
     containerFactory = "defaultConsumerFactory",
     topics = {"${kafka.topics.notification-topic.topic-name}"}
 )
+@RetryableTopic(
+    backOff = @BackOff(delayString = "${kafka.topics.retry-policy.backoff.delay}",
+    multiplierString = "${kafka.topics.retry-policy.backoff.multiplier}"),
+    attempts = "${kafka.topics.retry-policy.attempts}",
+    kafkaTemplate = "dlqKafkaTemplate",
+    topicSuffixingStrategy = TopicSuffixingStrategy.SUFFIX_WITH_DELAY_VALUE,
+    exclude = {SerialException.class, ValidationException.class, NullPointerException.class, DeserializationException.class}
+)
 public class AsynchronizedUpdateHandler {
     private final SenderMessage senderMessage;
     private final MessageFormater messageFormater;
     private static final String ERROR_OF_PROCESS_LINK = "ошибка при обработки ссылки: ";
 
     @KafkaHandler
-    public void consumeLinkUpdate(LinkUpdateAvro request, Acknowledgment acknowledgment) {
+    public void consumeLinkUpdate(LinkUpdateAvro request) {
         request.getTgChatIds().forEach(id -> senderMessage.send(id, messageFormater.createFormattedText(request)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
 
-        acknowledgment.acknowledge();
     }
 
     @KafkaHandler
-    public void consumeFailLinkUpdate(FailLinkUpdateAvro request, Acknowledgment acknowledgment) {
+    public void consumeFailLinkUpdate(FailLinkUpdateAvro request) {
         String response = ERROR_OF_PROCESS_LINK + request.getUrl();
         request.getTgChatIds().forEach(id -> senderMessage.send(id, response));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
 
-        acknowledgment.acknowledge();
     }
 
 }
