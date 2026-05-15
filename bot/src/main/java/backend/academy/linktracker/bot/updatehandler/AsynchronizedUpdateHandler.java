@@ -1,10 +1,12 @@
 package backend.academy.linktracker.bot.updatehandler;
 
+import backend.academy.linktracker.bot.infrastructure.exception.TelegramSenderException;
 import backend.academy.linktracker.bot.service.telegram.SenderMessage;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.infrastructure.avro.FailLinkUpdateAvro;
 import backend.academy.linktracker.infrastructure.avro.LinkUpdateAvro;
 import com.google.protobuf.Empty;
+import com.pengrad.telegrambot.TelegramException;
 import jakarta.xml.bind.ValidationException;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import org.springframework.kafka.retrytopic.TopicSuffixingStrategy;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.kafka.support.serializer.DeserializationException;
 import javax.sql.rowset.serial.SerialException;
+import java.net.SocketTimeoutException;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -30,7 +33,7 @@ import javax.sql.rowset.serial.SerialException;
     attempts = "${kafka.topics.retry-policy.attempts}",
     kafkaTemplate = "dlqKafkaTemplate",
     topicSuffixingStrategy = TopicSuffixingStrategy.SUFFIX_WITH_DELAY_VALUE,
-    exclude = {SerialException.class, ValidationException.class, NullPointerException.class, DeserializationException.class}
+    include = TelegramSenderException.class
 )
 public class AsynchronizedUpdateHandler {
     private final SenderMessage senderMessage;
@@ -39,16 +42,15 @@ public class AsynchronizedUpdateHandler {
 
     @KafkaHandler
     public void consumeLinkUpdate(LinkUpdateAvro request) {
-        request.getTgChatIds().forEach(id -> senderMessage.send(id, messageFormater.createFormattedText(request)));
+        request.getTgChatIds().forEach(id -> senderMessage.synSend(id, messageFormater.createFormattedText(request)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
-
     }
 
     @KafkaHandler
     public void consumeFailLinkUpdate(FailLinkUpdateAvro request) {
         String response = ERROR_OF_PROCESS_LINK + request.getUrl();
-        request.getTgChatIds().forEach(id -> senderMessage.send(id, response));
+        request.getTgChatIds().forEach(id -> senderMessage.synSend(id, response));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
 

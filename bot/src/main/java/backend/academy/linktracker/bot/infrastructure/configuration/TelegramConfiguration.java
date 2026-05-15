@@ -2,17 +2,27 @@ package backend.academy.linktracker.bot.infrastructure.configuration;
 
 import backend.academy.linktracker.bot.properties.TelegramProperties;
 import com.pengrad.telegrambot.TelegramBot;
+import okhttp3.OkHttpClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import java.util.concurrent.TimeUnit;
 
 @Configuration
 public class TelegramConfiguration {
 
     @Bean
     public TelegramBot telegramBot(TelegramProperties properties) {
+        var client = new  OkHttpClient.Builder()
+            .connectTimeout(10000, TimeUnit.MILLISECONDS)
+            .writeTimeout(10000, TimeUnit.MILLISECONDS)
+            .readTimeout(10000, TimeUnit.MILLISECONDS)
+            .build();
+
+
         var builder = new TelegramBot.Builder(properties.getToken())
                 .apiUrl(properties.getUrl())
-                .updateListenerSleep(properties.getUpdateListenerSleep().toMillis());
+                .updateListenerSleep(properties.getUpdateListenerSleep().toMillis())
+            .okHttpClient(client);
 
         if (properties.isDebug()) {
             builder.debug();

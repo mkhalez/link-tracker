@@ -84,15 +84,21 @@ public class KafkaUpdateHandlerConfiguration {
     public KafkaTemplate<String, Object> dlqKafkaTemplate(KafkaProperties properties) {
         var props = properties.buildProducerProperties();
 
+
         Map<Class<?>, Serializer<?>> delegates = new HashMap<>();
         delegates.put(byte[].class, new ByteArraySerializer());
         delegates.put(Object.class, new KafkaAvroSerializer());
-        DelegatingByTypeSerializer valueSerializer = new DelegatingByTypeSerializer(delegates, true);
 
-        var factory = new DefaultKafkaProducerFactory<String , Object>(
+        DelegatingByTypeSerializer delegatingByTypeSerializer = new DelegatingByTypeSerializer(delegates, true);
+//        props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+//        props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
+
+        var factory = new DefaultKafkaProducerFactory<String, Object>(
             props,
             new StringSerializer(),
-            valueSerializer);
+            delegatingByTypeSerializer
+        );
+
         return new KafkaTemplate<>(factory);
     }
 

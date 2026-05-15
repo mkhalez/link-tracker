@@ -11,6 +11,7 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.request.SetMyCommands;
 import jakarta.annotation.PostConstruct;
+import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -100,15 +101,20 @@ public class CommandDispatcher {
 
     @PostConstruct
     private void init() {
-        if (Arrays.stream(environment.getActiveProfiles()).toList().contains("test")) {
-            return;
-        }
-        BotCommand[] botCommands = handlers.values().stream()
+        try{
+            if (Arrays.stream(environment.getActiveProfiles()).toList().contains("test")) {
+                return;
+            }
+            BotCommand[] botCommands = handlers.values().stream()
                 .map(handler -> new BotCommand(handler.getCommand(), handler.getDescription()))
                 .toList()
                 .toArray(new BotCommand[0]);
 
-        SetMyCommands setMyCommands = new SetMyCommands(botCommands);
-        bot.execute(setMyCommands);
+            SetMyCommands setMyCommands = new SetMyCommands(botCommands);
+            bot.execute(setMyCommands);
+        } catch (RuntimeException e) {
+            log.atError().setCause(e).log();
+        }
+
     }
 }
