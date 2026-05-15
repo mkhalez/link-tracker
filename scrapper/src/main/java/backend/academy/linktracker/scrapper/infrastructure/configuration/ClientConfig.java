@@ -21,6 +21,10 @@ public class ClientConfig {
                 .defaultHeader(properties.getAcceptName(), properties.getAcceptValue())
                 .defaultHeader(properties.getAuthorizationName(), properties.getAuthorizationValue())
                 .defaultHeader(properties.getGithubApiName(), properties.getGithubApiValue())
+                .defaultUriVariables(Map.of(
+                        properties.getPerPageName(), properties.getPerPage(),
+                        properties.getSortName(), properties.getSort(),
+                        properties.getDirectionName(), properties.getDirection()))
                 .build();
 
         RestClientAdapter adapter = RestClientAdapter.create(restClient);
@@ -41,7 +45,13 @@ public class ClientConfig {
         RestClient restClient = builder.baseUrl(properties.getUrl())
                 .defaultUriVariables(Map.of(
                         properties.getNameKeyParameter(), properties.getKey(),
-                        properties.getNameSiteParameter(), properties.getSite()))
+                        properties.getNameSiteParameter(), properties.getSite(),
+                        properties.getPageSizeName(), properties.getPageSize(),
+                        properties.getOrderName(), properties.getOrder(),
+                        properties.getSortName(), properties.getSort(),
+                        properties.getCommentFilterName(), properties.getCommentFilter(),
+                        properties.getAnswerFilterName(), properties.getAnswerFilter(),
+                        properties.getTitleFilterName(), properties.getTitleFilter()))
                 .build();
 
         RestClientAdapter adapter = RestClientAdapter.create(restClient);

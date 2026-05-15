@@ -36,10 +36,23 @@ app:
   stackoverflow:
     key: ${STACKOVERFLOW_KEY}
     access-token: ${STACKOVERFLOW_ACCESS_KEY}
-    url: https://api.stackexchange.com/2.3/
+    url: https://api.stackexchange.com/2.3/questions
     site: stackoverflow.com
     name-site-parameter: site
     name-key-parameter: key
+    pagesize-name: pagesize
+    pagesize: 2
+    order-name: order
+    order: asc
+    sort-name: sort
+    sort: creation
+    answer-filter-name: answer-filter-name
+    answer-filter: "!)qYyqP0KwU_96lzlxJ7X"
+    comment-filter-name: comment-filter-name
+    comment-filter: "!0Wd9Vj32AKafXyf(kSRA7e7jt"
+    title-filter-name: title-filter-name
+    title-filter: "!Oev7Wy_R1Vb9or0EEFfw6Z7_haAUEpdkUj-Mtp48isd"
+
   github:
     token: ${GITHUB_TOKEN}
     accept-name: Accept
@@ -49,12 +62,21 @@ app:
     github-api-name: X-GitHub-Api-Version
     github-api-value: 2022-11-28
     base-url: https://api.github.com/repos/
+    per-page-name: per_page
+    per_page: 2
+    sort-name: sort
+    sort: created
+    direction-name: direction
+    direction: asc
   scheduler:
     interval: 5s
+    core-pool-size: 4
+    max-pool-size: 4
   repository:
     implementation: orm
     chats-limit: 5
     links-limit: 5
+    max-page-number: 100000
 
 logging:
   level:

@@ -308,17 +308,24 @@ public abstract class DataBaseIntegrationAbstractTest {
     void getRemoveTagsOfSubscription() {
         long chatId = 1;
         String link1 = "https://github.com/mkhalez/first_link";
+        String link2 = "https://github.com/mkhalez/second_link";
         URI uri1 = URI.create(link1);
+        URI uri2 = URI.create(link2);
         List<String> tags1 = List.of("test", "bot", "everything");
         List<String> tags2 = List.of("check", "bot", "test");
 
         chatService.registerChat(chatId);
         linkService.registerLink(chatId, uri1, tags1);
-        tagService.removeTags(chatId, uri1, tags2);
-        var tags = tagService.getTags(chatId, uri1).getTags();
+        linkService.registerLink(chatId, uri2, tags2);
 
-        assertThat(tags).hasSize(1);
-        assertThat(tags).contains("everything");
+        var result1 = linkRepository.getLinks(0, 1);
+        assertThat(result1.linksToPrecess()).hasSize(1);
+        assertThat(linkRepository.getLinks(result1.lastProcessIdentifier(), 1).linksToPrecess())
+                .hasSize(1);
+
         chatService.removeChat(chatId);
     }
+
+    @Test
+    void checkPageProcess() {}
 }

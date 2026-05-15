@@ -7,4 +7,6 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app.repository")
 @Validated
 public record RepositoryProperties(
-        @Positive int chatsLimit, @Positive int linksLimit) {}
+        @Positive int chatsLimit,
+        @Positive int linksLimit,
+        @Positive int maxPageNumber) {}

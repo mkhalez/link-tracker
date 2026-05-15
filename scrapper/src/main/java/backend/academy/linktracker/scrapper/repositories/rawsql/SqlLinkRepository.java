@@ -123,7 +123,8 @@ public class SqlLinkRepository implements LinkRepository {
         BatchPreparedStatementSetter batchPreparedStatementSetter = new BatchPreparedStatementSetter() {
             @Override
             public void setValues(PreparedStatement ps, int i) throws SQLException {
-                OffsetDateTime newUpdateDate = linksWithUpdateDate.get(i).dateOfLastUpdate();
+                OffsetDateTime newUpdateDate =
+                        linksWithUpdateDate.get(i).dateOfLastUpdate().orElseThrow();
                 String link = linksWithUpdateDate.get(i).link().toString();
 
                 ps.setObject(1, newUpdateDate);

@@ -57,7 +57,9 @@ public class BlackBoxIntegrationTest {
         LinkUpdate linkUpdate = LinkUpdate.newBuilder()
                 .setId(1)
                 .setUrl("https://github.com/mkhalez/testbot/")
-                .setDescription("dfsfs")
+                .setTitle("title")
+                .setUserName("someone")
+                .setDescriptionPreview("something")
                 .addAllTgChatIds(new ArrayList<>())
                 .build();
         var result = botServiceBlockingStub.updateBot(linkUpdate);
