@@ -13,6 +13,8 @@ public interface LinkRepository {
 
     void changeDateOfUpdate(List<LinkWithUpdateDate> linksWithUpdateDate);
 
+    void changeDateOfUpdate(LinkWithUpdateDate linkWithUpdateDate);
+
     LinkDomain getLinkInformation(URI link, long chatId);
 
     void addLink(URI link, OffsetDateTime dateOfLastUpdate);

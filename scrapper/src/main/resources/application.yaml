@@ -85,7 +85,12 @@ app:
     direction-name: direction
     direction: asc
   scheduler:
-    interval: 2s
+    pooling.external.service:
+      delay: 2s
+      initial-delay: 2s
+    pooling.database:
+      delay: 2s
+      initial-delay: 2s
     core-pool-size: 4
     max-pool-size: 4
   repository:
@@ -93,6 +98,22 @@ app:
     chats-limit: 5
     links-limit: 5
     max-page-number: 100000
+  pooling:
+    max-page-number-external-service: 10000
+    max-page-number-links: 1000000
+  sender:
+    grpc-timeout: 2000
+    kafka-timeout: 2000
+  processer.event:
+    max-attempts: 3
+    retry-second: 2
+    max-page-number: 100000
+    event-limit: 5
+  notification-event:
+    pending-status: PENDING
+    error-status: ERROR
+    fail-message-type: FAIL
+    success-message-type: SUCCESS
 
 logging:
   level:
@@ -109,6 +130,7 @@ kafka:
       topic-name: notification-events
       partitions: 3
       replicas: 3
+
 
 
 

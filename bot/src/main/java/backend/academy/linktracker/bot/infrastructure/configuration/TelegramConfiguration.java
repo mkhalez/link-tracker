@@ -13,9 +13,9 @@ public class TelegramConfiguration {
     @Bean
     public TelegramBot telegramBot(TelegramProperties properties) {
         var client = new  OkHttpClient.Builder()
-            .connectTimeout(10000, TimeUnit.MILLISECONDS)
-            .writeTimeout(10000, TimeUnit.MILLISECONDS)
-            .readTimeout(10000, TimeUnit.MILLISECONDS)
+            .connectTimeout(properties.getConnectionTimeOut(), TimeUnit.MILLISECONDS)
+            .writeTimeout(properties.getWriteTimeOut(), TimeUnit.MILLISECONDS)
+            .readTimeout(properties.getReadTimeOut(), TimeUnit.MILLISECONDS)
             .build();
 
 

@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 public class LinkUpdateScheduler {
     private LinkUpdaterService linkUpdaterService;
 
-    @Scheduled(fixedDelayString = "${app.scheduler.interval}", initialDelay = 1000)
+    @Scheduled(fixedDelayString = "${app.scheduler.pooling.external.service.delay}",
+        initialDelayString = "${app.scheduler.pooling.external.service.initial-delay}")
     public void update() {
         linkUpdaterService.update();
     }

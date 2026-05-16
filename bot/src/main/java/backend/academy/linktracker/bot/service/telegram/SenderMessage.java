@@ -37,15 +37,11 @@ public class SenderMessage {
         SendMessage message = new SendMessage(chatId, text);
         message.setParseMode(ParseMode.HTML);
 
-        BaseResponse response = null;
+        SendResponse response = null;
         try{
             response = bot.execute(message);
-            log.atInfo()
-                .addKeyValue("chat_id", chatId)
-                .addKeyValue("text to send", text)
-                .addKeyValue("telegram_ok", response.isOk())
-                .addKeyValue("telegram_description", response.description())
-                .log("telegram request processed successfully");
+
+            logTelegramRequestProcess(chatId, text, response);
         } catch (RuntimeException e) {
             log.atError().log("fail");
             throw new TelegramSenderException(SYNCHRONIZED_SENDER_ERROR_MESSAGE, e);
@@ -64,12 +60,7 @@ public class SenderMessage {
                     return;
                 }
 
-                log.atInfo()
-                        .addKeyValue("chat_id", chatId)
-                        .addKeyValue("request_text", requestText)
-                        .addKeyValue("telegram_ok", response.isOk())
-                        .addKeyValue("telegram_description", response.description())
-                        .log("telegram request processed successfully");
+                logTelegramRequestProcess(chatId, requestText, response);
             }
 
             @Override
@@ -79,7 +70,6 @@ public class SenderMessage {
                         .addKeyValue("request_text", requestText)
                         .setCause(e)
                         .log("failed to send message to Telegram");
-                e.printStackTrace();
             }
         });
     }
@@ -96,12 +86,7 @@ public class SenderMessage {
                     return;
                 }
 
-                log.atInfo()
-                        .addKeyValue("chat_id", chatId)
-                        .addKeyValue("text to send", text)
-                        .addKeyValue("telegram_ok", response.isOk())
-                        .addKeyValue("telegram_description", response.description())
-                        .log("telegram request processed successfully");
+                logTelegramRequestProcess(chatId, text, response);
             }
 
             @Override
@@ -111,9 +96,17 @@ public class SenderMessage {
                         .addKeyValue("text to send", text)
                         .setCause(e)
                         .log("failed to send message to Telegram");
-                e.printStackTrace();
             }
         });
+    }
+
+    private void logTelegramRequestProcess(long chatId, String text, SendResponse response) {
+        log.atInfo()
+            .addKeyValue("chat_id", chatId)
+            .addKeyValue("text to send", text)
+            .addKeyValue("telegram_ok", response.isOk())
+            .addKeyValue("telegram_description", response.description())
+            .log("telegram request processed successfully");
     }
 
     private void removeBlockedChat(long chatId) {
@@ -129,15 +122,20 @@ public class SenderMessage {
             Metadata metadata = Status.trailersFromThrowable(e);
             ApiErrorResponse apiErrorResponse =
                     metadata.get(ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance()));
-            log.atError()
+
+            if(apiErrorResponse == null) {
+                log.atError().log("fail to get apiErrorResponse from scrapper");
+            } else {
+                log.atError()
                     .addKeyValue("action", "remove chat")
                     .addKeyValue("description", apiErrorResponse.getDescription())
                     .addKeyValue("status code", apiErrorResponse.getCode())
                     .addKeyValue("exception name", apiErrorResponse.getExceptionName())
                     .addKeyValue("stacktrace", apiErrorResponse.getStacktraceList())
+                    .setCause(e)
                     .log();
+            }
 
-            e.printStackTrace();
         }
     }
 }
