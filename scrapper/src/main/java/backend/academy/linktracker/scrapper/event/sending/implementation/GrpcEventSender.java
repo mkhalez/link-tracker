@@ -8,12 +8,11 @@ import backend.academy.linktracker.scrapper.event.sending.EventSender;
 import backend.academy.linktracker.scrapper.event.sending.exception.RetryableException;
 import backend.academy.linktracker.scrapper.event.sending.exception.UnRetryableException;
 import backend.academy.linktracker.scrapper.event.sending.properties.SenderProperties;
-import com.google.protobuf.InvalidProtocolBufferException;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
-import lombok.RequiredArgsConstructor;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class GrpcEventSender implements EventSender {
@@ -26,17 +25,16 @@ public class GrpcEventSender implements EventSender {
     private static final String FAIL_TO_SEND_EVENT = "fail to send event";
 
     private static final Set<Status.Code> retryableStatuses = Set.of(
-        Status.Code.UNAVAILABLE,
-        Status.Code.DEADLINE_EXCEEDED,
-        Status.Code.RESOURCE_EXHAUSTED,
-        Status.Code.INTERNAL
-    );
+            Status.Code.UNAVAILABLE,
+            Status.Code.DEADLINE_EXCEEDED,
+            Status.Code.RESOURCE_EXHAUSTED,
+            Status.Code.INTERNAL);
 
     @Override
     public void send(NotificationEventEntity notificationEventEntity) {
         var stub = botServiceBlockingStub.withDeadlineAfter(properties.getGrpcTimeout(), TimeUnit.MILLISECONDS);
         try {
-            switch (notificationEventEntity.getMessageType()){
+            switch (notificationEventEntity.getMessageType()) {
                 case SUCCESS_PROCESS_LINK_MESSAGE_TYPE:
                     stub.updateBot(BatchLinkUpdate.parseFrom(notificationEventEntity.getPayload()));
                     break;
@@ -47,7 +45,7 @@ public class GrpcEventSender implements EventSender {
                     throw new IllegalArgumentException("fail to find suitable message type");
             }
         } catch (StatusRuntimeException e) {
-            if(retryableStatuses.contains(e.getStatus().getCode())) {
+            if (retryableStatuses.contains(e.getStatus().getCode())) {
                 throw new RetryableException(FAIL_TO_SEND_EVENT, e);
             }
 

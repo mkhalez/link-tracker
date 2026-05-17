@@ -25,8 +25,14 @@ public class MigrationTest {
             FROM information_schema.tables
             WHERE table_schema='public'
             """;
-        Set<String> resultTablesName =
-                Set.of("databasechangelog", "databasechangeloglock", "chats", "tags", "links", "links_chats");
+        Set<String> resultTablesName = Set.of(
+                "databasechangelog",
+                "databasechangeloglock",
+                "chats",
+                "tags",
+                "links",
+                "links_chats",
+                "notification_events");
 
         Set<String> tablesName = jdbcTemplate.query(GET_TABLES_NAME, (rw, num) -> rw.getString("table_name")).stream()
                 .collect(Collectors.toSet());
@@ -40,7 +46,7 @@ public class MigrationTest {
             SELECT sequence_name
             FROM information_schema.sequences
             """;
-        Set<String> resultSequencesName = Set.of("links_seq", "links_chats_seq", "tags_seq");
+        Set<String> resultSequencesName = Set.of("links_seq", "links_chats_seq", "tags_seq", "notification_events_seq");
 
         Set<String> sequencesName =
                 jdbcTemplate.query(GET_SEQUENCES_NAME, (rw, num) -> rw.getString("sequence_name")).stream()
@@ -66,7 +72,10 @@ public class MigrationTest {
                 "tags_tag_index",
                 "tags_link_chat_id_index",
                 "unique_link_url",
-                "links_pkey");
+                "links_pkey",
+                "notification_events_pkey",
+                "status_notification_events",
+                "create_at_notification_events");
 
         Set<String> indexesName = jdbcTemplate.query(GET_INDEXES_NAME, (rw, num) -> rw.getString("indexname")).stream()
                 .collect(Collectors.toSet());

@@ -3,10 +3,10 @@ package backend.academy.linktracker.scrapper.repositories.rawsql;
 import backend.academy.linktracker.scrapper.domain.jpa.entity.NotificationEventEntity;
 import backend.academy.linktracker.scrapper.domain.repositories.NotificationEventRepository;
 import backend.academy.linktracker.scrapper.properties.NotificationEventProperties;
-import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.JdbcTemplate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @RequiredArgsConstructor
 public class SqlNotificationEventRepository implements NotificationEventRepository {
@@ -24,13 +24,14 @@ public class SqlNotificationEventRepository implements NotificationEventReposito
                             VALUES (nextval('notification_events_seq'), ?, ?, ?, ?, ?, ?)
                             """;
 
-        jdbcTemplate.update(ADD_EVENT_SQL,
-            START_ATTEMPT,
-            OffsetDateTime.now(),
-            payload,
-            notificationEventProperties.getPendingStatus(),
-            messageType,
-            link);
+        jdbcTemplate.update(
+                ADD_EVENT_SQL,
+                START_ATTEMPT,
+                OffsetDateTime.now(),
+                payload,
+                notificationEventProperties.getPendingStatus(),
+                messageType,
+                link);
     }
 
     @Override
@@ -44,15 +45,16 @@ public class SqlNotificationEventRepository implements NotificationEventReposito
                                 LIMIT ?
                                 """;
 
-        return jdbcTemplate.query(GET_EVENTS_SQL, (rs, num) -> new NotificationEventEntity(
-            rs.getLong("id"),
-            rs.getInt("attempt_count"),
-            rs.getObject("next_attempt_at", OffsetDateTime.class),
-            rs.getBytes("payload"),
-            rs.getString("status"),
-            rs.getString("message_type"),
-            rs.getString("link")
-        ));
+        return jdbcTemplate.query(
+                GET_EVENTS_SQL,
+                (rs, num) -> new NotificationEventEntity(
+                        rs.getLong("id"),
+                        rs.getInt("attempt_count"),
+                        rs.getObject("next_attempt_at", OffsetDateTime.class),
+                        rs.getBytes("payload"),
+                        rs.getString("status"),
+                        rs.getString("message_type"),
+                        rs.getString("link")));
     }
 
     @Override

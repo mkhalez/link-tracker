@@ -14,9 +14,9 @@ public class KafkaTopicConfig {
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
     KafkaAdmin.NewTopics scrapperEventTopic(KafkaTopicProperties properties) {
         var topic = TopicBuilder.name(properties.getTopicName())
-            .partitions(properties.getPartitions())
-            .replicas(properties.getReplicas())
-            .build();
+                .partitions(properties.getPartitions())
+                .replicas(properties.getReplicas())
+                .build();
 
         return new KafkaAdmin.NewTopics(topic);
     }

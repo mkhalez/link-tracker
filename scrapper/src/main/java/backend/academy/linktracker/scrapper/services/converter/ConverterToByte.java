@@ -7,8 +7,6 @@ import java.util.List;
 public interface ConverterToByte {
     byte[] getByteOfFailMessage(long linkId, URI uri, List<Long> chatIds);
 
-    byte[] getByteOfSuccessMessage(long linkId,
-                                   URI uri,
-                                   List<Long> chatIds,
-                                   List<? extends LastUpdate> lastUpdateActivity);
+    byte[] getByteOfSuccessMessage(
+            long linkId, URI uri, List<Long> chatIds, List<? extends LastUpdate> lastUpdateActivity);
 }

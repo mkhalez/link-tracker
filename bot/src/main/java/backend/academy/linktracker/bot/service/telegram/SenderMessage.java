@@ -6,11 +6,9 @@ import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import com.pengrad.telegrambot.Callback;
 import com.pengrad.telegrambot.TelegramBot;
-import com.pengrad.telegrambot.TelegramException;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.model.request.ParseMode;
 import com.pengrad.telegrambot.request.SendMessage;
-import com.pengrad.telegrambot.response.BaseResponse;
 import com.pengrad.telegrambot.response.SendResponse;
 import io.grpc.Metadata;
 import io.grpc.Status;
@@ -35,12 +33,12 @@ public class SenderMessage {
     }
 
     public void synSend(long chatId, List<String> messages) {
-        for(var messageForUser : messages) {
+        for (var messageForUser : messages) {
             SendMessage message = new SendMessage(chatId, messageForUser);
             message.setParseMode(ParseMode.HTML);
 
             SendResponse response = null;
-            try{
+            try {
                 response = bot.execute(message);
 
                 logTelegramRequestProcess(chatId, messageForUser, response);
@@ -56,7 +54,7 @@ public class SenderMessage {
         message.setParseMode(ParseMode.HTML);
 
         SendResponse response = null;
-        try{
+        try {
             response = bot.execute(message);
 
             logTelegramRequestProcess(chatId, text, response);
@@ -93,7 +91,7 @@ public class SenderMessage {
     }
 
     public void send(long chatId, List<String> messages) {
-        for(var messageForUser : messages) {
+        for (var messageForUser : messages) {
             SendMessage message = new SendMessage(chatId, messageForUser);
             message.setParseMode(ParseMode.HTML);
 
@@ -111,14 +109,13 @@ public class SenderMessage {
                 @Override
                 public void onFailure(SendMessage request, IOException e) {
                     log.atError()
-                        .addKeyValue("chat_id", chatId)
-                        .addKeyValue("text to send", messageForUser)
-                        .setCause(e)
-                        .log("failed to send message to Telegram");
+                            .addKeyValue("chat_id", chatId)
+                            .addKeyValue("text to send", messageForUser)
+                            .setCause(e)
+                            .log("failed to send message to Telegram");
                 }
             });
         }
-
     }
 
     public void send(long chatId, String text) {
@@ -139,22 +136,21 @@ public class SenderMessage {
             @Override
             public void onFailure(SendMessage request, IOException e) {
                 log.atError()
-                    .addKeyValue("chat_id", chatId)
-                    .addKeyValue("text to send", text)
-                    .setCause(e)
-                    .log("failed to send message to Telegram");
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("text to send", text)
+                        .setCause(e)
+                        .log("failed to send message to Telegram");
             }
         });
-
     }
 
     private void logTelegramRequestProcess(long chatId, String text, SendResponse response) {
         log.atInfo()
-            .addKeyValue("chat_id", chatId)
-            .addKeyValue("text to send", text)
-            .addKeyValue("telegram_ok", response.isOk())
-            .addKeyValue("telegram_description", response.description())
-            .log("telegram request processed successfully");
+                .addKeyValue("chat_id", chatId)
+                .addKeyValue("text to send", text)
+                .addKeyValue("telegram_ok", response.isOk())
+                .addKeyValue("telegram_description", response.description())
+                .log("telegram request processed successfully");
     }
 
     private void removeBlockedChat(long chatId) {
@@ -171,19 +167,18 @@ public class SenderMessage {
             ApiErrorResponse apiErrorResponse =
                     metadata.get(ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance()));
 
-            if(apiErrorResponse == null) {
+            if (apiErrorResponse == null) {
                 log.atError().log("fail to get apiErrorResponse from scrapper");
             } else {
                 log.atError()
-                    .addKeyValue("action", "remove chat")
-                    .addKeyValue("description", apiErrorResponse.getDescription())
-                    .addKeyValue("status code", apiErrorResponse.getCode())
-                    .addKeyValue("exception name", apiErrorResponse.getExceptionName())
-                    .addKeyValue("stacktrace", apiErrorResponse.getStacktraceList())
-                    .setCause(e)
-                    .log();
+                        .addKeyValue("action", "remove chat")
+                        .addKeyValue("description", apiErrorResponse.getDescription())
+                        .addKeyValue("status code", apiErrorResponse.getCode())
+                        .addKeyValue("exception name", apiErrorResponse.getExceptionName())
+                        .addKeyValue("stacktrace", apiErrorResponse.getStacktraceList())
+                        .setCause(e)
+                        .log();
             }
-
         }
     }
 }

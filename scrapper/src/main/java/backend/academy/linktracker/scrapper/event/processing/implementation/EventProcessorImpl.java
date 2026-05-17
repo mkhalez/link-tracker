@@ -8,11 +8,10 @@ import backend.academy.linktracker.scrapper.event.sending.EventSender;
 import backend.academy.linktracker.scrapper.event.sending.exception.RetryableException;
 import backend.academy.linktracker.scrapper.event.sending.exception.UnRetryableException;
 import backend.academy.linktracker.scrapper.properties.NotificationEventProperties;
+import java.time.OffsetDateTime;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.time.OffsetDateTime;
 
 @RequiredArgsConstructor
 @Service
@@ -25,19 +24,24 @@ public class EventProcessorImpl implements EventProcessor {
 
     @Transactional
     public void sendEvent(NotificationEventEntity notificationEvent) {
-        if(notificationEvent.getAttemptCount() > processingProperties.getMaxAttempts()) {
+        if (notificationEvent.getAttemptCount() > processingProperties.getMaxAttempts()) {
             notificationEventRepository.deleteEvents(notificationEvent.getId());
         } else {
             try {
                 eventSender.send(notificationEvent);
                 notificationEventRepository.deleteEvents(notificationEvent.getId());
             } catch (UnRetryableException e) {
-                notificationEventRepository.changeStatusOfEvents(notificationEvent.getId(), notificationEventProperties.getErrorStatus());
+                notificationEventRepository.changeStatusOfEvents(
+                        notificationEvent.getId(), notificationEventProperties.getErrorStatus());
             } catch (RetryableException e) {
                 var nextAttemptAt = OffsetDateTime.now()
-                    .plusSeconds((long) notificationEvent.getAttemptCount() * processingProperties.getRetrySecond());
+                        .plusSeconds(
+                                (long) notificationEvent.getAttemptCount() * processingProperties.getRetrySecond());
 
-                notificationEventRepository.changeEvent(notificationEvent.getId(), nextAttemptAt, notificationEvent.getAttemptCount() + ONE_MORE_VALUE_PER_ATTEMPTS);
+                notificationEventRepository.changeEvent(
+                        notificationEvent.getId(),
+                        nextAttemptAt,
+                        notificationEvent.getAttemptCount() + ONE_MORE_VALUE_PER_ATTEMPTS);
             }
         }
     }

@@ -1,6 +1,5 @@
 package backend.academy.linktracker.scrapper.services.converter;
 
-
 import backend.academy.linktracker.scrapper.properties.KafkaTopicProperties;
 import backend.academy.linktracker.scrapper.services.converter.implementation.AvroConverter;
 import backend.academy.linktracker.scrapper.services.converter.implementation.ProtoConverter;

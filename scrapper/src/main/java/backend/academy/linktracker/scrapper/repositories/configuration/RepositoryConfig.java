@@ -57,8 +57,8 @@ public class RepositoryConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.repository", name = "implementation", havingValue = "sql")
-    public NotificationEventRepository sqlNotificationEventRepository(NotificationEventProperties notificationEventProperties,
-                                                                      JdbcTemplate jdbcTemplate) {
+    public NotificationEventRepository sqlNotificationEventRepository(
+            NotificationEventProperties notificationEventProperties, JdbcTemplate jdbcTemplate) {
         return new SqlNotificationEventRepository(notificationEventProperties, jdbcTemplate);
     }
 
@@ -95,10 +95,9 @@ public class RepositoryConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.repository", name = "implementation", havingValue = "orm")
-    public NotificationEventRepository ormNotificationEventRepository(NotificationEventProperties notificationEventProperties,
-                                                                      JpaNotificationEventRepository jpaNotificationEventRepository) {
+    public NotificationEventRepository ormNotificationEventRepository(
+            NotificationEventProperties notificationEventProperties,
+            JpaNotificationEventRepository jpaNotificationEventRepository) {
         return new OrmNotificationEventRepository(notificationEventProperties, jpaNotificationEventRepository);
     }
-
-
 }

@@ -26,6 +26,10 @@
         <Package name="~.*\.grpc\..*"/>
     </Match>
 
+    <Match>
+        <Package name="~.*\.avro"/>
+    </Match>
+
     <!--
         see: https://spotbugs.readthedocs.io/en/stable/
      -->

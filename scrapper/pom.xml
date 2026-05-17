@@ -108,10 +108,10 @@
         <!--     <artifactId>spring-boot-starter-data-redis</artifactId> -->
         <!-- </dependency> -->
 
-         <dependency>
-             <groupId>org.springframework.boot</groupId>
-             <artifactId>spring-boot-starter-kafka</artifactId>
-         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
 
         <!-- Opentelemetry support: -->
         <!-- <dependency> -->
@@ -290,10 +290,10 @@
                 <executions>
                     <execution>
                         <id>schemas</id>
-                        <phase>generate-sources</phase>
                         <goals>
                             <goal>schema</goal>
                         </goals>
+                        <phase>generate-sources</phase>
                         <configuration>
                             <sourceDirectory>${project.basedir}/src/main/java/backend/academy/linktracker/scrapper/infrastructure/avro</sourceDirectory>
                             <outputDirectory>${project.build.directory}/generated-sources/avro</outputDirectory>

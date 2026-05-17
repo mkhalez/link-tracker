@@ -9,7 +9,7 @@ import org.apache.kafka.common.serialization.Deserializer;
 public class LinkUpdateDeserialization implements Deserializer<LinkUpdate> {
 
     @Override
-    public LinkUpdate deserialize(String topic, byte[] data){
+    public LinkUpdate deserialize(String topic, byte[] data) {
         try {
             return LinkUpdate.parseFrom(data);
         } catch (InvalidProtocolBufferException e) {

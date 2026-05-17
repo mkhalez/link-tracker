@@ -6,7 +6,6 @@ import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.dto.LinkBatch;
-import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.properties.PoolingProperties;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.properties.ThreadPullProperties;
@@ -15,7 +14,6 @@ import backend.academy.linktracker.scrapper.services.NoticeSender;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.regex.Matcher;
@@ -34,7 +32,6 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final Executor linkUpdateExecutor;
     private final ThreadPullProperties threadPullProperties;
     private final PoolingProperties poolingProperties;
-
 
     private static final Pattern githubPattern = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
@@ -94,9 +91,10 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                                         linkDomain.getId(), linkDomain.getLink(), null, FAIL_LINK_PROCESS);
                                 return null;
                             }))
-                            .toList();
+                    .toList();
 
-            CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0])).join();
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0]))
+                    .join();
 
             count++;
         }
@@ -136,18 +134,17 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
             var toNoticeUserList = dateOfLastResourceUpdateList.stream()
                     .filter(item -> dateOfLastCreateFromDb.isBefore(item.getCreationDate()))
                     .map(lastUpdateActivity -> {
-                        String previewText = lastUpdateActivity.getPreviewText() == null ? EMPTY_DESCRIPTION : lastUpdateActivity.getPreviewText();
+                        String previewText = lastUpdateActivity.getPreviewText() == null
+                                ? EMPTY_DESCRIPTION
+                                : lastUpdateActivity.getPreviewText();
                         lastUpdateActivity.setBody(previewText);
                         return lastUpdateActivity;
                     })
                     .toList();
 
-            if(!toNoticeUserList.isEmpty()) {
+            if (!toNoticeUserList.isEmpty()) {
                 noticeSender.sendNoticeAboutOperation(
-                    linkDomain.getId(),
-                    linkDomain.getLink(),
-                    toNoticeUserList,
-                    SUCCESS_LINK_PROCESS);
+                        linkDomain.getId(), linkDomain.getLink(), toNoticeUserList, SUCCESS_LINK_PROCESS);
             }
 
             currentPage++;

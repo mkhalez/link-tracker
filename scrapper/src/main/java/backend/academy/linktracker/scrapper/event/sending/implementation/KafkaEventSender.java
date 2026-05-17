@@ -6,12 +6,12 @@ import backend.academy.linktracker.scrapper.event.sending.exception.RetryableExc
 import backend.academy.linktracker.scrapper.event.sending.exception.UnRetryableException;
 import backend.academy.linktracker.scrapper.event.sending.properties.SenderProperties;
 import backend.academy.linktracker.scrapper.properties.KafkaTopicProperties;
-import lombok.RequiredArgsConstructor;
-import org.springframework.kafka.KafkaException;
-import org.springframework.kafka.core.KafkaTemplate;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.kafka.KafkaException;
+import org.springframework.kafka.core.KafkaTemplate;
 
 @RequiredArgsConstructor
 public class KafkaEventSender implements EventSender {
@@ -23,11 +23,13 @@ public class KafkaEventSender implements EventSender {
 
     @Override
     public void send(NotificationEventEntity notificationEventEntity) {
-        try{
-            kafkaTemplate.send(kafkaTopicProperties.getTopicName(),
-                    notificationEventEntity.getLink(),
-                    notificationEventEntity.getPayload())
-                .get(senderProperties.getKafkaTimeout(), TimeUnit.MILLISECONDS);
+        try {
+            kafkaTemplate
+                    .send(
+                            kafkaTopicProperties.getTopicName(),
+                            notificationEventEntity.getLink(),
+                            notificationEventEntity.getPayload())
+                    .get(senderProperties.getKafkaTimeout(), TimeUnit.MILLISECONDS);
 
         } catch (ExecutionException | TimeoutException | KafkaException e) {
             throw new RetryableException(FAIL_TO_SEND_EVENT, e.getCause());

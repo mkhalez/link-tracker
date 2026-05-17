@@ -4,12 +4,12 @@ import backend.academy.linktracker.scrapper.domain.jpa.entity.NotificationEventE
 import backend.academy.linktracker.scrapper.domain.repositories.NotificationEventRepository;
 import backend.academy.linktracker.scrapper.properties.NotificationEventProperties;
 import backend.academy.linktracker.scrapper.repositories.orm.JpaNotificationEventRepository;
+import java.time.OffsetDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import java.time.OffsetDateTime;
-import java.util.List;
 
 @RequiredArgsConstructor
 public class OrmNotificationEventRepository implements NotificationEventRepository {
@@ -22,14 +22,13 @@ public class OrmNotificationEventRepository implements NotificationEventReposito
     @Override
     public void saveEvent(byte[] payload, String link, String messageType) {
         var entity = new NotificationEventEntity(
-            null,
-            START_ATTEMPT,
-            OffsetDateTime.now(),
-            payload,
-            notificationEventProperties.getPendingStatus(),
-            messageType,
-            link
-        );
+                null,
+                START_ATTEMPT,
+                OffsetDateTime.now(),
+                payload,
+                notificationEventProperties.getPendingStatus(),
+                messageType,
+                link);
 
         jpaNotificationEventRepository.save(entity);
     }
@@ -48,7 +47,7 @@ public class OrmNotificationEventRepository implements NotificationEventReposito
 
     @Override
     public void changeEvent(long id, OffsetDateTime nextAttemptAt, int attemptCount) {
-        var entity = jpaNotificationEventRepository.findById(id).get();
+        var entity = jpaNotificationEventRepository.findById(id).orElseThrow();
 
         entity.setNextAttemptAt(nextAttemptAt);
         entity.setAttemptCount(attemptCount);
@@ -56,7 +55,7 @@ public class OrmNotificationEventRepository implements NotificationEventReposito
 
     @Override
     public void changeStatusOfEvents(Long id, String status) {
-        var entity = jpaNotificationEventRepository.findById(id).get();
+        var entity = jpaNotificationEventRepository.findById(id).orElseThrow();
 
         entity.setStatus(status);
     }
