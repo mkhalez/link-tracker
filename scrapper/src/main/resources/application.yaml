@@ -45,6 +45,7 @@ spring:
       linger.ms: 10
       schema.registry.url: "http://localhost:8087"
       value.subject.name.strategy: "io.confluent.kafka.serializers.subject.TopicRecordNameStrategy"
+      max.block.ms: 3000
 
 
 app:
@@ -79,7 +80,7 @@ app:
     github-api-value: 2022-11-28
     base-url: https://api.github.com/repos/
     per-page-name: per_page
-    per_page: 2
+    per_page: 3
     sort-name: sort
     sort: created
     direction-name: direction
@@ -104,7 +105,7 @@ app:
   sender:
     grpc-timeout: 2000
     kafka-timeout: 2000
-  processer.event:
+  processor.event:
     max-attempts: 3
     retry-second: 2
     max-page-number: 100000

@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.updatehandler;
 import backend.academy.linktracker.bot.infrastructure.exception.TelegramSenderException;
 import backend.academy.linktracker.bot.service.telegram.SenderMessage;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
+import backend.academy.linktracker.infrastructure.avro.BatchLinkUpdateAvro;
 import backend.academy.linktracker.infrastructure.avro.FailLinkUpdateAvro;
 import backend.academy.linktracker.infrastructure.avro.LinkUpdateAvro;
 import com.google.protobuf.Empty;
@@ -41,7 +42,7 @@ public class AsynchronizedUpdateHandler {
     private static final String ERROR_OF_PROCESS_LINK = "ошибка при обработки ссылки: ";
 
     @KafkaHandler
-    public void consumeLinkUpdate(LinkUpdateAvro request) {
+    public void consumeLinkUpdate(BatchLinkUpdateAvro request) {
         request.getTgChatIds().forEach(id -> senderMessage.synSend(id, messageFormater.createFormattedText(request)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");

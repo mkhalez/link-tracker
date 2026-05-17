@@ -17,7 +17,7 @@ public class OrmNotificationEventRepository implements NotificationEventReposito
     private final JpaNotificationEventRepository jpaNotificationEventRepository;
 
     private static final int START_ATTEMPT = 0;
-    private static final int FIRST_PAGE = 1;
+    private static final int FIRST_PAGE = 0;
 
     @Override
     public void saveEvent(byte[] payload, String link, String messageType) {

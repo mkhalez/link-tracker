@@ -17,6 +17,7 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.protobuf.ProtoUtils;
 import java.io.IOException;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,23 @@ public class SenderMessage {
     public SenderMessage(TelegramBot bot, ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub) {
         this.bot = bot;
         this.chatServiceBlockingStub = chatServiceBlockingStub;
+    }
+
+    public void synSend(long chatId, List<String> messages) {
+        for(var messageForUser : messages) {
+            SendMessage message = new SendMessage(chatId, messageForUser);
+            message.setParseMode(ParseMode.HTML);
+
+            SendResponse response = null;
+            try{
+                response = bot.execute(message);
+
+                logTelegramRequestProcess(chatId, messageForUser, response);
+            } catch (RuntimeException e) {
+                log.atError().log("fail");
+                throw new TelegramSenderException(SYNCHRONIZED_SENDER_ERROR_MESSAGE, e);
+            }
+        }
     }
 
     public void synSend(long chatId, String text) {
@@ -74,6 +92,35 @@ public class SenderMessage {
         });
     }
 
+    public void send(long chatId, List<String> messages) {
+        for(var messageForUser : messages) {
+            SendMessage message = new SendMessage(chatId, messageForUser);
+            message.setParseMode(ParseMode.HTML);
+
+            bot.execute(message, new Callback<SendMessage, SendResponse>() {
+                @Override
+                public void onResponse(SendMessage request, SendResponse response) {
+                    if (response.errorCode() == BOT_IS_BLOCKED_BY_USER_CODE) {
+                        removeBlockedChat(chatId);
+                        return;
+                    }
+
+                    logTelegramRequestProcess(chatId, messageForUser, response);
+                }
+
+                @Override
+                public void onFailure(SendMessage request, IOException e) {
+                    log.atError()
+                        .addKeyValue("chat_id", chatId)
+                        .addKeyValue("text to send", messageForUser)
+                        .setCause(e)
+                        .log("failed to send message to Telegram");
+                }
+            });
+        }
+
+    }
+
     public void send(long chatId, String text) {
         SendMessage message = new SendMessage(chatId, text);
         message.setParseMode(ParseMode.HTML);
@@ -92,12 +139,13 @@ public class SenderMessage {
             @Override
             public void onFailure(SendMessage request, IOException e) {
                 log.atError()
-                        .addKeyValue("chat_id", chatId)
-                        .addKeyValue("text to send", text)
-                        .setCause(e)
-                        .log("failed to send message to Telegram");
+                    .addKeyValue("chat_id", chatId)
+                    .addKeyValue("text to send", text)
+                    .setCause(e)
+                    .log("failed to send message to Telegram");
             }
         });
+
     }
 
     private void logTelegramRequestProcess(long chatId, String text, SendResponse response) {

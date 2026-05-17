@@ -79,8 +79,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
             if (linkDomainsToProcess.isEmpty()) return;
 
-            List<CompletableFuture<LinkWithUpdateDate>> result = linkDomainsToProcess.stream()
-                    .map(linkDomain -> CompletableFuture.supplyAsync(
+            var futures = linkDomainsToProcess.stream()
+                    .map(linkDomain -> CompletableFuture.runAsync(
                                     () -> processLinkDomain(linkDomain), linkUpdateExecutor)
                             .exceptionally(ex -> {
                                 String link = linkDomain.getLink().toString();
@@ -92,33 +92,21 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
                                 noticeSender.sendNoticeAboutOperation(
                                         linkDomain.getId(), linkDomain.getLink(), null, FAIL_LINK_PROCESS);
-
-                                return new LinkWithUpdateDate(link, Optional.empty());
+                                return null;
                             }))
-                    .toList();
+                            .toList();
 
-            CompletableFuture.allOf(result.toArray(new CompletableFuture<?>[0])).join();
-
-            List<LinkWithUpdateDate> linkDomainsToUpdate = result.stream()
-                    .map(CompletableFuture::join)
-                    .filter(linkWithUpdateDate ->
-                            linkWithUpdateDate.dateOfLastUpdate().isPresent())
-                    .toList();
-
-            if (!linkDomainsToUpdate.isEmpty()) {
-                linkRepository.changeDateOfUpdate(linkDomainsToUpdate);
-            }
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0])).join();
 
             count++;
         }
     }
 
-    private LinkWithUpdateDate processLinkDomain(LinkDomain linkDomain) {
+    private void processLinkDomain(LinkDomain linkDomain) {
         String link = linkDomain.getLink().toString();
         OffsetDateTime dateOfLastCreateFromDb = linkDomain.getUpdatedDateTime();
 
         int currentPage = START_PAGE;
-        OffsetDateTime newLastCreatedTime = null;
 
         String currentTitle = null;
         var stackOverflowMatcher = stackoverflowPattern.matcher(link);
@@ -136,8 +124,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
             List<? extends LastUpdate> dateOfLastResourceUpdateList =
                     fetchUpdate(link, dateOfLastCreateFromDb, currentPage);
 
-            if (dateOfLastResourceUpdateList.isEmpty())
-                return new LinkWithUpdateDate(link, Optional.ofNullable(newLastCreatedTime));
+            if (dateOfLastResourceUpdateList.isEmpty()) return;
 
             if (currentTitle != null) {
                 String finalCurrentTitle = currentTitle;
@@ -156,7 +143,6 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                     .toList();
 
             if(!toNoticeUserList.isEmpty()) {
-//                newLastCreatedTime = toNoticeUser.getCreationDate();
                 noticeSender.sendNoticeAboutOperation(
                     linkDomain.getId(),
                     linkDomain.getLink(),

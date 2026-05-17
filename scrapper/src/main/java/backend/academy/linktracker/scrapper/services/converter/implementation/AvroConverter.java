@@ -8,6 +8,7 @@ import backend.academy.linktracker.scrapper.properties.KafkaTopicProperties;
 import backend.academy.linktracker.scrapper.services.converter.ConverterToByte;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import lombok.RequiredArgsConstructor;
+import org.apache.kafka.common.header.internals.RecordHeaders;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,8 @@ public class AvroConverter implements ConverterToByte {
                 .setDescriptionPreview(lastActivity.getPreviewText())
                 .setTypeOfEvent(lastActivity.getType())
                 .build();
+
+            linkUpdates.add(linkUpdateAvro);
         }
 
         BatchLinkUpdateAvro batchLinkUpdateAvro = BatchLinkUpdateAvro.newBuilder()
@@ -41,7 +44,7 @@ public class AvroConverter implements ConverterToByte {
             .setUpdates(linkUpdates)
             .build();
 
-        return serializer.serialize(kafkaTopicProperties.getTopicName(), batchLinkUpdateAvro);
+        return serializer.serialize(kafkaTopicProperties.getTopicName(),batchLinkUpdateAvro);
     }
 
     @Override

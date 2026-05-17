@@ -7,10 +7,12 @@ import backend.academy.linktracker.scrapper.event.processing.properties.Processi
 import backend.academy.linktracker.scrapper.properties.NotificationEventProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
 import java.time.OffsetDateTime;
 import java.util.List;
 
 @RequiredArgsConstructor
+@Service
 public class EventProcessManagerImpl {
     private final NotificationEventRepository notificationEventRepository;
     private final ProcessingProperties processingProperties;
@@ -25,9 +27,12 @@ public class EventProcessManagerImpl {
             List<NotificationEventEntity> notificationEvents = notificationEventRepository
                 .getEvents(processingProperties.getEventLimit(), OffsetDateTime.now(), notificationEventProperties.getPendingStatus());
 
+            if(notificationEvents.isEmpty()) return;
+
             for(var notificationEvent : notificationEvents) {
                 eventProcessor.sendEvent(notificationEvent);
             }
+            count++;
         }
     }
 }

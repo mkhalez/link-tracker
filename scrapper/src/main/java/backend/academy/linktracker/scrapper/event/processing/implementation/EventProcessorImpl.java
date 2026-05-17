@@ -10,11 +10,12 @@ import backend.academy.linktracker.scrapper.event.sending.exception.UnRetryableE
 import backend.academy.linktracker.scrapper.properties.NotificationEventProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 
 @RequiredArgsConstructor
-@Component
+@Service
 public class EventProcessorImpl implements EventProcessor {
     private final NotificationEventRepository notificationEventRepository;
     private final ProcessingProperties processingProperties;
@@ -24,11 +25,12 @@ public class EventProcessorImpl implements EventProcessor {
 
     @Transactional
     public void sendEvent(NotificationEventEntity notificationEvent) {
-        if(notificationEvent.getAttemptCount() < processingProperties.getMaxAttempts()) {
+        if(notificationEvent.getAttemptCount() > processingProperties.getMaxAttempts()) {
             notificationEventRepository.deleteEvents(notificationEvent.getId());
         } else {
             try {
                 eventSender.send(notificationEvent);
+                notificationEventRepository.deleteEvents(notificationEvent.getId());
             } catch (UnRetryableException e) {
                 notificationEventRepository.changeStatusOfEvents(notificationEvent.getId(), notificationEventProperties.getErrorStatus());
             } catch (RetryableException e) {

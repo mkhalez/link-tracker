@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot.updatehandler;
 
 import backend.academy.linktracker.bot.service.telegram.SenderMessage;
+import backend.academy.linktracker.grpc.bot.BatchLinkUpdate;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.FailLinkUpdate;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
@@ -17,7 +18,7 @@ public class SynchronizedUpdateHandler extends BotServiceGrpc.BotServiceImplBase
     private static final String ERROR_OF_PROCESS_LINK = "ошибка при обработки ссылки: ";
 
     @Override
-    public void updateBot(LinkUpdate request, StreamObserver<Empty> responseObserver) {
+    public void updateBot(BatchLinkUpdate request, StreamObserver<Empty> responseObserver) {
         request.getTgChatIdsList().forEach(id -> senderMessage.send(id, messageFormater.createFormattedText(request)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");

@@ -7,6 +7,7 @@ import backend.academy.linktracker.scrapper.event.sending.exception.UnRetryableE
 import backend.academy.linktracker.scrapper.event.sending.properties.SenderProperties;
 import backend.academy.linktracker.scrapper.properties.KafkaTopicProperties;
 import lombok.RequiredArgsConstructor;
+import org.springframework.kafka.KafkaException;
 import org.springframework.kafka.core.KafkaTemplate;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -28,7 +29,7 @@ public class KafkaEventSender implements EventSender {
                     notificationEventEntity.getPayload())
                 .get(senderProperties.getKafkaTimeout(), TimeUnit.MILLISECONDS);
 
-        } catch (ExecutionException | TimeoutException e) {
+        } catch (ExecutionException | TimeoutException | KafkaException e) {
             throw new RetryableException(FAIL_TO_SEND_EVENT, e.getCause());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

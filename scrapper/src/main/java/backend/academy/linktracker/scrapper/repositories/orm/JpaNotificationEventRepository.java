@@ -7,5 +7,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface JpaNotificationEventRepository extends JpaRepository<NotificationEventEntity, Long> {
-    List<NotificationEventEntity> findAllByStatusAndNextAttemptAtLessThanEqual(String status, OffsetDateTime nextAttemptAt, Pageable page);
+    List<NotificationEventEntity> findAllByStatusAndNextAttemptAtLessThanEqual(String status,
+                                                                               OffsetDateTime nextAttemptAt,
+                                                                               Pageable page);
 }

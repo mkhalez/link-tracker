@@ -4,10 +4,13 @@ import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
-@ConditionalOnProperty(prefix = "app.notification-event")
+@ConfigurationProperties(prefix = "app.notification-event")
 @AllArgsConstructor
 @Getter
+@Validated
 public class NotificationEventProperties {
     @NotEmpty
     private String pendingStatus;

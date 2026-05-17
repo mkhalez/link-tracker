@@ -15,11 +15,14 @@ import java.util.List;
 import backend.academy.linktracker.scrapper.services.converter.ConverterToByte;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @RequiredArgsConstructor
-public abstract class BotNoticeSender implements NoticeSender {
+@Service
+public class BotNoticeSender implements NoticeSender {
     private final SubscriptionRepository subscriptionRepository;
     private final RepositoryProperties repositoryProperties;
     private final LinkRepository linkRepository;
@@ -30,11 +33,11 @@ public abstract class BotNoticeSender implements NoticeSender {
 
     @Override
     @Transactional
-    public void sendNoticeAboutOperation(long linkId, URI uri, List<? extends LastUpdate> lastUpdateResourceActivity, boolean isSuccessful) {
-        int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
+    public void sendNoticeAboutOperation(long linkId, URI uri, List<? extends LastUpdate> lastUpdateResourceActivity, boolean isSuccessful) {int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
         int count = 0;
 
+        String messageStatus = null;
         while (count < repositoryProperties.maxPageNumber()) {
             SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribersOfLink(
                 lastProcessIdentifier, repositoryProperties.chatsLimit(), linkId);
@@ -42,10 +45,9 @@ public abstract class BotNoticeSender implements NoticeSender {
             List<Long> chatsIdToNotice = subscribersBatch.chatIds();
             lastProcessIdentifier = subscribersBatch.lastProcessIdentifier();
 
-            if (chatsIdToNotice.isEmpty()) return;
+            if (chatsIdToNotice.isEmpty()) break;
 
             byte[] message;
-            String messageStatus = null;
             if (isSuccessful) {
                 message = converterToBytes.getByteOfSuccessMessage(linkId, uri, chatsIdToNotice, lastUpdateResourceActivity);
                 messageStatus = notificationEventProperties.getSuccessMessageType();
@@ -64,17 +66,19 @@ public abstract class BotNoticeSender implements NoticeSender {
             count++;
         }
 
-        int lastIndex = lastUpdateResourceActivity.size() - 1;
-        LinkWithUpdateDate linkWithUpdateDate = new LinkWithUpdateDate(
-            uri.toString(),
-            lastUpdateResourceActivity.get(lastIndex).getCreationDate());
+        if(isSuccessful) {
+            int lastIndex = lastUpdateResourceActivity.size() - 1;
+            LinkWithUpdateDate linkWithUpdateDate = new LinkWithUpdateDate(
+                uri.toString(),
+                lastUpdateResourceActivity.get(lastIndex).getCreationDate());
 
-        linkRepository.changeDateOfUpdate(linkWithUpdateDate);
+            linkRepository.changeDateOfUpdate(linkWithUpdateDate);
 
-        log.atInfo()
-            .addKeyValue("action", "change update date of link")
-            .addKeyValue("link", uri.toString())
-            .log();
+            log.atInfo()
+                .addKeyValue("action", "change update date of link")
+                .addKeyValue("link", uri.toString())
+                .log();
+        }
     }
 }
 
