@@ -4,6 +4,8 @@ import backend.academy.linktracker.bot.service.telegram.SenderMessage;
 import backend.academy.linktracker.bot.updatehandler.AsynchronizedUpdateHandler;
 import backend.academy.linktracker.bot.updatehandler.MessageFormater;
 import backend.academy.linktracker.bot.updatehandler.SynchronizedUpdateHandler;
+import backend.academy.linktracker.bot.updatehandler.mapper.AvroBatchLinkUpdateToDTOMapper;
+import backend.academy.linktracker.bot.updatehandler.mapper.ProtobufBatchLinkUpdateToDTOMapper;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import java.util.HashMap;
@@ -69,8 +71,8 @@ public class KafkaUpdateHandlerConfiguration {
     @Bean
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
     public AsynchronizedUpdateHandler createAsynchronizedUpdateHandler(
-            SenderMessage senderMessage, MessageFormater messageFormater) {
-        return new AsynchronizedUpdateHandler(senderMessage, messageFormater);
+        SenderMessage senderMessage, MessageFormater messageFormater, AvroBatchLinkUpdateToDTOMapper mapper) {
+        return new AsynchronizedUpdateHandler(senderMessage, messageFormater, mapper);
     }
 
     @Bean
@@ -93,7 +95,7 @@ public class KafkaUpdateHandlerConfiguration {
     @Bean
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "synchronized-communication")
     public SynchronizedUpdateHandler createSynchronizedUpdateHandler(
-            SenderMessage senderMessage, MessageFormater messageFormater) {
-        return new SynchronizedUpdateHandler(senderMessage, messageFormater);
+            SenderMessage senderMessage, MessageFormater messageFormater, ProtobufBatchLinkUpdateToDTOMapper mapper) {
+        return new SynchronizedUpdateHandler(senderMessage, messageFormater, mapper);
     }
 }

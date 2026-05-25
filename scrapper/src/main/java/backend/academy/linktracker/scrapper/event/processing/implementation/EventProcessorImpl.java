@@ -11,6 +11,7 @@ import backend.academy.linktracker.scrapper.properties.NotificationEventProperti
 import java.time.OffsetDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -22,7 +23,8 @@ public class EventProcessorImpl implements EventProcessor {
     private final NotificationEventProperties notificationEventProperties;
     private static final int ONE_MORE_VALUE_PER_ATTEMPTS = 1;
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Override
     public void sendEvent(NotificationEventEntity notificationEvent) {
         if (notificationEvent.getAttemptCount() > processingProperties.getMaxAttempts()) {
             notificationEventRepository.deleteEvents(notificationEvent.getId());

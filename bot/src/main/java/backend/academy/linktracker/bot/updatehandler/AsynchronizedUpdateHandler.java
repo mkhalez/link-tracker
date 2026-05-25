@@ -2,6 +2,8 @@ package backend.academy.linktracker.bot.updatehandler;
 
 import backend.academy.linktracker.bot.infrastructure.exception.TelegramSenderException;
 import backend.academy.linktracker.bot.service.telegram.SenderMessage;
+import backend.academy.linktracker.bot.updatehandler.dto.BatchLinkUpdateDTO;
+import backend.academy.linktracker.bot.updatehandler.mapper.AvroBatchLinkUpdateToDTOMapper;
 import backend.academy.linktracker.infrastructure.avro.BatchLinkUpdateAvro;
 import backend.academy.linktracker.infrastructure.avro.FailLinkUpdateAvro;
 import lombok.RequiredArgsConstructor;
@@ -29,11 +31,13 @@ import org.springframework.kafka.retrytopic.TopicSuffixingStrategy;
 public class AsynchronizedUpdateHandler {
     private final SenderMessage senderMessage;
     private final MessageFormater messageFormater;
+    private final AvroBatchLinkUpdateToDTOMapper avroBatchLinkUpdateToDTOMapper;
     private static final String ERROR_OF_PROCESS_LINK = "ошибка при обработки ссылки: ";
 
     @KafkaHandler
     public void consumeLinkUpdate(BatchLinkUpdateAvro request) {
-        request.getTgChatIds().forEach(id -> senderMessage.synSend(id, messageFormater.createFormattedText(request)));
+        var batchLinkUpdateDTO = avroBatchLinkUpdateToDTOMapper.toBatchLinkUpdateDTOMap(request);
+        batchLinkUpdateDTO.getTgChatIds().forEach(id -> senderMessage.synSend(id, messageFormater.createFormattedText(batchLinkUpdateDTO)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
     }

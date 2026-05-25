@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot.updatehandler;
 
 import backend.academy.linktracker.bot.service.telegram.SenderMessage;
+import backend.academy.linktracker.bot.updatehandler.mapper.ProtobufBatchLinkUpdateToDTOMapper;
 import backend.academy.linktracker.grpc.bot.BatchLinkUpdate;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.FailLinkUpdate;
@@ -14,11 +15,13 @@ import lombok.extern.slf4j.Slf4j;
 public class SynchronizedUpdateHandler extends BotServiceGrpc.BotServiceImplBase {
     private final SenderMessage senderMessage;
     private final MessageFormater messageFormater;
+    private final ProtobufBatchLinkUpdateToDTOMapper protobufBatchLinkUpdateToDTOMapper;
     private static final String ERROR_OF_PROCESS_LINK = "ошибка при обработки ссылки: ";
 
     @Override
     public void updateBot(BatchLinkUpdate request, StreamObserver<Empty> responseObserver) {
-        request.getTgChatIdsList().forEach(id -> senderMessage.send(id, messageFormater.createFormattedText(request)));
+        var batchLinkUpdateDTO = protobufBatchLinkUpdateToDTOMapper.toBatchLinkUpdateDTOMap(request);
+        batchLinkUpdateDTO.getTgChatIds().forEach(id -> senderMessage.send(id, messageFormater.createFormattedText(batchLinkUpdateDTO)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
 

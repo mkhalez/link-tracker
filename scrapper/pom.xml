@@ -297,6 +297,7 @@
                         <configuration>
                             <sourceDirectory>${project.basedir}/src/main/java/backend/academy/linktracker/scrapper/infrastructure/avro</sourceDirectory>
                             <outputDirectory>${project.build.directory}/generated-sources/avro</outputDirectory>
+                            <stringType>String</stringType>
                         </configuration>
                     </execution>
                 </executions>

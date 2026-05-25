@@ -43,6 +43,7 @@ public class SqlNotificationEventRepository implements NotificationEventReposito
                                 WHERE e.next_attempt_at <= ?
                                 AND e.status = ?
                                 LIMIT ?
+                                FOR UPDATE
                                 """;
 
         return jdbcTemplate.query(

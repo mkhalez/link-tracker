@@ -51,6 +51,8 @@ public class OrmNotificationEventRepository implements NotificationEventReposito
 
         entity.setNextAttemptAt(nextAttemptAt);
         entity.setAttemptCount(attemptCount);
+
+        jpaNotificationEventRepository.save(entity);
     }
 
     @Override

@@ -32,12 +32,12 @@ public class KafkaEventSender implements EventSender {
                     .get(senderProperties.getKafkaTimeout(), TimeUnit.MILLISECONDS);
 
         } catch (ExecutionException | TimeoutException | KafkaException e) {
-            throw new RetryableException(FAIL_TO_SEND_EVENT, e.getCause());
+            throw new RetryableException(FAIL_TO_SEND_EVENT, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new RetryableException(FAIL_TO_SEND_EVENT, e.getCause());
+            throw new RetryableException(FAIL_TO_SEND_EVENT, e);
         } catch (Exception e) {
-            throw new UnRetryableException(FAIL_TO_PROCESS_EVENT, e.getCause());
+            throw new UnRetryableException(FAIL_TO_PROCESS_EVENT, e);
         }
     }
 }
