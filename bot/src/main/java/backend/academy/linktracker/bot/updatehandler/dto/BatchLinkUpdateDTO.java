@@ -1,10 +1,9 @@
 package backend.academy.linktracker.bot.updatehandler.dto;
 
-import lombok.AllArgsConstructor;
+import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import java.util.List;
 
 @NoArgsConstructor
 @Setter

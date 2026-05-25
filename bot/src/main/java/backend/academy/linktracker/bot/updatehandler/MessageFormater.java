@@ -1,8 +1,6 @@
 package backend.academy.linktracker.bot.updatehandler;
 
 import backend.academy.linktracker.bot.updatehandler.dto.BatchLinkUpdateDTO;
-import backend.academy.linktracker.grpc.bot.BatchLinkUpdate;
-import backend.academy.linktracker.infrastructure.avro.BatchLinkUpdateAvro;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -53,8 +51,7 @@ public class MessageFormater {
     }
 
     private String createFormattedDate(String date) {
-        var dateOfCurrentServer =
-            OffsetDateTime.parse(date).atZoneSameInstant(ZoneId.systemDefault());
+        var dateOfCurrentServer = OffsetDateTime.parse(date).atZoneSameInstant(ZoneId.systemDefault());
 
         var formatter = DateTimeFormatter.ofPattern(DATE_PATTERN);
         return dateOfCurrentServer.format(formatter);

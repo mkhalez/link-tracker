@@ -71,7 +71,7 @@ public class KafkaUpdateHandlerConfiguration {
     @Bean
     @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
     public AsynchronizedUpdateHandler createAsynchronizedUpdateHandler(
-        SenderMessage senderMessage, MessageFormater messageFormater, AvroBatchLinkUpdateToDTOMapper mapper) {
+            SenderMessage senderMessage, MessageFormater messageFormater, AvroBatchLinkUpdateToDTOMapper mapper) {
         return new AsynchronizedUpdateHandler(senderMessage, messageFormater, mapper);
     }
 

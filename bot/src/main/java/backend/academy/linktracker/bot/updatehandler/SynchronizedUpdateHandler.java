@@ -21,7 +21,9 @@ public class SynchronizedUpdateHandler extends BotServiceGrpc.BotServiceImplBase
     @Override
     public void updateBot(BatchLinkUpdate request, StreamObserver<Empty> responseObserver) {
         var batchLinkUpdateDTO = protobufBatchLinkUpdateToDTOMapper.toBatchLinkUpdateDTOMap(request);
-        batchLinkUpdateDTO.getTgChatIds().forEach(id -> senderMessage.send(id, messageFormater.createFormattedText(batchLinkUpdateDTO)));
+        batchLinkUpdateDTO
+                .getTgChatIds()
+                .forEach(id -> senderMessage.send(id, messageFormater.createFormattedText(batchLinkUpdateDTO)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
 

@@ -2,7 +2,6 @@ package backend.academy.linktracker.bot.updatehandler;
 
 import backend.academy.linktracker.bot.infrastructure.exception.TelegramSenderException;
 import backend.academy.linktracker.bot.service.telegram.SenderMessage;
-import backend.academy.linktracker.bot.updatehandler.dto.BatchLinkUpdateDTO;
 import backend.academy.linktracker.bot.updatehandler.mapper.AvroBatchLinkUpdateToDTOMapper;
 import backend.academy.linktracker.infrastructure.avro.BatchLinkUpdateAvro;
 import backend.academy.linktracker.infrastructure.avro.FailLinkUpdateAvro;
@@ -37,7 +36,9 @@ public class AsynchronizedUpdateHandler {
     @KafkaHandler
     public void consumeLinkUpdate(BatchLinkUpdateAvro request) {
         var batchLinkUpdateDTO = avroBatchLinkUpdateToDTOMapper.toBatchLinkUpdateDTOMap(request);
-        batchLinkUpdateDTO.getTgChatIds().forEach(id -> senderMessage.synSend(id, messageFormater.createFormattedText(batchLinkUpdateDTO)));
+        batchLinkUpdateDTO
+                .getTgChatIds()
+                .forEach(id -> senderMessage.synSend(id, messageFormater.createFormattedText(batchLinkUpdateDTO)));
 
         log.atInfo().addKeyValue("url", request.getUrl()).log("received update from scrapper");
     }
