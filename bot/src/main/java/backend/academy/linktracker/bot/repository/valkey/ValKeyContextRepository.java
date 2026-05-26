@@ -3,18 +3,22 @@ package backend.academy.linktracker.bot.repository.valkey;
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
+import backend.academy.linktracker.bot.properties.ValKeyProperty;
 import io.valkey.springframework.data.valkey.core.ValkeyTemplate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import java.net.URI;
+import java.time.Duration;
 
 @RequiredArgsConstructor
 public class ValKeyContextRepository implements ContextRepository {
     private final ValkeyTemplate<String, UserDomain> valkeyTemplate;
+    private final ValKeyProperty valKeyProperty;
+    private final Duration TTL = Duration.ofMinutes(valKeyProperty.getTtl());
 
     @Override
     public void updateState(long chatId, UserState state, URI link, String initiatorCommand) {
-        valkeyTemplate.opsForValue().set(String.valueOf(chatId), new UserDomain(state, link, initiatorCommand));
+        valkeyTemplate.opsForValue().set(String.valueOf(chatId), new UserDomain(state, link, initiatorCommand), TTL);
     }
 
     @Override
@@ -23,7 +27,7 @@ public class ValKeyContextRepository implements ContextRepository {
 
         if(currentUserDomain == null) {
             currentUserDomain =  UserDomain.defaultContext();
-            valkeyTemplate.opsForValue().set(String.valueOf(chatId),currentUserDomain);
+            valkeyTemplate.opsForValue().set(String.valueOf(chatId), currentUserDomain, TTL);
         }
 
         return currentUserDomain;
