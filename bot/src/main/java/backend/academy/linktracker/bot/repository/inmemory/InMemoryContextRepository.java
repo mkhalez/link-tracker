@@ -9,9 +9,8 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
-@Repository
 @Slf4j
-public class ContextRepositoryInMemoryImpl implements ContextRepository {
+public class InMemoryContextRepository implements ContextRepository {
     private final Map<Long, UserDomain> contexts = new HashMap<>();
 
     @Override
