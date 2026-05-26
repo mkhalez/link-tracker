@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.service.handlers.implementation;
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandlerWithState;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.RegisterLinkService;
 import backend.academy.linktracker.bot.service.handlers.TagUtil;
 import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class TrackLinkHandler extends AbstractCommandHandlerWithState {
-    private final LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
+    private final RegisterLinkService registerLinkService;
     private static final String NAME = "/track";
     private static final String DESCRIPTION = "Начать отслеживание ссылки";
     private static final String TAGS_REQUEST =
@@ -33,10 +34,11 @@ public class TrackLinkHandler extends AbstractCommandHandlerWithState {
             TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub,
             Validator linkValidator,
             TagUtil tagUtil,
-            LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub) {
+            LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub,
+            RegisterLinkService registerLinkService) {
 
         super(repository, linkValidator, NAME, DESCRIPTION, TAGS_REQUEST, tagUtil, tagServiceBlockingStub);
-        this.linkServiceBlockingStub = linkServiceBlockingStub;
+        this.registerLinkService = registerLinkService;
     }
 
     protected SendMessage handleWaitingTagsState(Update update) {
@@ -55,7 +57,7 @@ public class TrackLinkHandler extends AbstractCommandHandlerWithState {
                     .addAllTags(tags.stream().toList())
                     .setChatId(id)
                     .build();
-            LinkResponse linkResponse = linkServiceBlockingStub.registerLink(addLinkRequest);
+            LinkResponse linkResponse = registerLinkService.registerLink(addLinkRequest, id);
             String finalMessage = SUCCESS_MESSAGE + linkResponse.getUrl();
             log.atInfo()
                     .addKeyValue("chat_id", id)

@@ -4,6 +4,7 @@ import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.RemoveLinkService;
 import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
@@ -11,14 +12,16 @@ import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.grpc.StatusRuntimeException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class UntrackHandler extends AbstractCommandHandler {
     private final ContextRepository repository;
-    private final LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
+    private final RemoveLinkService removeLinkService;
     private final Validator linkValidator;
     private static final String NAME = "/untrack";
     private static final String DESCRIPTION = "Удалить отслеживаемую ссылку";
@@ -27,15 +30,6 @@ public class UntrackHandler extends AbstractCommandHandler {
     private static final String UNDEFINED_STAGE = "Не распознанное состояние";
     private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW =
             "Введенный текст не является ссылкой, ведущей на github или stackoverflow";
-
-    public UntrackHandler(
-            ContextRepository repository,
-            LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub,
-            Validator linkValidator) {
-        this.repository = repository;
-        this.linkServiceBlockingStub = linkServiceBlockingStub;
-        this.linkValidator = linkValidator;
-    }
 
     @Override
     public SendMessage handle(Update update) {
@@ -83,7 +77,7 @@ public class UntrackHandler extends AbstractCommandHandler {
             RemoveLinkRequest removeLinkRequest =
                     RemoveLinkRequest.newBuilder().setLink(link).setChatId(id).build();
 
-            LinkResponse linkResponse = linkServiceBlockingStub.removeLink(removeLinkRequest);
+            LinkResponse linkResponse = removeLinkService.removeLink(removeLinkRequest);
             log.atInfo()
                     .addKeyValue("command", NAME)
                     .addKeyValue("status", UserState.DEFAULT)

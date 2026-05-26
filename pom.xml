@@ -84,10 +84,25 @@
         <kafka-avro-serializer.version>8.2.0</kafka-avro-serializer.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+        <spring-data-valkey.version>1.0.0</spring-data-valkey.version>
+        <valkey-glide.version>2.4.0</valkey-glide.version>
+        <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
+
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>io.valkey</groupId>
+                <artifactId>valkey-glide</artifactId>
+                <version>${valkey-glide.version}</version>
+                <classifier>${os.detected.classifier}</classifier>
+            </dependency>
+            <dependency>
+                <groupId>io.valkey.springframework.data</groupId>
+                <artifactId>spring-data-valkey</artifactId>
+                <version>${spring-data-valkey.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.mapstruct</groupId>
                 <artifactId>mapstruct</artifactId>
@@ -250,6 +265,13 @@
     </repositories>
 
     <build>
+        <extensions>
+            <extension>
+                <groupId>kr.motd.maven</groupId>
+                <artifactId>os-maven-plugin</artifactId>
+                <version>${os-maven-plugin.version}</version>
+            </extension>
+        </extensions>
         <pluginManagement>
             <plugins>
                 <plugin>

@@ -65,4 +65,16 @@ kafka:
         multiplier: 2
       attempts: 3
 
+valkey:
+  cache-name: list_of_links
+  ttl: 10
+  host-name: localhost
+  ports:
+    - 36001
+    - 36002
+    - 36003
+  max-redirects: 3
+  timeout: 5000
+
+
 
