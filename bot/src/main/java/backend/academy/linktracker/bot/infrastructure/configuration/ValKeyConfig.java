@@ -10,6 +10,7 @@ import io.valkey.springframework.data.valkey.connection.valkeyglide.ValkeyGlideC
 import io.valkey.springframework.data.valkey.connection.valkeyglide.ValkeyGlideConnectionFactory;
 import io.valkey.springframework.data.valkey.serializer.GenericJackson2JsonValkeySerializer;
 import io.valkey.springframework.data.valkey.serializer.ValkeySerializationContext;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import java.time.Duration;
@@ -21,6 +22,7 @@ import java.util.List;
 public class ValKeyConfig {
 
     @Bean
+    @ConditionalOnMissingBean(ValkeyConnectionFactory.class)
     public ValkeyConnectionFactory valkeyConnectionFactory(ValKeyProperty valKeyProperty) {
         ValkeyClusterConfiguration clusterConfiguration = new ValkeyClusterConfiguration();
 

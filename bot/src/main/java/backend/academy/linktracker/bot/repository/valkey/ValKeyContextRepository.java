@@ -14,11 +14,10 @@ import java.time.Duration;
 public class ValKeyContextRepository implements ContextRepository {
     private final ValkeyTemplate<String, UserDomain> valkeyTemplate;
     private final ValKeyProperty valKeyProperty;
-    private final Duration TTL = Duration.ofMinutes(valKeyProperty.getTtl());
 
     @Override
     public void updateState(long chatId, UserState state, URI link, String initiatorCommand) {
-        valkeyTemplate.opsForValue().set(String.valueOf(chatId), new UserDomain(state, link, initiatorCommand), TTL);
+        valkeyTemplate.opsForValue().set(String.valueOf(chatId), new UserDomain(state, link, initiatorCommand), Duration.ofMinutes(valKeyProperty.getTtl()));
     }
 
     @Override
@@ -27,7 +26,7 @@ public class ValKeyContextRepository implements ContextRepository {
 
         if(currentUserDomain == null) {
             currentUserDomain =  UserDomain.defaultContext();
-            valkeyTemplate.opsForValue().set(String.valueOf(chatId), currentUserDomain, TTL);
+            valkeyTemplate.opsForValue().set(String.valueOf(chatId), currentUserDomain, Duration.ofMinutes(valKeyProperty.getTtl()));
         }
 
         return currentUserDomain;

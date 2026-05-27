@@ -11,6 +11,7 @@ import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
+import backend.academy.linktracker.bot.repository.valkey.ValKeyContextRepository;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
@@ -23,8 +24,12 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import io.github.ss_bhatt.testcontainers.valkey.ValkeyContainer;
+import io.valkey.springframework.data.valkey.core.StringValkeyTemplate;
+import io.valkey.springframework.data.valkey.core.ValkeyTemplate;
 import org.assertj.core.api.WithAssertions;
 import org.awaitility.Awaitility;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,18 +39,17 @@ import org.springframework.context.annotation.PropertySource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.wiremock.spring.EnableWireMock;
 
 @ActiveProfiles("test")
 @EnableWireMock
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestConfig.class)
+@Import({TestConfig.class, TestcontainersConfiguration.class})
 @PropertySource("classpath:application-test.yaml")
 class TelegramBotIntegrationTest implements WithAssertions {
-    @Autowired
-    ContextRepository repository;
-
     @Autowired
     private BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
 
@@ -55,10 +59,30 @@ class TelegramBotIntegrationTest implements WithAssertions {
     @MockitoBean
     private LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
 
+    @Autowired
+    private ValKeyContextRepository repository;
+
+    @Autowired
+    private static ValkeyContainer valkeyContainer;
+
+    @Autowired
+    private StringValkeyTemplate stringValkeyTemplate;
+
+    @DynamicPropertySource
+    static void overrideProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.valkey.host", () -> valkeyContainer.getHost());
+        registry.add("spring.valkey.port", () -> valkeyContainer.getMappedPort(6379));
+    }
+
     @BeforeEach
     void resetWireMock() {
         com.github.tomakehurst.wiremock.client.WireMock.resetAllRequests();
         com.github.tomakehurst.wiremock.client.WireMock.resetAllScenarios();
+    }
+
+    @AfterEach
+    void resetValKey() {
+        stringValkeyTemplate.delete("list_of_links::1");
     }
 
     @Test
@@ -159,7 +183,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 2,
+                                      "id": 5,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -211,7 +235,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .pollInterval(100, TimeUnit.MILLISECONDS)
                 .untilAsserted(() -> {
                     verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                            .withRequestBody(containing("chat_id=2"))
+                            .withRequestBody(containing("chat_id=5"))
                             .withRequestBody(containing("text=" + encodedText)));
                 });
     }
@@ -239,7 +263,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 3,
+                                      "id": 1,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -283,7 +307,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .pollInterval(100, TimeUnit.MILLISECONDS)
                 .untilAsserted(() -> {
                     verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                            .withRequestBody(containing("chat_id=3"))
+                            .withRequestBody(containing("chat_id=1"))
                             .withRequestBody(containing("text=" + encodedText)));
                 });
     }
@@ -311,7 +335,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 4,
+                                      "id": 3,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -344,7 +368,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 4,
+                                      "id": 3,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -383,7 +407,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .atMost(5, TimeUnit.SECONDS)
                 .pollInterval(100, TimeUnit.MILLISECONDS)
                 .untilAsserted(() -> {
-                    assertThat(repository.getContext(4).temporaryLink())
+                    assertThat(repository.getContext(3).temporaryLink())
                             .isEqualTo(
                                     new URI(
                                             "https://stackoverflow.com/questions/26045193/how-to-get-stack-overflow-request-key"));
@@ -414,7 +438,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 5,
+                                      "id": 1,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -447,7 +471,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 5,
+                                      "id": 1,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -491,7 +515,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .pollInterval(100, TimeUnit.MILLISECONDS)
                 .untilAsserted(() -> {
                     verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("chat_id=1"))
                             .withRequestBody(containing("text=" + encodedText)));
                 });
     }
@@ -504,7 +528,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .addAllTags(List.of("java", "spring", "framework"))
                 .build();
         LinkResponse linkResponse2 = LinkResponse.newBuilder()
-                .setId(1)
+                .setId(2)
                 .setUrl("https://github.com/spring-projects/spring-boot2")
                 .addAllTags(List.of("help", "programming"))
                 .build();
@@ -512,7 +536,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .addAllLinks(List.of(linkResponse1, linkResponse2))
                 .setSize(2)
                 .build();
-        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
+        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(1).build();
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("CheckListCommandBotTrackLinks")
                 .whenScenarioStateIs(STARTED)
@@ -534,7 +558,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 5,
+                                      "id": 1,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -544,7 +568,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                               ]
                             }
                             """))
-                .willSetStateTo("CommandReceived"));
+                .willSetStateTo("ScrapperResponseReceived"));
 
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
 
@@ -583,7 +607,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .pollInterval(100, TimeUnit.MILLISECONDS)
                 .untilAsserted(() -> {
                     verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("chat_id=1"))
                             .withRequestBody(containing("text=" + encodedText)));
                 });
     }
@@ -592,7 +616,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
     void checkListCommandBotHaveNoLinks() throws InterruptedException {
         ListLinksResponse listLinksResponse =
                 ListLinksResponse.newBuilder().addAllLinks(List.of()).setSize(2).build();
-        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
+        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(1).build();
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("checkListCommandBotHaveNoLinks")
@@ -615,7 +639,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 5,
+                                      "id": 1,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -661,7 +685,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .pollInterval(100, TimeUnit.MILLISECONDS)
                 .untilAsserted(() -> {
                     verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("chat_id=1"))
                             .withRequestBody(containing("text=" + encodedText)));
                 });
     }
@@ -682,7 +706,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .addAllLinks(List.of(linkResponse1, linkResponse2))
                 .setSize(2)
                 .build();
-        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(5).build();
+        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(1).build();
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("checkListCommandWithTagBotTrackLinks")
                 .whenScenarioStateIs(STARTED)
@@ -704,7 +728,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                                       "username": "testuser"
                                     },
                                     "chat": {
-                                      "id": 5,
+                                      "id": 1,
                                       "type": "private"
                                     },
                                     "date": 1234567890,
@@ -752,7 +776,7 @@ class TelegramBotIntegrationTest implements WithAssertions {
                 .pollInterval(100, TimeUnit.MILLISECONDS)
                 .untilAsserted(() -> {
                     verify(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                            .withRequestBody(containing("chat_id=5"))
+                            .withRequestBody(containing("chat_id=1"))
                             .withRequestBody(containing("text=" + encodedText)));
                 });
     }
