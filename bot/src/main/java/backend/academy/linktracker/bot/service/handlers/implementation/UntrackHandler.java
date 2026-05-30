@@ -4,10 +4,9 @@ import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
-import backend.academy.linktracker.bot.service.handlers.implementation.sender.RemoveLinkService;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.LinksClientService;
 import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
-import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
@@ -21,7 +20,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class UntrackHandler extends AbstractCommandHandler {
     private final ContextRepository repository;
-    private final RemoveLinkService removeLinkService;
+    private final LinksClientService removeLinkService;
     private final Validator linkValidator;
     private static final String NAME = "/untrack";
     private static final String DESCRIPTION = "Удалить отслеживаемую ссылку";
@@ -77,7 +76,7 @@ public class UntrackHandler extends AbstractCommandHandler {
             RemoveLinkRequest removeLinkRequest =
                     RemoveLinkRequest.newBuilder().setLink(link).setChatId(id).build();
 
-            LinkResponse linkResponse = removeLinkService.removeLink(removeLinkRequest);
+            LinkResponse linkResponse = removeLinkService.removeLink(removeLinkRequest, id);
             log.atInfo()
                     .addKeyValue("command", NAME)
                     .addKeyValue("status", UserState.DEFAULT)

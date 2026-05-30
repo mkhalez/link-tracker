@@ -3,7 +3,7 @@ server:
 
 spring:
   valkey:
-    host: 
+    host:
   grpc:
     server:
       port: 8080
@@ -27,3 +27,6 @@ app:
 scrapper:
     url: ${wiremock.server.baseUrl}
 
+valkey:
+  client-side-caching:
+    enable: false

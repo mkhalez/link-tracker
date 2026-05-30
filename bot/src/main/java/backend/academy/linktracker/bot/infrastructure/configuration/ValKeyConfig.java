@@ -10,13 +10,12 @@ import io.valkey.springframework.data.valkey.connection.valkeyglide.ValkeyGlideC
 import io.valkey.springframework.data.valkey.connection.valkeyglide.ValkeyGlideConnectionFactory;
 import io.valkey.springframework.data.valkey.serializer.GenericJackson2JsonValkeySerializer;
 import io.valkey.springframework.data.valkey.serializer.ValkeySerializationContext;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 @Configuration
 public class ValKeyConfig {
@@ -27,12 +26,17 @@ public class ValKeyConfig {
         ValkeyClusterConfiguration clusterConfiguration = new ValkeyClusterConfiguration();
 
         List<ValkeyNode> nodes = new ArrayList<>();
-        for(var port : valKeyProperty.getPorts()) {
-            nodes.add(new ValkeyNode(valKeyProperty.getHostName(),  port));
+        for (var port : valKeyProperty.getPorts()) {
+            nodes.add(new ValkeyNode(valKeyProperty.getHostName(), port));
         }
         clusterConfiguration.setClusterNodes(nodes);
-        ValkeyGlideConnectionFactory factory = new ValkeyGlideConnectionFactory(
-            clusterConfiguration, ValkeyGlideClientConfiguration.defaultConfiguration());
+        var valkeyGlideClientConfiguration = ValkeyGlideClientConfiguration.builder()
+                .commandTimeout(Duration.ofMillis(valKeyProperty.getCommandTimeout()))
+                .connectionTimeout(Duration.ofMillis(valKeyProperty.getConnectionTimeout()))
+                .build();
+
+        ValkeyGlideConnectionFactory factory =
+                new ValkeyGlideConnectionFactory(clusterConfiguration, valkeyGlideClientConfiguration);
         factory.afterPropertiesSet();
 
         return factory;
@@ -42,7 +46,9 @@ public class ValKeyConfig {
     public ValkeyCacheManager cacheManager(ValkeyConnectionFactory factory, ValKeyProperty valKeyProperty) {
         ValkeyCacheConfiguration configuration = ValkeyCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(valKeyProperty.getTtl()))
-                .disableCachingNullValues();
+                .disableCachingNullValues()
+                .serializeValuesWith(ValkeySerializationContext.SerializationPair.fromSerializer(
+                        new GenericJackson2JsonValkeySerializer()));
 
         return ValkeyCacheManager.builder(factory).cacheDefaults(configuration).build();
     }

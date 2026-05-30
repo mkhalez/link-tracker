@@ -15,13 +15,14 @@ public class ConfigurationContextRepository {
 
     @Bean
     @ConditionalOnProperty(prefix = "app", name = "context-repository", havingValue = "valkey")
-    public ContextRepository valKeyContextRepository(ValkeyTemplate<String, UserDomain> valkeyTemplate, ValKeyProperty valKeyProperty) {
+    public ContextRepository valKeyContextRepository(
+            ValkeyTemplate<String, UserDomain> valkeyTemplate, ValKeyProperty valKeyProperty) {
         return new ValKeyContextRepository(valkeyTemplate, valKeyProperty);
     }
 
     @Bean
     @ConditionalOnProperty(prefix = "app", name = "context-repository", havingValue = "inmemory")
-    public ContextRepository  inmemoryContextRepository() {
+    public ContextRepository inmemoryContextRepository() {
         return new InMemoryContextRepository();
     }
 }

@@ -7,7 +7,6 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Repository;
 
 @Slf4j
 public class InMemoryContextRepository implements ContextRepository {

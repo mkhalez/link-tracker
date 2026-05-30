@@ -3,13 +3,12 @@ package backend.academy.linktracker.bot.service.handlers.implementation;
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandlerWithState;
-import backend.academy.linktracker.bot.service.handlers.implementation.sender.RegisterLinkService;
 import backend.academy.linktracker.bot.service.handlers.TagUtil;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.LinksClientService;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.TagsClientService;
 import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
-import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
-import backend.academy.linktracker.grpc.scrapper.TagServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.grpc.StatusRuntimeException;
@@ -22,7 +21,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class TrackLinkHandler extends AbstractCommandHandlerWithState {
-    private final RegisterLinkService registerLinkService;
+    private final LinksClientService registerLinkService;
     private static final String NAME = "/track";
     private static final String DESCRIPTION = "Начать отслеживание ссылки";
     private static final String TAGS_REQUEST =
@@ -31,13 +30,12 @@ public class TrackLinkHandler extends AbstractCommandHandlerWithState {
 
     public TrackLinkHandler(
             ContextRepository repository,
-            TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub,
+            TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil,
-            LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub,
-            RegisterLinkService registerLinkService) {
+            LinksClientService registerLinkService) {
 
-        super(repository, linkValidator, NAME, DESCRIPTION, TAGS_REQUEST, tagUtil, tagServiceBlockingStub);
+        super(repository, linkValidator, NAME, DESCRIPTION, TAGS_REQUEST, tagUtil, tagsClientService);
         this.registerLinkService = registerLinkService;
     }
 

@@ -67,6 +67,10 @@ kafka:
       attempts: 3
 
 valkey:
+  client-side-caching:
+    enable: true
+    max-cache-kb: 10000
+    entry-ttl-ms: 5000
   cache-name: list_of_links
   ttl: 10
   host-name: localhost
@@ -75,7 +79,9 @@ valkey:
     - 36002
     - 36003
   max-redirects: 3
-  timeout: 5000
+  command-timeout: 5000
+  connection-timeout: 5000
+
 
 
 

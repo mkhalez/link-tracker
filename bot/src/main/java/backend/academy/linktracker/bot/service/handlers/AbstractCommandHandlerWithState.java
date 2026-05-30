@@ -3,8 +3,8 @@ package backend.academy.linktracker.bot.service.handlers;
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.TagsClientService;
 import backend.academy.linktracker.bot.service.validation.Validator;
-import backend.academy.linktracker.grpc.scrapper.TagServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import java.net.URI;
@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public abstract class AbstractCommandHandlerWithState extends AbstractCommandHandler {
     protected final TagUtil tagUtil;
-    protected final TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub;
+    protected final TagsClientService tagsClientService;
     protected final ContextRepository repository;
     protected final Validator linkValidator;
     protected static final String LINK_REQUEST = "Укажите ссылку на ресурс";
@@ -31,14 +31,14 @@ public abstract class AbstractCommandHandlerWithState extends AbstractCommandHan
             String description,
             String tagsRequest,
             TagUtil tagUtil,
-            TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub) {
+            TagsClientService tagsClientService) {
         this.repository = repository;
         this.linkValidator = linkValidator;
         this.name = name;
         this.description = description;
         this.tagsRequest = tagsRequest;
         this.tagUtil = tagUtil;
-        this.tagServiceBlockingStub = tagServiceBlockingStub;
+        this.tagsClientService = tagsClientService;
     }
 
     @Override

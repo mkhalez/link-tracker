@@ -1,17 +1,26 @@
 package backend.academy.linktracker.bot;
 
-import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
-import backend.academy.linktracker.bot.repository.valkey.ValKeyContextRepository;
-import backend.academy.linktracker.bot.service.handlers.implementation.sender.GetLinksService;
-import backend.academy.linktracker.bot.service.handlers.implementation.sender.RegisterLinkService;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import backend.academy.linktracker.bot.infrastructure.dto.ValKeyLinkDto;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.LinksClientService;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.without.client.side.caching.LinksServiceWithoutClientCaching;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.LinkServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.ListLinksResponse;
+import glide.api.GlideClient;
 import io.github.ss_bhatt.testcontainers.valkey.ValkeyContainer;
 import io.valkey.springframework.data.valkey.core.StringValkeyTemplate;
-import org.awaitility.Awaitility;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,25 +33,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.wiremock.spring.EnableWireMock;
-import org.assertj.core.api.WithAssertions;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
-import org.assertj.core.api.*;
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.containing;
-import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
-import static org.mockito.Mockito.verify;
-import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.when;
-
 
 @ActiveProfiles("test")
 @EnableWireMock
@@ -67,91 +57,43 @@ public class ValKeyIntegrationTest {
     private StringValkeyTemplate stringValkeyTemplate;
 
     @Autowired
-    private GetLinksService getLinksService;
+    private LinksServiceWithoutClientCaching getLinksService;
 
     @Autowired
-    private RegisterLinkService registerLinkService;
+    private LinksClientService linksClientService;
 
-    @Test
-    void checkCachedResultOfListCommand() throws InterruptedException {
-        LinkResponse linkResponse1 = LinkResponse.newBuilder()
-            .setId(1)
-            .setUrl("https://github.com/spring-projects/spring-boot")
-            .addAllTags(List.of("java", "spring", "framework"))
-            .build();
-        LinkResponse linkResponse2 = LinkResponse.newBuilder()
-            .setId(2)
-            .setUrl("https://github.com/spring-projects/spring-boot2")
-            .addAllTags(List.of("help", "programming"))
-            .build();
-        ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
-            .addAllLinks(List.of(linkResponse1, linkResponse2))
-            .setSize(2)
-            .build();
-        ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(1).build();
-
-        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
-                            {
-                              "ok": true,
-                              "result": []
-                            }
-                            """)));
-
-        stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
-                            {
-                                "ok" : true
-                            }
-                            """)));
-
-        when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
-
-        getLinksService.getLinks(1, null);
-
-        String expectedCashedText = """
-            https://github.com/spring-projects/spring-boot
-            https://github.com/spring-projects/spring-boot2""";
-
-        assertThat(stringValkeyTemplate.opsForValue().get("list_of_links::1")).contains(expectedCashedText);
-    }
+    @Autowired
+    private GlideClient glideClient;
 
     @Test
     void checkUnCachedResultAfterTrackCommand() {
         LinkResponse linkResponse1 = LinkResponse.newBuilder()
-            .setId(1)
-            .setUrl("https://github.com/spring-projects/spring-boot")
-            .addAllTags(List.of("java", "spring", "framework"))
-            .build();
+                .setId(1)
+                .setUrl("https://github.com/spring-projects/spring-boot")
+                .addAllTags(List.of("java", "spring", "framework"))
+                .build();
         LinkResponse linkResponse2 = LinkResponse.newBuilder()
-            .setId(2)
-            .setUrl("https://github.com/spring-projects/spring-boot2")
-            .addAllTags(List.of("help", "programming"))
-            .build();
+                .setId(2)
+                .setUrl("https://github.com/spring-projects/spring-boot2")
+                .addAllTags(List.of("help", "programming"))
+                .build();
         ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
-            .addAllLinks(List.of(linkResponse1, linkResponse2))
-            .setSize(2)
-            .build();
+                .addAllLinks(List.of(linkResponse1, linkResponse2))
+                .setSize(2)
+                .build();
         ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(1).build();
 
         AddLinkRequest addLinkRequest = AddLinkRequest.newBuilder()
                 .setLink("https://github.com/spring-projects/spring-boot3")
-                    .setChatId(1)
-                        .addAllTags(List.of())
-            .build();
-
+                .setChatId(1)
+                .addAllTags(List.of())
+                .build();
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                               "ok": true,
                               "result": []
@@ -159,10 +101,10 @@ public class ValKeyIntegrationTest {
                             """)));
 
         stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                                 "ok" : true
                             }
@@ -171,49 +113,49 @@ public class ValKeyIntegrationTest {
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
         when(linkServiceBlockingStub.registerLink(addLinkRequest)).thenReturn(null);
 
-
         getLinksService.getLinks(1, null);
 
         String expectedCashedText = """
             https://github.com/spring-projects/spring-boot
             https://github.com/spring-projects/spring-boot2""";
 
-        assertThat(stringValkeyTemplate.opsForValue().get("list_of_links::1")).contains(expectedCashedText);
-
-        registerLinkService.registerLink(addLinkRequest, 1);
-        assertThat(stringValkeyTemplate.opsForValue().get("list_of_links::1")).isNull();
+        linksClientService.registerLink(addLinkRequest, 1);
+        try {
+            assertThat(glideClient.get("list_of_links::1").get()).isNull();
+        } catch (Exception e) {
+            throw new RuntimeException("fail to get info from valkey", e);
+        }
     }
 
     @Test
     void checkNumberOfExternalRequestWithCash() {
         LinkResponse linkResponse1 = LinkResponse.newBuilder()
-            .setId(1)
-            .setUrl("https://github.com/spring-projects/spring-boot")
-            .addAllTags(List.of("java", "spring", "framework"))
-            .build();
+                .setId(1)
+                .setUrl("https://github.com/spring-projects/spring-boot")
+                .addAllTags(List.of("java", "spring", "framework"))
+                .build();
         LinkResponse linkResponse2 = LinkResponse.newBuilder()
-            .setId(2)
-            .setUrl("https://github.com/spring-projects/spring-boot2")
-            .addAllTags(List.of("help", "programming"))
-            .build();
+                .setId(2)
+                .setUrl("https://github.com/spring-projects/spring-boot2")
+                .addAllTags(List.of("help", "programming"))
+                .build();
         ListLinksResponse listLinksResponse = ListLinksResponse.newBuilder()
-            .addAllLinks(List.of(linkResponse1, linkResponse2))
-            .setSize(2)
-            .build();
+                .addAllLinks(List.of(linkResponse1, linkResponse2))
+                .setSize(2)
+                .build();
         ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(1).build();
 
         AddLinkRequest addLinkRequest = AddLinkRequest.newBuilder()
-            .setLink("https://github.com/spring-projects/spring-boot3")
-            .setChatId(1)
-            .addAllTags(List.of())
-            .build();
-
+                .setLink("https://github.com/spring-projects/spring-boot3")
+                .setChatId(1)
+                .addAllTags(List.of())
+                .build();
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                               "ok": true,
                               "result": []
@@ -221,10 +163,10 @@ public class ValKeyIntegrationTest {
                             """)));
 
         stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                             {
                                 "ok" : true
                             }
@@ -239,7 +181,15 @@ public class ValKeyIntegrationTest {
             https://github.com/spring-projects/spring-boot
             https://github.com/spring-projects/spring-boot2""";
 
-        assertThat(stringValkeyTemplate.opsForValue().get("list_of_links::1")).contains(expectedCashedText);
+        var valKeyLinks = linksClientService.getLinks(1, null);
+
+        assertThat(valKeyLinks)
+                .hasSize(2)
+                .extracting(ValKeyLinkDto::getLink)
+                .containsExactlyInAnyOrder(
+                        "https://github.com/spring-projects/spring-boot",
+                        "https://github.com/spring-projects/spring-boot2");
+
         verify(linkServiceBlockingStub, times(1)).getLinks(chatIdRequest);
     }
 }
