@@ -13,14 +13,14 @@ import com.pengrad.telegrambot.request.SendMessage;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-@RequiredArgsConstructor
 public class UntrackHandler extends AbstractCommandHandler {
     private final ContextRepository repository;
-    private final LinksClientService removeLinkService;
+    private final LinksClientService linksClientService;
     private final Validator linkValidator;
     private static final String NAME = "/untrack";
     private static final String DESCRIPTION = "Удалить отслеживаемую ссылку";
@@ -29,6 +29,14 @@ public class UntrackHandler extends AbstractCommandHandler {
     private static final String UNDEFINED_STAGE = "Не распознанное состояние";
     private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW =
             "Введенный текст не является ссылкой, ведущей на github или stackoverflow";
+
+    public UntrackHandler(@Qualifier("faultTolerantContextRepository") ContextRepository repository,
+                          LinksClientService linksClientService,
+                          Validator linkValidator) {
+        this.repository = repository;
+        this.linksClientService = linksClientService;
+        this.linkValidator = linkValidator;
+    }
 
     @Override
     public SendMessage handle(Update update) {
@@ -76,7 +84,7 @@ public class UntrackHandler extends AbstractCommandHandler {
             RemoveLinkRequest removeLinkRequest =
                     RemoveLinkRequest.newBuilder().setLink(link).setChatId(id).build();
 
-            LinkResponse linkResponse = removeLinkService.removeLink(removeLinkRequest, id);
+            LinkResponse linkResponse = linksClientService.removeLink(removeLinkRequest, id);
             log.atInfo()
                     .addKeyValue("command", NAME)
                     .addKeyValue("status", UserState.DEFAULT)

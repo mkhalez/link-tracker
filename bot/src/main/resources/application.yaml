@@ -41,7 +41,9 @@ spring:
     name: bot
 
 app:
-  context-repository: valkey #inmemory
+  fault-tolerance:
+    grpc-services-timeout-ms: 10000
+
   notice-communication: message-broker # synchronized-communication
   telegram:
     url: https://api.telegram.org/bot
@@ -81,9 +83,6 @@ valkey:
   max-redirects: 3
   command-timeout: 5000
   connection-timeout: 5000
-
-
-
 
 
 

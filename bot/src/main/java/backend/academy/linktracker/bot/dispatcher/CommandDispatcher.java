@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
@@ -36,7 +37,7 @@ public class CommandDispatcher {
             List<CommandHandler> handlersList,
             TelegramBot bot,
             Environment environment,
-            ContextRepository repository,
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             SenderMessage senderMessage) {
         this.handlers =
                 handlersList.stream().collect(Collectors.toMap(CommandHandler::getCommand, Function.identity()));

@@ -9,6 +9,7 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 @Slf4j
 public abstract class AbstractCommandHandlerWithState extends AbstractCommandHandler {
@@ -25,7 +26,7 @@ public abstract class AbstractCommandHandlerWithState extends AbstractCommandHan
     protected String description;
 
     public AbstractCommandHandlerWithState(
-            ContextRepository repository,
+        @Qualifier("faultTolerantContextRepository")ContextRepository repository,
             Validator linkValidator,
             String name,
             String description,

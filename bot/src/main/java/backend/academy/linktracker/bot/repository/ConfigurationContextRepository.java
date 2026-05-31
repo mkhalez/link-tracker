@@ -14,15 +14,13 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationContextRepository {
 
     @Bean
-    @ConditionalOnProperty(prefix = "app", name = "context-repository", havingValue = "valkey")
-    public ContextRepository valKeyContextRepository(
+    public ContextRepository valkeyRepository(
             ValkeyTemplate<String, UserDomain> valkeyTemplate, ValKeyProperty valKeyProperty) {
         return new ValKeyContextRepository(valkeyTemplate, valKeyProperty);
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "app", name = "context-repository", havingValue = "inmemory")
-    public ContextRepository inmemoryContextRepository() {
+    public ContextRepository inMemoryRepository() {
         return new InMemoryContextRepository();
     }
 }

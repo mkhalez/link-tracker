@@ -8,6 +8,7 @@ import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.grpc.StatusRuntimeException;
+import org.springframework.beans.factory.annotation.Qualifier;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -17,7 +18,7 @@ public abstract class BaseTagHandler extends AbstractCommandHandlerWithState {
     private final String name;
 
     public BaseTagHandler(
-            ContextRepository repository,
+        @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil,

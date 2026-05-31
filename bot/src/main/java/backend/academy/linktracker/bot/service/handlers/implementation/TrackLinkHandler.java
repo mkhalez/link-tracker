@@ -16,12 +16,13 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
 public class TrackLinkHandler extends AbstractCommandHandlerWithState {
-    private final LinksClientService registerLinkService;
+    private final LinksClientService linksClientService;
     private static final String NAME = "/track";
     private static final String DESCRIPTION = "Начать отслеживание ссылки";
     private static final String TAGS_REQUEST =
@@ -29,14 +30,14 @@ public class TrackLinkHandler extends AbstractCommandHandlerWithState {
     private static final String SUCCESS_MESSAGE = "Данная ссылка теперь отслеживается: ";
 
     public TrackLinkHandler(
-            ContextRepository repository,
+        @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil,
             LinksClientService registerLinkService) {
 
         super(repository, linkValidator, NAME, DESCRIPTION, TAGS_REQUEST, tagUtil, tagsClientService);
-        this.registerLinkService = registerLinkService;
+        this.linksClientService = registerLinkService;
     }
 
     protected SendMessage handleWaitingTagsState(Update update) {
@@ -55,7 +56,7 @@ public class TrackLinkHandler extends AbstractCommandHandlerWithState {
                     .addAllTags(tags.stream().toList())
                     .setChatId(id)
                     .build();
-            LinkResponse linkResponse = registerLinkService.registerLink(addLinkRequest, id);
+            LinkResponse linkResponse = linksClientService.registerLink(addLinkRequest, id);
             String finalMessage = SUCCESS_MESSAGE + linkResponse.getUrl();
             log.atInfo()
                     .addKeyValue("chat_id", id)

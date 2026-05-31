@@ -5,6 +5,7 @@ import backend.academy.linktracker.bot.service.handlers.CommandHandler;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -15,7 +16,7 @@ public class CancelHandler implements CommandHandler {
     private static final String DESCRIPTION = "Отменить процесс добавления ссылки для отслеживания";
     private static final String RESPONSE = "Ваше состояние сброшено";
 
-    public CancelHandler(ContextRepository contextRepository) {
+    public CancelHandler(@Qualifier("faultTolerantContextRepository") ContextRepository contextRepository) {
         this.contextRepository = contextRepository;
     }
 
