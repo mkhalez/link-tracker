@@ -8,7 +8,6 @@ import org.springframework.cache.interceptor.CacheErrorHandler;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableCaching
 @Slf4j
 public class ValKeyErrorHandler implements CachingConfigurer {
 
