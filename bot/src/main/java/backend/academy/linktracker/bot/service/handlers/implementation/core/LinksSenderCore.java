@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.service.handlers.implementation.sender.core;
+package backend.academy.linktracker.bot.service.handlers.implementation.core;
 
 import backend.academy.linktracker.bot.infrastructure.dto.ValKeyLinkDto;
 import backend.academy.linktracker.bot.properties.FaultToleranceProperties;
@@ -11,11 +11,25 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Retryable(
+    retryFor = StatusRuntimeException.class,
+    maxAttemptsExpression = "${app.fault-tolerance.grpc-max-attempts}",
+    exceptionExpression = """
+                            #root.getStatus().getCode().toString() == 'DEADLINE_EXCEEDED' ||
+                            #root.getStatus().getCode().toString() == 'UNAVAILABLE'
+                            """,
+    backoff = @Backoff(delayExpression = "${app.fault-tolerance.grpc-delay}",
+        multiplierExpression = "${app.fault-tolerance.grpc-multiplier}")
+)
 public class LinksSenderCore {
     private final LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
     private final FaultToleranceProperties faultToleranceProperties;

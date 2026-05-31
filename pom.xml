@@ -87,6 +87,8 @@
         <spring-data-valkey.version>1.0.0</spring-data-valkey.version>
         <valkey-glide.version>2.4.0</valkey-glide.version>
         <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
+        <spring-retry.version>2.0.12</spring-retry.version>
+        <spring-boot-starter-aspectj.version>4.1.0-RC1</spring-boot-starter-aspectj.version>
 
     </properties>
 
@@ -232,6 +234,16 @@
                 <groupId>io.confluent</groupId>
                 <artifactId>kafka-avro-serializer</artifactId>
                 <version>${kafka-avro-serializer.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.retry</groupId>
+                <artifactId>spring-retry</artifactId>
+                <version>${spring-retry.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-aspectj</artifactId>
+                <version>${spring-boot-starter-aspectj.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

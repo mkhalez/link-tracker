@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.service.handlers.implementation;
 
 import backend.academy.linktracker.bot.properties.FaultToleranceProperties;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
+import backend.academy.linktracker.bot.service.handlers.implementation.core.TechnicalSenderCore;
 import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
@@ -16,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @RequiredArgsConstructor
 public class StartHandler extends AbstractCommandHandler {
-    private final ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
+    private final TechnicalSenderCore technicalSenderCore;
     private final FaultToleranceProperties faultToleranceProperties;
     private static final String NAME = "/start";
     private static final String DESCRIPTION = "Начать работу с ботом";
@@ -27,9 +28,7 @@ public class StartHandler extends AbstractCommandHandler {
         long id = update.message().chat().id();
         ChatIdRequest chatIdRequest = ChatIdRequest.newBuilder().setChatId(id).build();
         try {
-            chatServiceBlockingStub
-                .withDeadlineAfter(faultToleranceProperties.getGrpcServicesTimeoutMs(), TimeUnit.MILLISECONDS)
-                .registerChat(chatIdRequest);
+            technicalSenderCore.registerChat(chatIdRequest);
 
             log.atInfo()
                     .addKeyValue("chat_id", id)

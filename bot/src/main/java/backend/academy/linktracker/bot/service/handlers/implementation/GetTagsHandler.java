@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.service.handlers.implementation;
 import backend.academy.linktracker.bot.properties.FaultToleranceProperties;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
 import backend.academy.linktracker.bot.service.handlers.TagUtil;
+import backend.academy.linktracker.bot.service.handlers.implementation.core.TagsSenderCore;
 import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.TagServiceGrpc;
@@ -20,8 +21,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @RequiredArgsConstructor
 public class GetTagsHandler extends AbstractCommandHandler {
-    private final TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub;
-    private final FaultToleranceProperties faultToleranceProperties;
+    private final TagsSenderCore tagsSenderCore;
     private final TagUtil tagUtil;
     private final Validator linkValidator;
     private static final String NAME = "/tags";
@@ -52,9 +52,7 @@ public class GetTagsHandler extends AbstractCommandHandler {
             TagsGetRequest tagsGetRequest =
                     TagsGetRequest.newBuilder().setChatId(id).setLink(link).build();
 
-            LinkResponse linkResponse = tagServiceBlockingStub
-                .withDeadlineAfter(faultToleranceProperties.getGrpcServicesTimeoutMs(), TimeUnit.MILLISECONDS)
-                .getTags(tagsGetRequest);
+            LinkResponse linkResponse = tagsSenderCore.getTags(tagsGetRequest);
 
             return tagUtil.processTags(linkResponse, id);
         } catch (StatusRuntimeException e) {

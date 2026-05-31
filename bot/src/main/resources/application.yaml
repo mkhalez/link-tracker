@@ -43,6 +43,9 @@ spring:
 app:
   fault-tolerance:
     grpc-services-timeout-ms: 10000
+    grpc-delay: 1000
+    grpc-multiplier: 2
+    grpc-max-attempts: 2
 
   notice-communication: message-broker # synchronized-communication
   telegram:
