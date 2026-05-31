@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.service.handlers.implementation.core;
 import backend.academy.linktracker.bot.properties.FaultToleranceProperties;
 import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,7 @@ import java.util.concurrent.TimeUnit;
     backoff = @Backoff(delayExpression = "${app.fault-tolerance.grpc-delay}",
         multiplierExpression = "${app.fault-tolerance.grpc-multiplier}")
 )
+@CircuitBreaker(name = "CircuitBreakerService")
 public class TechnicalSenderCore {
     private final ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
     private final FaultToleranceProperties faultToleranceProperties;

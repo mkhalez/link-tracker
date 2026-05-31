@@ -10,6 +10,7 @@ import backend.academy.linktracker.grpc.scrapper.TagServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.TagsGetRequest;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +56,8 @@ public class GetTagsHandler extends AbstractCommandHandler {
             LinkResponse linkResponse = tagsSenderCore.getTags(tagsGetRequest);
 
             return tagUtil.processTags(linkResponse, id);
+        } catch (CallNotPermittedException e) {
+            return handleCallNotPermittedException(NAME, id, e);
         } catch (StatusRuntimeException e) {
             return handleException(NAME, id, e);
         }

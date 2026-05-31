@@ -5,6 +5,7 @@ import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.LinksClientService;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.grpc.StatusRuntimeException;
 import java.util.List;
 import java.util.Objects;
@@ -56,6 +57,8 @@ public class ListHandler extends AbstractCommandHandler {
             }
         } catch (StatusRuntimeException e) {
             return handleException(NAME, id, e);
+        } catch (CallNotPermittedException e) {
+            return handleCallNotPermittedException(NAME, id, e);
         }
     }
 

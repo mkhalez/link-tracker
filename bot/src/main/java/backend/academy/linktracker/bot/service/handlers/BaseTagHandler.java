@@ -7,6 +7,7 @@ import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.grpc.StatusRuntimeException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import java.util.Arrays;
@@ -49,6 +50,8 @@ public abstract class BaseTagHandler extends AbstractCommandHandlerWithState {
             return tagUtil.processTags(linkResponse, id);
         } catch (StatusRuntimeException e) {
             return handleException(name, id, e);
+        } catch (CallNotPermittedException e) {
+            return handleCallNotPermittedException(name, id, e);
         } finally {
             repository.reset(id);
         }

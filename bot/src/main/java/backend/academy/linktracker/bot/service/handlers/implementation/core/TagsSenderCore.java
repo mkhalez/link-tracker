@@ -6,6 +6,7 @@ import backend.academy.linktracker.grpc.scrapper.TagServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.TagsAddRequest;
 import backend.academy.linktracker.grpc.scrapper.TagsGetRequest;
 import backend.academy.linktracker.grpc.scrapper.TagsRemoveRequest;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.retry.annotation.Backoff;
@@ -25,6 +26,7 @@ import java.util.concurrent.TimeUnit;
     backoff = @Backoff(delayExpression = "${app.fault-tolerance.grpc-delay}",
         multiplierExpression = "${app.fault-tolerance.grpc-multiplier}")
 )
+@CircuitBreaker(name = "CircuitBreakerService")
 public class TagsSenderCore {
     private final TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub;
     private final  FaultToleranceProperties faultToleranceProperties;

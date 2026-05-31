@@ -10,6 +10,7 @@ import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -91,8 +92,12 @@ public class UntrackHandler extends AbstractCommandHandler {
                     .addKeyValue("response", LINK_RESPONSE)
                     .log();
             return new SendMessage(id, LINK_RESPONSE + linkResponse.getUrl());
+        } catch (CallNotPermittedException e) {
+            return handleCallNotPermittedException(NAME, id, e);
         } catch (StatusRuntimeException e) {
             return handleException(NAME, id, e);
+        } finally {
+            repository.reset(id);
         }
     }
 

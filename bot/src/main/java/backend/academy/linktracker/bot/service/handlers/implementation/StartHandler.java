@@ -7,6 +7,7 @@ import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +40,10 @@ public class StartHandler extends AbstractCommandHandler {
             return new SendMessage(id, RESPONSE);
         } catch (StatusRuntimeException e) {
             return handleException(NAME, id, e);
+        } catch (CallNotPermittedException e) {
+            return handleCallNotPermittedException(NAME, id, e);
         }
+
     }
 
     @Override

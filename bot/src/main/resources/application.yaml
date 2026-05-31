@@ -87,5 +87,20 @@ valkey:
   command-timeout: 5000
   connection-timeout: 5000
 
+resilience4j:
+  circuitbreaker:
+    instances:
+      CircuitBreakerService:
+        failure-rate-threshold: 40
+        minimum-number-of-calls: 5
+        automatic-transition-from-open-to-half-open-enabled: false
+        wait-duration-in-open-state: 5s
+        permitted-number-of-calls-in-half-open-state: 6
+        sliding-window-size: 10
+        sliding-window-type: count_based
+        recordException:
+          - java.io.IOException
+          - io.grpc.StatusRuntimeException
+
 
 

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ import org.springframework.stereotype.Service;
     backoff = @Backoff(delayExpression = "${app.fault-tolerance.grpc-delay}",
         multiplierExpression = "${app.fault-tolerance.grpc-multiplier}")
 )
+@CircuitBreaker(name = "CircuitBreakerService")
 public class LinksSenderCore {
     private final LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
     private final FaultToleranceProperties faultToleranceProperties;
