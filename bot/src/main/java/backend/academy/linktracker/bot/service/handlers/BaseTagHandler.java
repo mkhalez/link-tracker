@@ -2,9 +2,9 @@ package backend.academy.linktracker.bot.service.handlers;
 
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.TagsClientService;
 import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
-import backend.academy.linktracker.grpc.scrapper.TagServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.grpc.StatusRuntimeException;
@@ -18,12 +18,12 @@ public abstract class BaseTagHandler extends AbstractCommandHandlerWithState {
 
     public BaseTagHandler(
             ContextRepository repository,
-            TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub,
+            TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil,
             String name,
             String description) {
-        super(repository, linkValidator, name, description, tagUtil.getTAGS_REQUEST(), tagUtil, tagServiceBlockingStub);
+        super(repository, linkValidator, name, description, tagUtil.getTAGS_REQUEST(), tagUtil, tagsClientService);
         this.name = name;
     }
 

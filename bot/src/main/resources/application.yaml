@@ -41,6 +41,7 @@ spring:
     name: bot
 
 app:
+  context-repository: valkey #inmemory
   notice-communication: message-broker # synchronized-communication
   telegram:
     url: https://api.telegram.org/bot
@@ -64,5 +65,25 @@ kafka:
         delay: 1000
         multiplier: 2
       attempts: 3
+
+valkey:
+  client-side-caching:
+    enable: true
+    max-cache-kb: 10000
+    entry-ttl-ms: 5000
+  cache-name: list_of_links
+  ttl: 10
+  host-name: localhost
+  ports:
+    - 36001
+    - 36002
+    - 36003
+  max-redirects: 3
+  command-timeout: 5000
+  connection-timeout: 5000
+
+
+
+
 
 

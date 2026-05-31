@@ -162,6 +162,12 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>io.github.ss-bhatt</groupId>
+            <artifactId>testcontainers-valkey</artifactId>
+            <version>1.0.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-kafka</artifactId>
             <scope>test</scope>
@@ -208,6 +214,16 @@
         <dependency>
             <groupId>org.mapstruct</groupId>
             <artifactId>mapstruct</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.valkey.springframework.data</groupId>
+            <artifactId>spring-data-valkey</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.valkey</groupId>
+            <artifactId>valkey-glide</artifactId>
+            <classifier>${os.detected.classifier}</classifier>
         </dependency>
     </dependencies>
 

@@ -3,9 +3,9 @@ package backend.academy.linktracker.bot.service.handlers.implementation;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
 import backend.academy.linktracker.bot.service.handlers.BaseTagHandler;
 import backend.academy.linktracker.bot.service.handlers.TagUtil;
+import backend.academy.linktracker.bot.service.handlers.implementation.sender.TagsClientService;
 import backend.academy.linktracker.bot.service.validation.Validator;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
-import backend.academy.linktracker.grpc.scrapper.TagServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.TagsAddRequest;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -19,10 +19,10 @@ public class AddTagsHandler extends BaseTagHandler {
 
     public AddTagsHandler(
             ContextRepository repository,
-            TagServiceGrpc.TagServiceBlockingStub tagServiceBlockingStub,
+            TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil) {
-        super(repository, tagServiceBlockingStub, linkValidator, tagUtil, NAME, DESCRIPTION);
+        super(repository, tagsClientService, linkValidator, tagUtil, NAME, DESCRIPTION);
     }
 
     @Override
@@ -33,6 +33,6 @@ public class AddTagsHandler extends BaseTagHandler {
                 .addAllTags(tags)
                 .build();
 
-        return tagServiceBlockingStub.addTags(addRequest);
+        return tagsClientService.addTags(addRequest, id);
     }
 }

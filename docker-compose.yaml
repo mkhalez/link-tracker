@@ -144,6 +144,35 @@ services:
       - backend
 
 
+  valkey-0:
+    image: valkey/valkey:trixie
+    container_name: valkey-0
+    network_mode: host
+    command: valkey-server --port 36001 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+
+  valkey-1:
+    image: valkey/valkey:trixie
+    container_name: valkey-1
+    network_mode: host
+    command: valkey-server --port 36002 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+
+  valkey-2:
+    image: valkey/valkey:trixie
+    container_name: valkey-2
+    network_mode: host
+    command: valkey-server --port 36003 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+
+  cluster_initiator:
+    image: valkey/valkey:trixie
+    network_mode: host
+    container_name: cluster_initiator
+    command: valkey-cli --cluster create localhost:36001 localhost:36002 localhost:36003 --cluster-replicas 0 --cluster-yes
+    tty: true
+    depends_on:
+      - valkey-0
+      - valkey-1
+      - valkey-2
+
 networks:
   backend:
 

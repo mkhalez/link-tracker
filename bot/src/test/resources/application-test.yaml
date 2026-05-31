@@ -2,6 +2,8 @@ server:
   port: 8080
 
 spring:
+  valkey:
+    host:
   grpc:
     server:
       port: 8080
@@ -11,6 +13,7 @@ spring:
           address: "static://localhost:8080"
 
 app:
+  context-repository: valkey #inmemory
   notice-communication: synchronized-communication
   telegram:
     url: ${wiremock.server.baseUrl}/bot
@@ -24,3 +27,6 @@ app:
 scrapper:
     url: ${wiremock.server.baseUrl}
 
+valkey:
+  client-side-caching:
+    enable: false
