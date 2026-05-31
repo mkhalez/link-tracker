@@ -1,12 +1,12 @@
 package backend.academy.linktracker.bot.service.handlers.implementation.sender.configuration;
 
 import backend.academy.linktracker.bot.properties.ValKeyProperty;
+import backend.academy.linktracker.bot.service.handlers.implementation.core.LinksSenderCore;
+import backend.academy.linktracker.bot.service.handlers.implementation.core.TagsSenderCore;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.LinksClientService;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.TagsClientService;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.client.side.caching.LinksServiceClientCaching;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.client.side.caching.TagsServiceClientCaching;
-import backend.academy.linktracker.bot.service.handlers.implementation.core.LinksSenderCore;
-import backend.academy.linktracker.bot.service.handlers.implementation.core.TagsSenderCore;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.without.client.side.caching.LinksServiceWithoutClientCaching;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.without.client.side.caching.TagsServiceWithoutClientCaching;
 import com.fasterxml.jackson.databind.ObjectMapper;

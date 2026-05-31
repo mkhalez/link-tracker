@@ -31,7 +31,7 @@ public class TrackLinkHandler extends AbstractCommandHandlerWithState {
     private static final String SUCCESS_MESSAGE = "Данная ссылка теперь отслеживается: ";
 
     public TrackLinkHandler(
-        @Qualifier("faultTolerantContextRepository") ContextRepository repository,
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil,

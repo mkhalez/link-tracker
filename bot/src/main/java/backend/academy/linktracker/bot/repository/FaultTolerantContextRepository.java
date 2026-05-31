@@ -3,10 +3,10 @@ package backend.academy.linktracker.bot.repository;
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
+import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
-import java.net.URI;
 
 @Slf4j
 @Repository
@@ -14,8 +14,9 @@ public class FaultTolerantContextRepository implements ContextRepository {
     private final ContextRepository valkeyRepository;
     private final ContextRepository inMemoryRepository;
 
-    public FaultTolerantContextRepository(@Qualifier("valkeyRepository") ContextRepository valkeyRepository,
-                                          @Qualifier("inMemoryRepository") ContextRepository inMemoryRepository) {
+    public FaultTolerantContextRepository(
+            @Qualifier("valkeyRepository") ContextRepository valkeyRepository,
+            @Qualifier("inMemoryRepository") ContextRepository inMemoryRepository) {
         this.valkeyRepository = valkeyRepository;
         this.inMemoryRepository = inMemoryRepository;
     }
@@ -25,7 +26,9 @@ public class FaultTolerantContextRepository implements ContextRepository {
         try {
             valkeyRepository.updateState(chatId, state, link, initiatorCommand);
         } catch (Exception e) {
-            log.atError().addKeyValue("event", "fail to update state in valkey repository").log();
+            log.atError()
+                    .addKeyValue("event", "fail to update state in valkey repository")
+                    .log();
 
             inMemoryRepository.updateState(chatId, state, link, initiatorCommand);
         }
@@ -36,7 +39,9 @@ public class FaultTolerantContextRepository implements ContextRepository {
         try {
             return valkeyRepository.getContext(chatId);
         } catch (Exception e) {
-            log.atError().addKeyValue("event", "fail to get context in valkey repository").log();
+            log.atError()
+                    .addKeyValue("event", "fail to get context in valkey repository")
+                    .log();
 
             return inMemoryRepository.getContext(chatId);
         }
@@ -47,7 +52,9 @@ public class FaultTolerantContextRepository implements ContextRepository {
         try {
             valkeyRepository.reset(id);
         } catch (Exception e) {
-            log.atError().addKeyValue("event", "fail to reset context in valkey repository").log();
+            log.atError()
+                    .addKeyValue("event", "fail to reset context in valkey repository")
+                    .log();
 
             inMemoryRepository.reset(id);
         }

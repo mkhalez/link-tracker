@@ -6,7 +6,6 @@ import backend.academy.linktracker.bot.properties.ValKeyProperty;
 import backend.academy.linktracker.bot.repository.inmemory.InMemoryContextRepository;
 import backend.academy.linktracker.bot.repository.valkey.ValKeyContextRepository;
 import io.valkey.springframework.data.valkey.core.ValkeyTemplate;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

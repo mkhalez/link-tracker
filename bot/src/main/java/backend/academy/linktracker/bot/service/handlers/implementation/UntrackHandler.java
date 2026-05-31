@@ -12,7 +12,6 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.grpc.StatusRuntimeException;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -31,9 +30,10 @@ public class UntrackHandler extends AbstractCommandHandler {
     private static final String TEXT_IS_NOT_LINK_OF_GITHUB_OR_STACKOVERFLOW =
             "Введенный текст не является ссылкой, ведущей на github или stackoverflow";
 
-    public UntrackHandler(@Qualifier("faultTolerantContextRepository") ContextRepository repository,
-                          LinksClientService linksClientService,
-                          Validator linkValidator) {
+    public UntrackHandler(
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
+            LinksClientService linksClientService,
+            Validator linkValidator) {
         this.repository = repository;
         this.linksClientService = linksClientService;
         this.linkValidator = linkValidator;

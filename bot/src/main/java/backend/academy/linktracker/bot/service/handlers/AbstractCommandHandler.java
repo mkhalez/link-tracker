@@ -34,11 +34,10 @@ public abstract class AbstractCommandHandler implements CommandHandler {
 
     protected SendMessage handleCallNotPermittedException(String commandName, long id, CallNotPermittedException e) {
         log.atError()
-            .addKeyValue("command", commandName)
-            .addKeyValue("event", "fail to send request to scrapper, circuit breaker works")
-            .setCause(e)
-            .log();
+                .addKeyValue("command", commandName)
+                .addKeyValue("event", "fail to send request to scrapper, circuit breaker works")
+                .setCause(e)
+                .log();
         return new SendMessage(id, SERVICE_TEMPORARILY_NOT_RESPONDING);
     }
-
 }

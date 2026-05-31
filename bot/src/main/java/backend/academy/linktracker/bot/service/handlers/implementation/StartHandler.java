@@ -4,7 +4,6 @@ import backend.academy.linktracker.bot.properties.FaultToleranceProperties;
 import backend.academy.linktracker.bot.service.handlers.AbstractCommandHandler;
 import backend.academy.linktracker.bot.service.handlers.implementation.core.TechnicalSenderCore;
 import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
-import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -12,7 +11,6 @@ import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import java.util.concurrent.TimeUnit;
 
 @Service
 @Slf4j
@@ -43,7 +41,6 @@ public class StartHandler extends AbstractCommandHandler {
         } catch (CallNotPermittedException e) {
             return handleCallNotPermittedException(NAME, id, e);
         }
-
     }
 
     @Override

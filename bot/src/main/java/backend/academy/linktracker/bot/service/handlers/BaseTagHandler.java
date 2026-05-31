@@ -9,17 +9,17 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.grpc.StatusRuntimeException;
-import org.springframework.beans.factory.annotation.Qualifier;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 public abstract class BaseTagHandler extends AbstractCommandHandlerWithState {
     private final String name;
 
     public BaseTagHandler(
-        @Qualifier("faultTolerantContextRepository") ContextRepository repository,
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil,

@@ -26,7 +26,7 @@ public abstract class AbstractCommandHandlerWithState extends AbstractCommandHan
     protected String description;
 
     public AbstractCommandHandlerWithState(
-        @Qualifier("faultTolerantContextRepository")ContextRepository repository,
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             Validator linkValidator,
             String name,
             String description,

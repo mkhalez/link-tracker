@@ -8,6 +8,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.repository.valkey.ValKeyContextRepository;
@@ -121,7 +123,9 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
-        when(chatServiceBlockingStub.registerChat(chatIdRequest)).thenReturn(Empty.getDefaultInstance());
+        when(chatServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(chatServiceBlockingStub);
+        when(chatServiceBlockingStub.registerChat(any(ChatIdRequest.class))).thenReturn(Empty.getDefaultInstance());
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("StartCommandScenario")
@@ -570,7 +574,9 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("ScrapperResponseReceived"));
 
-        when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
+        when(linkServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(linkServiceBlockingStub);
+        when(linkServiceBlockingStub.getLinks(any(ChatIdRequest.class))).thenReturn(listLinksResponse);
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("CheckListCommandBotTrackLinks")
@@ -651,6 +657,8 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
+        when(linkServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(linkServiceBlockingStub);
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
@@ -740,6 +748,8 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
+        when(linkServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(linkServiceBlockingStub);
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))

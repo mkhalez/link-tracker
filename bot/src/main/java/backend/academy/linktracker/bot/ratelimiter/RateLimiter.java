@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RateLimiter {
     private final LoadingCache<Long, Bucket> cache;
-    private final static int ONE_REQUEST = 1;
+    private static final int ONE_REQUEST = 1;
 
     public boolean hasAccess(long id) {
         return cache.get(id).tryConsume(ONE_REQUEST);

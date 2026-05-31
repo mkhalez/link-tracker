@@ -19,7 +19,7 @@ public class RemoveTagsHandler extends BaseTagHandler {
     private static final String DESCRIPTION = "Удалить определенные теги, прикрепленные к заданной ссылки";
 
     public RemoveTagsHandler(
-        @Qualifier("faultTolerantContextRepository") ContextRepository repository,
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil) {

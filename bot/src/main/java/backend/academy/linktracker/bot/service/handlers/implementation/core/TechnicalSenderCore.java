@@ -5,26 +5,27 @@ import backend.academy.linktracker.grpc.scrapper.ChatIdRequest;
 import backend.academy.linktracker.grpc.scrapper.ChatServiceGrpc;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.grpc.StatusRuntimeException;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
-import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @Retryable(
-    retryFor = StatusRuntimeException.class,
-    maxAttemptsExpression = "${app.fault-tolerance.grpc-max-attempts}",
-    exceptionExpression = """
+        retryFor = StatusRuntimeException.class,
+        maxAttemptsExpression = "${app.fault-tolerance.grpc-max-attempts}",
+        exceptionExpression = """
                             #root.getStatus().getCode().toString() == 'DEADLINE_EXCEEDED' ||
                             #root.getStatus().getCode().toString() == 'UNAVAILABLE'
                             """,
-    backoff = @Backoff(delayExpression = "${app.fault-tolerance.grpc-delay}",
-        multiplierExpression = "${app.fault-tolerance.grpc-multiplier}")
-)
+        backoff =
+                @Backoff(
+                        delayExpression = "${app.fault-tolerance.grpc-delay}",
+                        multiplierExpression = "${app.fault-tolerance.grpc-multiplier}"))
 @CircuitBreaker(name = "CircuitBreakerService")
 public class TechnicalSenderCore {
     private final ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
@@ -32,7 +33,7 @@ public class TechnicalSenderCore {
 
     public void registerChat(ChatIdRequest chatIdRequest) {
         chatServiceBlockingStub
-            .withDeadlineAfter(faultToleranceProperties.getGrpcServicesTimeoutMs(), TimeUnit.MILLISECONDS)
-            .registerChat(chatIdRequest);
+                .withDeadlineAfter(faultToleranceProperties.getGrpcServicesTimeoutMs(), TimeUnit.MILLISECONDS)
+                .registerChat(chatIdRequest);
     }
 }

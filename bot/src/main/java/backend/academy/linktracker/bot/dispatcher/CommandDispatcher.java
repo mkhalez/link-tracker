@@ -34,7 +34,8 @@ public class CommandDispatcher {
     private static final String UNDEFINED_COMMAND =
             "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
     private static final String UNDEFINED_TEXT = "Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
-    private static final String BIG_NUMBER_OF_REQUEST = "Превышен лимит запросов, подождите некоторое время перед следующей отправкой";
+    private static final String BIG_NUMBER_OF_REQUEST =
+            "Превышен лимит запросов, подождите некоторое время перед следующей отправкой";
 
     public CommandDispatcher(
             List<CommandHandler> handlersList,
@@ -57,9 +58,9 @@ public class CommandDispatcher {
             String command = parseCommand(update.message().text());
             long chatId = update.message().chat().id();
 
-            if(!rateLimiter.hasAccess(chatId)) {
+            if (!rateLimiter.hasAccess(chatId)) {
                 SendMessage bigNumberOfRequestMessage =
-                    new SendMessage((long) update.message().chat().id(), BIG_NUMBER_OF_REQUEST);
+                        new SendMessage((long) update.message().chat().id(), BIG_NUMBER_OF_REQUEST);
                 senderMessage.send(update, bigNumberOfRequestMessage);
                 return;
             }

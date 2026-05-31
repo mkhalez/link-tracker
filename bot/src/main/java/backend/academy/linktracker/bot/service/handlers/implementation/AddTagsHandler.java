@@ -19,7 +19,7 @@ public class AddTagsHandler extends BaseTagHandler {
     private static final String DESCRIPTION = "Добавить к отслеживаемой ссылке новые теги";
 
     public AddTagsHandler(
-        @Qualifier("faultTolerantContextRepository") ContextRepository repository,
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil) {
