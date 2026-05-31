@@ -113,31 +113,14 @@ public class SqlLinkRepository implements LinkRepository {
     }
 
     @Override
-    public void changeDateOfUpdate(List<LinkWithUpdateDate> linksWithUpdateDate) {
-        String CHANGE_DATE_OF_UPDATED_DATE_TIME_OF_LINK = """
-            UPDATE links
-            SET updated_date_time = ?
-            WHERE link = ?
-            """;
+    public void changeDateOfUpdate(LinkWithUpdateDate linkWithUpdateDate) {
+        String CHANGE_DATE_OF_LINK_SQL = """
+                                        UPDATE links
+                                        SET updated_date_time
+                                        WHERE link = ?
+                                        """;
 
-        BatchPreparedStatementSetter batchPreparedStatementSetter = new BatchPreparedStatementSetter() {
-            @Override
-            public void setValues(PreparedStatement ps, int i) throws SQLException {
-                OffsetDateTime newUpdateDate =
-                        linksWithUpdateDate.get(i).dateOfLastUpdate().orElseThrow();
-                String link = linksWithUpdateDate.get(i).link().toString();
-
-                ps.setObject(1, newUpdateDate);
-                ps.setString(2, link);
-            }
-
-            @Override
-            public int getBatchSize() {
-                return linksWithUpdateDate.size();
-            }
-        };
-
-        jdbcTemplate.batchUpdate(CHANGE_DATE_OF_UPDATED_DATE_TIME_OF_LINK, batchPreparedStatementSetter);
+        jdbcTemplate.update(CHANGE_DATE_OF_LINK_SQL, linkWithUpdateDate.link());
     }
 
     @Override

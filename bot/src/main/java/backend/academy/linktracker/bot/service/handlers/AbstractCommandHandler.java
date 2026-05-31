@@ -10,19 +10,24 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public abstract class AbstractCommandHandler implements CommandHandler {
+    private static final String SERVICE_TEMPORARILY_NOT_RESPONDING = "сервис временно не отвечает";
+
     protected SendMessage handleException(String commandName, long id, StatusRuntimeException e) {
         Metadata metadata = Status.trailersFromThrowable(e);
         ApiErrorResponse apiErrorResponse = metadata.get(ProtoUtils.keyForProto(ApiErrorResponse.getDefaultInstance()));
-        log.atError()
-                .addKeyValue("command", commandName)
-                .addKeyValue("description", apiErrorResponse.getDescription())
-                .addKeyValue("status code", apiErrorResponse.getCode())
-                .addKeyValue("exception name", apiErrorResponse.getExceptionName())
-                .addKeyValue("stacktrace", apiErrorResponse.getStacktraceList())
-                .log();
-
-        e.printStackTrace();
-
-        return new SendMessage(id, apiErrorResponse.getDescription());
+        if (apiErrorResponse == null) {
+            log.atError().log("fail to get response from scrapper");
+            return new SendMessage(id, SERVICE_TEMPORARILY_NOT_RESPONDING);
+        } else {
+            log.atError()
+                    .addKeyValue("command", commandName)
+                    .addKeyValue("description", apiErrorResponse.getDescription())
+                    .addKeyValue("status code", apiErrorResponse.getCode())
+                    .addKeyValue("exception name", apiErrorResponse.getExceptionName())
+                    .addKeyValue("stacktrace", apiErrorResponse.getStacktraceList())
+                    .setCause(e)
+                    .log();
+            return new SendMessage(id, apiErrorResponse.getDescription());
+        }
     }
 }

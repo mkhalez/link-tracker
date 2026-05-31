@@ -1,0 +1,30 @@
+{
+    "type": "record",
+    "name": "BatchLinkUpdateAvro",
+    "namespace": "backend.academy.linktracker.infrastructure.avro",
+    "fields": [
+        {
+            "name": "id",
+            "type": "long"
+        },
+        {
+            "name": "url",
+            "type": "string"
+        },
+        {
+            "name": "tg_chat_ids",
+            "type": {
+                "type": "array",
+                "items": "long"
+            }
+        },
+        {
+            "name": "updates",
+            "type": {
+                "type": "array",
+                "items": "LinkUpdateAvro"
+            }
+        }
+    ]
+}
+

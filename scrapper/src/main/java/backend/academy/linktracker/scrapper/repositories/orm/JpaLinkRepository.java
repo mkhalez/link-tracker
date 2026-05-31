@@ -37,4 +37,6 @@ public interface JpaLinkRepository extends JpaRepository<LinkEntity, Long> {
     boolean existsByLink(String link);
 
     List<LinkEntity> findAllBy(Pageable pageable);
+
+    LinkEntity findByLink(String link);
 }

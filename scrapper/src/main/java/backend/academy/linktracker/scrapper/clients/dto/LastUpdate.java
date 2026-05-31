@@ -14,4 +14,6 @@ public interface LastUpdate {
     String getType();
 
     void setTitle(String title);
+
+    void setBody(String body);
 }

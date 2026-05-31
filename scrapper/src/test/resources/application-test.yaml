@@ -5,6 +5,12 @@ server:
   port: 8081
 
 spring:
+  kafka:
+    producer.properties:
+      schema.registry.url: ${wiremock.server.baseUrl}
+
+
+
   liquibase:
     change-log: "file:../migrations/changelog.xml"
   grpc:
@@ -17,7 +23,13 @@ spring:
 
 app:
   scheduler:
-    interval: 5s
+    pooling.external.service:
+      delay: 2s
+      initial-delay: 2s
+    pooling.database:
+      delay: 2s
+      initial-delay: 2s
+  notice-communication: synchronized-communication
   github:
     token: ${GITHUB_TOKEN}
     accept-name: Accept
@@ -53,3 +65,10 @@ app:
       incorrect-add-link-response-parameter: Некорректные параметры запроса
       chat-not-exist: Чат не существует
       link-being-track: Ссылка уже отслеживается
+
+kafka:
+  topics:
+    notification-topic:
+      topic-name: notification-events
+      partitions: 1
+      replicas: 1

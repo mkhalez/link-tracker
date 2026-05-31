@@ -13,7 +13,7 @@ public class CancelHandler implements CommandHandler {
     private final ContextRepository contextRepository;
     private static final String NAME = "/cancel";
     private static final String DESCRIPTION = "Отменить процесс добавления ссылки для отслеживания";
-    private static final String RESPONSE = "Больше нет ссылок на этапе обработки";
+    private static final String RESPONSE = "Ваше состояние сброшено";
 
     public CancelHandler(ContextRepository contextRepository) {
         this.contextRepository = contextRepository;

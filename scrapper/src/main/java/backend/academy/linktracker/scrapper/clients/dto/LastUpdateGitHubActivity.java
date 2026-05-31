@@ -28,8 +28,8 @@ public class LastUpdateGitHubActivity implements LastUpdate {
         return pullRequest == null ? ISSUE_TYPE : PULL_REQUEST_TYPE;
     }
 
-    public void setDescription(String description) {
-        if (description.length() <= 200) {
+    public void setBody(String description) {
+        if (description == null || description.length() <= 200) {
             this.body = description;
         } else {
             this.body = description.substring(FIRST_DESCRIPTION_INDEX, LAST_DESCRIPTION_INDEX) + "...";

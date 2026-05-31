@@ -5,6 +5,8 @@ bot:
   url: http://localhost:8080
 
 spring:
+  config:
+    import: "optional:file:.env[.properties]"
   grpc:
     server:
       port: 9091
@@ -32,7 +34,22 @@ spring:
   liquibase:
     change-log: file:migrations/changelog.xml
 
+  kafka:
+    bootstrap-servers:
+      - localhost:29092
+      - localhost:29093
+      - localhost:29094
+    producer.properties:
+      acks: all
+      batch.size: 20
+      linger.ms: 10
+      schema.registry.url: "http://localhost:8087"
+      value.subject.name.strategy: "io.confluent.kafka.serializers.subject.TopicRecordNameStrategy"
+      max.block.ms: 3000
+
+
 app:
+  notice-communication: message-broker # synchronized-communication
   stackoverflow:
     key: ${STACKOVERFLOW_KEY}
     access-token: ${STACKOVERFLOW_ACCESS_KEY}
@@ -63,13 +80,18 @@ app:
     github-api-value: 2022-11-28
     base-url: https://api.github.com/repos/
     per-page-name: per_page
-    per_page: 2
+    per_page: 3
     sort-name: sort
     sort: created
     direction-name: direction
     direction: asc
   scheduler:
-    interval: 5s
+    pooling.external.service:
+      delay: 2s
+      initial-delay: 2s
+    pooling.database:
+      delay: 2s
+      initial-delay: 2s
     core-pool-size: 4
     max-pool-size: 4
   repository:
@@ -77,6 +99,22 @@ app:
     chats-limit: 5
     links-limit: 5
     max-page-number: 100000
+  pooling:
+    max-page-number-external-service: 10000
+    max-page-number-links: 1000000
+  sender:
+    grpc-timeout: 2000
+    kafka-timeout: 2000
+  processor.event:
+    max-attempts: 3
+    retry-second: 2
+    max-page-number: 100000
+    event-limit: 5
+  notification-event:
+    pending-status: PENDING
+    error-status: ERROR
+    fail-message-type: FAIL
+    success-message-type: SUCCESS
 
 logging:
   level:
@@ -86,6 +124,17 @@ logging:
         orm:
           jdbc:
             bind: TRACE
+
+kafka:
+  topics:
+    notification-topic:
+      topic-name: notification-events
+      partitions: 3
+      replicas: 3
+
+
+
+
 
 
 

@@ -6,7 +6,7 @@ import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import backend.academy.linktracker.scrapper.domain.models.LinkDomain;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.dto.LinkBatch;
-import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
+import backend.academy.linktracker.scrapper.properties.PoolingProperties;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.properties.ThreadPullProperties;
 import backend.academy.linktracker.scrapper.services.LinkUpdaterService;
@@ -14,7 +14,6 @@ import backend.academy.linktracker.scrapper.services.NoticeSender;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.regex.Matcher;
@@ -31,7 +30,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private final RepositoryProperties repositoryProperties;
     private final NoticeSender noticeSender;
     private final Executor linkUpdateExecutor;
-    ThreadPullProperties threadPullProperties;
+    private final ThreadPullProperties threadPullProperties;
+    private final PoolingProperties poolingProperties;
 
     private static final Pattern githubPattern = Pattern.compile("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)");
     private static final Pattern stackoverflowPattern = Pattern.compile("stackoverflow\\.com/questions/(?<id>[^/]+)");
@@ -41,6 +41,7 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
     private static final String COMMENT_TYPE = "комментарий";
     private static final boolean SUCCESS_LINK_PROCESS = true;
     private static final boolean FAIL_LINK_PROCESS = false;
+    private static final String EMPTY_DESCRIPTION = "отсутсвует";
 
     public LinkUpdaterServiceImpl(
             LinkRepository linkRepository,
@@ -49,7 +50,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
             RepositoryProperties repositoryProperties,
             NoticeSender noticeSender,
             Executor linkUpdateExecutor,
-            ThreadPullProperties threadPullProperties) {
+            ThreadPullProperties threadPullProperties,
+            PoolingProperties poolingProperties) {
 
         this.linkRepository = linkRepository;
         this.gitHubClient = gitHubClient;
@@ -58,13 +60,15 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
         this.noticeSender = noticeSender;
         this.linkUpdateExecutor = linkUpdateExecutor;
         this.threadPullProperties = threadPullProperties;
+        this.poolingProperties = poolingProperties;
     }
 
     @Override
     public void update() {
         int lastProcessedLinkIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
-        while (true) {
+        int count = 0;
+        while (count < poolingProperties.getMaxPageNumberLinks()) {
             LinkBatch linkBatch =
                     linkRepository.getLinks(lastProcessedLinkIdentifier, repositoryProperties.linksLimit());
             List<LinkDomain> linkDomainsToProcess = linkBatch.linksToPrecess();
@@ -72,8 +76,8 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
 
             if (linkDomainsToProcess.isEmpty()) return;
 
-            List<CompletableFuture<LinkWithUpdateDate>> result = linkDomainsToProcess.stream()
-                    .map(linkDomain -> CompletableFuture.supplyAsync(
+            var futures = linkDomainsToProcess.stream()
+                    .map(linkDomain -> CompletableFuture.runAsync(
                                     () -> processLinkDomain(linkDomain), linkUpdateExecutor)
                             .exceptionally(ex -> {
                                 String link = linkDomain.getLink().toString();
@@ -83,33 +87,24 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                                         .setCause(ex)
                                         .log();
 
-                                noticeSender.sendNoticeAboutSuccessfulOperation(
+                                noticeSender.sendNoticeAboutOperation(
                                         linkDomain.getId(), linkDomain.getLink(), null, FAIL_LINK_PROCESS);
-
-                                return new LinkWithUpdateDate(link, Optional.empty());
+                                return null;
                             }))
                     .toList();
 
-            CompletableFuture.allOf(result.toArray(new CompletableFuture<?>[0])).join();
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0]))
+                    .join();
 
-            List<LinkWithUpdateDate> linkDomainsToUpdate = result.stream()
-                    .map(CompletableFuture::join)
-                    .filter(linkWithUpdateDate ->
-                            linkWithUpdateDate.dateOfLastUpdate().isPresent())
-                    .toList();
-
-            if (!linkDomainsToUpdate.isEmpty()) {
-                linkRepository.changeDateOfUpdate(linkDomainsToUpdate);
-            }
+            count++;
         }
     }
 
-    private LinkWithUpdateDate processLinkDomain(LinkDomain linkDomain) {
+    private void processLinkDomain(LinkDomain linkDomain) {
         String link = linkDomain.getLink().toString();
         OffsetDateTime dateOfLastCreateFromDb = linkDomain.getUpdatedDateTime();
 
         int currentPage = START_PAGE;
-        OffsetDateTime newLastCreatedTime = null;
 
         String currentTitle = null;
         var stackOverflowMatcher = stackoverflowPattern.matcher(link);
@@ -122,12 +117,12 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                     .title();
         }
 
-        while (true) {
+        int count = 0;
+        while (count < poolingProperties.getMaxPageNumberExternalService()) {
             List<? extends LastUpdate> dateOfLastResourceUpdateList =
                     fetchUpdate(link, dateOfLastCreateFromDb, currentPage);
 
-            if (dateOfLastResourceUpdateList.isEmpty())
-                return new LinkWithUpdateDate(link, Optional.ofNullable(newLastCreatedTime));
+            if (dateOfLastResourceUpdateList.isEmpty()) return;
 
             if (currentTitle != null) {
                 String finalCurrentTitle = currentTitle;
@@ -136,17 +131,24 @@ public class LinkUpdaterServiceImpl implements LinkUpdaterService {
                         .forEach(u -> u.setTitle(finalCurrentTitle));
             }
 
-            List<? extends LastUpdate> toNoticeUserList = dateOfLastResourceUpdateList.stream()
+            var toNoticeUserList = dateOfLastResourceUpdateList.stream()
                     .filter(item -> dateOfLastCreateFromDb.isBefore(item.getCreationDate()))
+                    .map(lastUpdateActivity -> {
+                        String previewText = lastUpdateActivity.getPreviewText() == null
+                                ? EMPTY_DESCRIPTION
+                                : lastUpdateActivity.getPreviewText();
+                        lastUpdateActivity.setBody(previewText);
+                        return lastUpdateActivity;
+                    })
                     .toList();
 
-            for (var toNoticeUser : toNoticeUserList) {
-                noticeSender.sendNoticeAboutSuccessfulOperation(
-                        linkDomain.getId(), linkDomain.getLink(), toNoticeUser, SUCCESS_LINK_PROCESS);
-                newLastCreatedTime = toNoticeUser.getCreationDate();
+            if (!toNoticeUserList.isEmpty()) {
+                noticeSender.sendNoticeAboutOperation(
+                        linkDomain.getId(), linkDomain.getLink(), toNoticeUserList, SUCCESS_LINK_PROCESS);
             }
 
             currentPage++;
+            count++;
         }
     }
 

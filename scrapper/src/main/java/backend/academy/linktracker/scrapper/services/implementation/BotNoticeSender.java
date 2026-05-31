@@ -1,43 +1,43 @@
 package backend.academy.linktracker.scrapper.services.implementation;
 
-import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
-import backend.academy.linktracker.grpc.bot.FailLinkUpdate;
-import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
+import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
+import backend.academy.linktracker.scrapper.domain.repositories.NotificationEventRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
+import backend.academy.linktracker.scrapper.dto.LinkWithUpdateDate;
 import backend.academy.linktracker.scrapper.dto.SubscribersBatch;
+import backend.academy.linktracker.scrapper.properties.NotificationEventProperties;
 import backend.academy.linktracker.scrapper.properties.RepositoryProperties;
 import backend.academy.linktracker.scrapper.services.NoticeSender;
+import backend.academy.linktracker.scrapper.services.converter.ConverterToByte;
 import java.net.URI;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
+@RequiredArgsConstructor
 @Service
 public class BotNoticeSender implements NoticeSender {
-    private static final String EMPTY_DESCRIPTION = "отсутсвует";
-    private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
-
-    private final BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
     private final SubscriptionRepository subscriptionRepository;
     private final RepositoryProperties repositoryProperties;
-
-    public BotNoticeSender(
-            BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub,
-            SubscriptionRepository subscriptionRepository,
-            RepositoryProperties repositoryProperties) {
-        this.botServiceBlockingStub = botServiceBlockingStub;
-        this.subscriptionRepository = subscriptionRepository;
-        this.repositoryProperties = repositoryProperties;
-    }
+    private final LinkRepository linkRepository;
+    private final NotificationEventRepository notificationEventRepository;
+    private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
+    private final ConverterToByte converterToBytes;
+    private final NotificationEventProperties notificationEventProperties;
 
     @Override
-    public void sendNoticeAboutSuccessfulOperation(
-            long linkId, URI uri, LastUpdate lastUpdateResourceActivity, boolean isSuccessful) {
+    @Transactional
+    public void sendNoticeAboutOperation(
+            long linkId, URI uri, List<? extends LastUpdate> lastUpdateResourceActivity, boolean isSuccessful) {
         int lastProcessIdentifier = START_VALUE_OF_PROCESS_IDENTIFIER;
 
         int count = 0;
+
+        String messageStatus = null;
         while (count < repositoryProperties.maxPageNumber()) {
             SubscribersBatch subscribersBatch = subscriptionRepository.getSubscribersOfLink(
                     lastProcessIdentifier, repositoryProperties.chatsLimit(), linkId);
@@ -45,49 +45,39 @@ public class BotNoticeSender implements NoticeSender {
             List<Long> chatsIdToNotice = subscribersBatch.chatIds();
             lastProcessIdentifier = subscribersBatch.lastProcessIdentifier();
 
-            if (chatsIdToNotice.isEmpty()) return;
+            if (chatsIdToNotice.isEmpty()) break;
 
+            byte[] message;
             if (isSuccessful) {
-                successRequestToBot(linkId, uri, chatsIdToNotice, lastUpdateResourceActivity);
+                message = converterToBytes.getByteOfSuccessMessage(
+                        linkId, uri, chatsIdToNotice, lastUpdateResourceActivity);
+                messageStatus = notificationEventProperties.getSuccessMessageType();
             } else {
-                failRequestToBot(linkId, uri, chatsIdToNotice);
+                message = converterToBytes.getByteOfFailMessage(linkId, uri, chatsIdToNotice);
+                messageStatus = notificationEventProperties.getFailMessageType();
             }
 
+            notificationEventRepository.saveEvent(message, uri.toString(), messageStatus);
+
             log.atInfo()
-                    .addKeyValue("action", "request to bot")
+                    .addKeyValue("action", "save notification event")
                     .addKeyValue("link", uri.toString())
                     .log();
 
             count++;
         }
-    }
 
-    private void failRequestToBot(long linkId, URI uri, List<Long> chatIds) {
-        String link = uri.toString();
-        FailLinkUpdate failLinkUpdate = FailLinkUpdate.newBuilder()
-                .setId(linkId)
-                .setUrl(link)
-                .addAllTgChatIds(chatIds)
-                .build();
+        if (isSuccessful) {
+            int lastIndex = lastUpdateResourceActivity.size() - 1;
+            LinkWithUpdateDate linkWithUpdateDate = new LinkWithUpdateDate(
+                    uri.toString(), lastUpdateResourceActivity.get(lastIndex).getCreationDate());
 
-        botServiceBlockingStub.failUpdateLink(failLinkUpdate);
-    }
+            linkRepository.changeDateOfUpdate(linkWithUpdateDate);
 
-    private void successRequestToBot(long linkId, URI uri, List<Long> chatIds, LastUpdate lastUpdateActivity) {
-        String link = uri.toString();
-        String descriptionPreview =
-                lastUpdateActivity.getPreviewText() == null ? EMPTY_DESCRIPTION : lastUpdateActivity.getPreviewText();
-        LinkUpdate linkUpdate = LinkUpdate.newBuilder()
-                .setId(linkId)
-                .setUrl(link)
-                .addAllTgChatIds(chatIds)
-                .setTitle(lastUpdateActivity.getTitle())
-                .setUserName(lastUpdateActivity.getUserName())
-                .setTimeOfCreating(lastUpdateActivity.getCreationDate().toString())
-                .setDescriptionPreview(descriptionPreview)
-                .setTypeOfIssue(lastUpdateActivity.getType())
-                .build();
-
-        botServiceBlockingStub.updateBot(linkUpdate);
+            log.atInfo()
+                    .addKeyValue("action", "change update date of link")
+                    .addKeyValue("link", uri.toString())
+                    .log();
+        }
     }
 }

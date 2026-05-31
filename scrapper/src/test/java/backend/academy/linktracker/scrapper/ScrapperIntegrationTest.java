@@ -11,9 +11,9 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.grpc.bot.BatchLinkUpdate;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.FailLinkUpdate;
-import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.scrapper.domain.repositories.ChatRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.LinkRepository;
 import backend.academy.linktracker.scrapper.domain.repositories.SubscriptionRepository;
@@ -74,7 +74,7 @@ public class ScrapperIntegrationTest {
         String link = "https://github.com/mkhalez/testbot";
         URI uri = URI.create(link);
         List<String> tags = List.of("tag1", "tag2");
-        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
+        ArgumentCaptor<BatchLinkUpdate> captor = ArgumentCaptor.forClass(BatchLinkUpdate.class);
         String scenarioName = "GitHub Updates";
 
         chatService.registerChat(1);
@@ -116,6 +116,9 @@ public class ScrapperIntegrationTest {
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody("[]")));
 
+        when(botServiceBlockingStub.withDeadlineAfter(
+                        org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(botServiceBlockingStub);
         when(botServiceBlockingStub.updateBot(captor.capture())).thenReturn(Empty.getDefaultInstance());
 
         Awaitility.await()
@@ -124,14 +127,14 @@ public class ScrapperIntegrationTest {
                 .untilAsserted(() -> {
                     verify(botServiceBlockingStub, atLeastOnce()).updateBot(captor.capture());
                 });
-        LinkUpdate linkUpdate = captor.getValue();
+        BatchLinkUpdate linkUpdate = captor.getValue();
 
-        assertThat(linkUpdate.getDescriptionPreview())
+        assertThat(linkUpdate.getUpdates(0).getDescriptionPreview())
                 .isEqualTo("The software developer decided to write a very long description for this specific task to"
                         + " ensure that the character limit was exceeded. It is important to test how the system"
                         + " handles longer senten...");
         assertThat(linkUpdate.getUrl()).isEqualTo("https://github.com/mkhalez/testbot");
-        assertThat(linkUpdate.getTypeOfIssue()).isEqualTo("issue");
+        assertThat(linkUpdate.getUpdates(0).getTypeOfEvent()).isEqualTo("issue");
         assertThat(linkUpdate.getTgChatIdsList().size()).isEqualTo(1);
         assertThat(linkUpdate.getTgChatIdsList().get(0)).isEqualTo(1);
     }
@@ -142,7 +145,7 @@ public class ScrapperIntegrationTest {
         String link = "https://stackoverflow.com/questions/12345678/how-to-fix-bug";
         URI uri = URI.create(link);
         List<String> tags = List.of("tag1", "tag2");
-        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
+        ArgumentCaptor<BatchLinkUpdate> captor = ArgumentCaptor.forClass(BatchLinkUpdate.class);
         String scenarioName = "StackOverflow Updates";
 
         chatService.registerChat(1);
@@ -219,6 +222,9 @@ public class ScrapperIntegrationTest {
                             }
                             """)));
 
+        when(botServiceBlockingStub.withDeadlineAfter(
+                        org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(botServiceBlockingStub);
         when(botServiceBlockingStub.updateBot(captor.capture())).thenReturn(Empty.getDefaultInstance());
 
         Awaitility.await()
@@ -228,14 +234,14 @@ public class ScrapperIntegrationTest {
                     verify(botServiceBlockingStub, atLeastOnce()).updateBot(captor.capture());
                 });
 
-        LinkUpdate linkUpdate = captor.getValue();
+        BatchLinkUpdate linkUpdate = captor.getValue();
 
-        assertThat(linkUpdate.getDescriptionPreview())
+        assertThat(linkUpdate.getUpdates(0).getDescriptionPreview())
                 .isEqualTo("The software developer decided to write a very long answer for this specific question to"
                         + " ensure that the character limit was exceeded. It is important to test how the system"
                         + " handles longer senten...");
         assertThat(linkUpdate.getUrl()).isEqualTo("https://stackoverflow.com/questions/12345678/how-to-fix-bug");
-        assertThat(linkUpdate.getTypeOfIssue()).isEqualTo("вопрос");
+        assertThat(linkUpdate.getUpdates(0).getTypeOfEvent()).isEqualTo("вопрос");
         assertThat(linkUpdate.getTgChatIdsList().size()).isEqualTo(1);
         assertThat(linkUpdate.getTgChatIdsList().get(0)).isEqualTo(1);
     }
@@ -263,6 +269,9 @@ public class ScrapperIntegrationTest {
                             }
                             """)));
 
+        when(botServiceBlockingStub.withDeadlineAfter(
+                        org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(botServiceBlockingStub);
         when(botServiceBlockingStub.failUpdateLink(captor.capture())).thenReturn(Empty.getDefaultInstance());
 
         Awaitility.await()

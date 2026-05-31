@@ -5,11 +5,13 @@ import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import backend.academy.linktracker.grpc.bot.BatchLinkUpdate;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.google.protobuf.Empty;
 import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -55,14 +57,20 @@ public class BlackBoxIntegrationTest {
                             """)));
 
         LinkUpdate linkUpdate = LinkUpdate.newBuilder()
-                .setId(1)
-                .setUrl("https://github.com/mkhalez/testbot/")
                 .setTitle("title")
                 .setUserName("someone")
                 .setDescriptionPreview("something")
-                .addAllTgChatIds(new ArrayList<>())
+                .setTypeOfEvent("issue")
                 .build();
-        var result = botServiceBlockingStub.updateBot(linkUpdate);
+
+        BatchLinkUpdate batchLinkUpdate = BatchLinkUpdate.newBuilder()
+                .setId(1)
+                .setUrl("https://github.com/mkhalez/testbot/")
+                .addAllTgChatIds(new ArrayList<>())
+                .addAllUpdates(List.of(linkUpdate))
+                .build();
+
+        var result = botServiceBlockingStub.updateBot(batchLinkUpdate);
         assertThat(result).isInstanceOf(Empty.getDefaultInstance().getClass());
     }
 }

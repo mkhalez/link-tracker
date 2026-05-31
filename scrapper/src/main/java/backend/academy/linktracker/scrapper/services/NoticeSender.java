@@ -2,10 +2,9 @@ package backend.academy.linktracker.scrapper.services;
 
 import backend.academy.linktracker.scrapper.clients.dto.LastUpdate;
 import java.net.URI;
-import org.springframework.stereotype.Service;
+import java.util.List;
 
-@Service
 public interface NoticeSender {
-    void sendNoticeAboutSuccessfulOperation(
-            long linkId, URI uri, LastUpdate lastUpdateResourceActivity, boolean isSuccessful);
+    void sendNoticeAboutOperation(
+            long linkId, URI uri, List<? extends LastUpdate> lastUpdateResourceActivity, boolean isSuccessful);
 }

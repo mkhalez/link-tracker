@@ -1,5 +1,5 @@
 --liquibase formatted sql
---changeset mkh_alez:init-indexes-of-links-table
+--changeset mkh_alez:init-sequences-of-links-table
 
 CREATE SEQUENCE links_seq
 START WITH 1

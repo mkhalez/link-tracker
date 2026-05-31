@@ -1,0 +1,22 @@
+{
+    "type": "record",
+    "name": "FailLinkUpdateAvro",
+    "namespace": "backend.academy.linktracker.infrastructure.avro",
+    "fields": [
+        {
+            "name": "id",
+            "type": "long"
+        },
+        {
+            "name": "url",
+            "type": "string"
+        },
+        {
+            "name": "tg_chat_ids",
+            "type": {
+                "type": "array",
+                "items": "long"
+            }
+        }
+    ]
+}

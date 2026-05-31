@@ -11,7 +11,7 @@ public interface LinkRepository {
 
     List<LinkDomain> getLinksOfChat(long chatId);
 
-    void changeDateOfUpdate(List<LinkWithUpdateDate> linksWithUpdateDate);
+    void changeDateOfUpdate(LinkWithUpdateDate linkWithUpdateDate);
 
     LinkDomain getLinkInformation(URI link, long chatId);
 

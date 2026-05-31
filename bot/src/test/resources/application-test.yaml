@@ -11,11 +11,16 @@ spring:
           address: "static://localhost:8080"
 
 app:
+  notice-communication: synchronized-communication
   telegram:
     url: ${wiremock.server.baseUrl}/bot
     token: test-token
-    update-listener-sleep: 1s
+    update-listener-sleep: 3s
     debug: true
+    connection-timeout: 10000
+    read-timeout: 10000
+    write-timeout: 10000
 
 scrapper:
     url: ${wiremock.server.baseUrl}
+

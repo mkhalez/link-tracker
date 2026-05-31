@@ -12,9 +12,7 @@ import backend.academy.linktracker.scrapper.repositories.orm.JpaSubscriptionRepo
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -40,22 +38,10 @@ public class OrmLinkRepository implements LinkRepository {
     }
 
     @Override
-    @Transactional
-    public void changeDateOfUpdate(List<LinkWithUpdateDate> linksWithUpdateDate) {
-        Map<String, OffsetDateTime> linkWithDateMap = new HashMap<>();
-        linksWithUpdateDate.stream()
-                .forEach(linkWithDate -> linkWithDateMap.put(
-                        linkWithDate.link().toString(),
-                        linkWithDate.dateOfLastUpdate().orElseThrow()));
+    public void changeDateOfUpdate(LinkWithUpdateDate linkWithUpdateDate) {
+        LinkEntity linkEntity = jpaLinkRepository.findByLink(linkWithUpdateDate.link());
 
-        List<LinkEntity> linkEntities = jpaLinkRepository.findAllByLinkIn(linkWithDateMap.keySet());
-        for (var linkEntity : linkEntities) {
-            String link = linkEntity.getLink();
-            OffsetDateTime newUpdateDate = linkWithDateMap.get(link);
-            linkEntity.setUpdatedDateTime(newUpdateDate);
-        }
-
-        jpaLinkRepository.saveAll(linkEntities);
+        linkEntity.setUpdatedDateTime(linkWithUpdateDate.dateOfLastUpdate());
     }
 
     @Override

@@ -10,14 +10,17 @@
     <include relativeToChangelogFile="true" file="create_sequences/initial-sequances-of-links-table.sql"/>
     <include relativeToChangelogFile="true" file="create_sequences/initial-sequances-of-links-chats-table.sql"/>
     <include relativeToChangelogFile="true" file="create_sequences/initial-sequances-of-tags-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_sequences/initial-sequences-of-notification-event-table.sql"/>
 
     <include relativeToChangelogFile="true" file="create_tables/initial-chat-table.sql"/>
     <include relativeToChangelogFile="true" file="create_tables/initial-link-table.sql"/>
     <include relativeToChangelogFile="true" file="create_tables/initial-links-and-chats-table.sql"/>
     <include relativeToChangelogFile="true" file="create_tables/initial-tags-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_tables/initial-notification-table.sql"/>
 
     <include relativeToChangelogFile="true" file="create_indexes/initial-indexes-of-links-chats-table.sql"/>
     <include relativeToChangelogFile="true" file="create_indexes/initial-indexes-of-tags-table.sql"/>
+    <include relativeToChangelogFile="true" file="create_indexes/intial-indexes-of-notification-table.sql"/>
 
 
 
