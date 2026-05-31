@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.dispatcher;
 import backend.academy.linktracker.bot.domain.models.UserDomain;
 import backend.academy.linktracker.bot.domain.models.UserState;
 import backend.academy.linktracker.bot.domain.repositories.ContextRepository;
+import backend.academy.linktracker.bot.ratelimiter.RateLimiter;
 import backend.academy.linktracker.bot.service.handlers.CommandHandler;
 import backend.academy.linktracker.bot.service.telegram.SenderMessage;
 import com.pengrad.telegrambot.TelegramBot;
@@ -29,28 +30,40 @@ public class CommandDispatcher {
     private final Environment environment;
     private final ContextRepository repository;
     private final SenderMessage senderMessage;
+    private final RateLimiter rateLimiter;
     private static final String UNDEFINED_COMMAND =
             "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
     private static final String UNDEFINED_TEXT = "Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
+    private static final String BIG_NUMBER_OF_REQUEST = "Превышен лимит запросов, подождите некоторое время перед следующей отправкой";
 
     public CommandDispatcher(
             List<CommandHandler> handlersList,
             TelegramBot bot,
             Environment environment,
             @Qualifier("faultTolerantContextRepository") ContextRepository repository,
-            SenderMessage senderMessage) {
+            SenderMessage senderMessage,
+            RateLimiter rateLimiter) {
         this.handlers =
                 handlersList.stream().collect(Collectors.toMap(CommandHandler::getCommand, Function.identity()));
         this.bot = bot;
         this.environment = environment;
         this.repository = repository;
         this.senderMessage = senderMessage;
+        this.rateLimiter = rateLimiter;
     }
 
     public void processUpdate(Update update) {
         if (update.message() != null && update.message().text() != null) {
             String command = parseCommand(update.message().text());
             long chatId = update.message().chat().id();
+
+            if(!rateLimiter.hasAccess(chatId)) {
+                SendMessage bigNumberOfRequestMessage =
+                    new SendMessage((long) update.message().chat().id(), BIG_NUMBER_OF_REQUEST);
+                senderMessage.send(update, bigNumberOfRequestMessage);
+                return;
+            }
+
             UserDomain context = repository.getContext(chatId);
             UserState state = context.state();
             boolean isCommand = handlers.containsKey(command);

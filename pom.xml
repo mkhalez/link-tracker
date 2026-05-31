@@ -91,6 +91,8 @@
         <spring-boot-starter-aspectj.version>4.1.0-RC1</spring-boot-starter-aspectj.version>
         <resilience4j-spring-boot4.version>2.4.0</resilience4j-spring-boot4.version>
         <spring-boot-starter-aop.version>4.0.0-M2</spring-boot-starter-aop.version>
+        <caffeine.version>3.2.4</caffeine.version>
+        <bucket4j-core.version>8.10.1</bucket4j-core.version>
 
     </properties>
 
@@ -257,7 +259,16 @@
                 <artifactId>resilience4j-spring-boot4</artifactId>
                 <version>${resilience4j-spring-boot4.version}</version>
             </dependency>
-
+            <dependency>
+                <groupId>com.github.ben-manes.caffeine</groupId>
+                <artifactId>caffeine</artifactId>
+                <version>${caffeine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bucket4j</groupId>
+                <artifactId>bucket4j-core</artifactId>
+                <version>${bucket4j-core.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
