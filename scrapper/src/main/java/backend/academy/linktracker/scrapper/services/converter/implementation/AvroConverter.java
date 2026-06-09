@@ -11,8 +11,10 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
+@Component
 public class AvroConverter implements ConverterToByte {
     private static final String EMPTY_DESCRIPTION = "отсутсвует";
     private final KafkaAvroSerializer serializer;

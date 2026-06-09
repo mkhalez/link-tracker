@@ -52,7 +52,7 @@ app:
     grpc-multiplier: 2
     grpc-max-attempts: 2
 
-  notice-communication: message-broker # synchronized-communication
+#  notice-communication: message-broker # synchronized-communication
   telegram:
     url: https://api.telegram.org/bot
     token: ${TELEGRAM_TOKEN}
@@ -98,7 +98,7 @@ resilience4j:
       CircuitBreakerService:
         failure-rate-threshold: 40
         minimum-number-of-calls: 5
-        automatic-transition-from-open-to-half-open-enabled: false
+        automatic-transition-from-open-to-half-open-enabled: true
         wait-duration-in-open-state: 5s
         permitted-number-of-calls-in-half-open-state: 6
         sliding-window-size: 10

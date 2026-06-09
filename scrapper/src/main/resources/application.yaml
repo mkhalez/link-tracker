@@ -49,7 +49,7 @@ spring:
 
 
 app:
-  notice-communication: message-broker # synchronized-communication
+#  notice-communication: message-broker # synchronized-communication
   stackoverflow:
     key: ${STACKOVERFLOW_KEY}
     access-token: ${STACKOVERFLOW_ACCESS_KEY}
@@ -132,6 +132,20 @@ kafka:
       partitions: 3
       replicas: 3
 
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      SenderToBotCircuitBreaker:
+        failure-rate-threshold: 40
+        minimum-number-of-calls: 5
+        automatic-transition-from-open-to-half-open-enabled: true
+        wait-duration-in-open-state: 5s
+        permitted-number-of-calls-in-half-open-state: 6
+        sliding-window-size: 10
+        sliding-window-type: count_based
+        recordException:
+          - backend.academy.linktracker.scrapper.event.sending.exception.RetryableException
 
 
 

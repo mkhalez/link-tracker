@@ -18,7 +18,6 @@ import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.Serializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -54,7 +53,6 @@ public class KafkaUpdateHandlerConfiguration {
     }
 
     @Bean("defaultConsumerFactory")
-    @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
     public KafkaListenerContainerFactory<ConcurrentMessageListenerContainer<String, Object>> defaultConsumerFactory() {
         var factory = new ConcurrentKafkaListenerContainerFactory<String, Object>();
         factory.setConsumerFactory(
@@ -69,14 +67,12 @@ public class KafkaUpdateHandlerConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
     public AsynchronizedUpdateHandler createAsynchronizedUpdateHandler(
             SenderMessage senderMessage, MessageFormater messageFormater, AvroBatchLinkUpdateToDTOMapper mapper) {
         return new AsynchronizedUpdateHandler(senderMessage, messageFormater, mapper);
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "message-broker")
     public KafkaTemplate<String, Object> dlqKafkaTemplate(KafkaProperties properties) {
         var props = properties.buildProducerProperties();
 
@@ -93,7 +89,6 @@ public class KafkaUpdateHandlerConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "app", name = "notice-communication", havingValue = "synchronized-communication")
     public SynchronizedUpdateHandler createSynchronizedUpdateHandler(
             SenderMessage senderMessage, MessageFormater messageFormater, ProtobufBatchLinkUpdateToDTOMapper mapper) {
         return new SynchronizedUpdateHandler(senderMessage, messageFormater, mapper);

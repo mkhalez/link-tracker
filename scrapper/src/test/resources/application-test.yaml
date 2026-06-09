@@ -6,6 +6,8 @@ server:
 
 spring:
   kafka:
+    admin:
+      fail-fast: true
     producer.properties:
       schema.registry.url: ${wiremock.server.baseUrl}
 

@@ -13,8 +13,10 @@ import io.grpc.StatusRuntimeException;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 @RequiredArgsConstructor
+@Service
 public class GrpcEventSender implements EventSender {
     private final BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
     private final SenderProperties properties;
