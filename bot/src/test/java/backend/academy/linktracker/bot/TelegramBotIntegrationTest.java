@@ -65,15 +65,15 @@ class TelegramBotIntegrationTest implements WithAssertions {
     private ValKeyContextRepository repository;
 
     @Autowired
-    private static ValkeyContainer valkeyContainer;
+    private ValkeyContainer valkeyContainer;
 
     @Autowired
     private StringValkeyTemplate stringValkeyTemplate;
 
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.valkey.host", () -> valkeyContainer.getHost());
-        registry.add("spring.valkey.port", () -> valkeyContainer.getMappedPort(6379));
+        registry.add(
+                "spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA_CONTAINER::getBootstrapServers);
     }
 
     @BeforeEach

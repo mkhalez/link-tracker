@@ -67,7 +67,7 @@ class FaultToleranceIntegrationTest implements WithAssertions {
     private LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
 
     @Autowired
-    private static ValkeyContainer valkeyContainer;
+    private ValkeyContainer valkeyContainer;
 
     @MockitoBean
     private ChatServiceGrpc.ChatServiceBlockingStub chatServiceBlockingStub;
@@ -77,8 +77,8 @@ class FaultToleranceIntegrationTest implements WithAssertions {
 
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.valkey.host", () -> valkeyContainer.getHost());
-        registry.add("spring.valkey.port", () -> valkeyContainer.getMappedPort(6379));
+        registry.add(
+                "spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA_CONTAINER::getBootstrapServers);
         registry.add("app.rate-limiter.max-time-to-request", () -> 5);
     }
 

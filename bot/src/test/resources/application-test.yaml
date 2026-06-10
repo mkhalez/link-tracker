@@ -55,3 +55,12 @@ resilience4j:
         recordException:
           - java.io.IOException
           - io.grpc.StatusRuntimeException
+
+kafka:
+  topics:
+    notification-topic:
+      topic-name: notification-events
+    notification-topic-dlt:
+      topic-name: notification-events-dlt
+      partitions: 3
+      replicas: 1
