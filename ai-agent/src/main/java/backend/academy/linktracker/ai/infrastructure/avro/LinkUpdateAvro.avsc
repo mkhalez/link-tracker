@@ -1,0 +1,28 @@
+{
+    "type": "record",
+    "name": "LinkUpdateAvro",
+    "namespace": "backend.academy.linktracker.infrastructure.avro",
+    "fields": [
+        {
+            "name": "title",
+            "type": "string"
+        },
+        {
+            "name": "user_name",
+            "type": "string"
+        },
+        {
+            "name": "time_of_creating",
+            "type": "string"
+        },
+        {
+            "name": "description_preview",
+            "type": "string"
+        },
+        {
+            "name": "type_of_event",
+            "type": "string"
+        }
+    ]
+}
+

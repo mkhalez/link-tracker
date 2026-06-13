@@ -128,7 +128,7 @@ logging:
 kafka:
   topics:
     notification-topic:
-      topic-name: notification-events
+      topic-name: link.raw-updates
       partitions: 3
       replicas: 3
 

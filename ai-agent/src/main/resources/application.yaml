@@ -2,5 +2,46 @@ server:
   port: 8082
 
 spring:
+  kafka:
+    bootstrap-servers:
+      - localhost:29092
+      - localhost:29093
+      - localhost:29094
+    consumer.properties:
+      enable.auto.commit: false
+      auto.offset.reset: earliest
+      fetch.min.bytes: 20
+      fetch.max.bytes: 1048576
+      fetch.max.wait.ms: 1000
+      max.poll.interval.ms: 100000
+      max.poll.records: 10
+      schema.registry.url: "http://localhost:8087"
+      specific.avro.reader: true
+    producer.properties:
+      acks: all
+      batch.size: 20
+      linger.ms: 100
+      schema.registry.url: "http://localhost:8087"
+      value.subject.name.strategy: "io.confluent.kafka.serializers.subject.TopicRecordNameStrategy"
+      max.block.ms: 3000
   application:
     name: ai-agent
+
+
+kafka:
+  topics:
+    consumer-topic: link.raw-updates
+    producer-topic: link.processed-updates
+
+
+ai-agent:
+  filtering:
+    stop-words:
+      - spam
+      - ads
+      - promo
+    excluded-authors:
+      - bot-user
+    min-length: 20
+  summarization:
+    threshold: 500
