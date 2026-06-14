@@ -1,20 +1,20 @@
 package backend.academy.linktracker.ai.services.implementation;
 
 import backend.academy.linktracker.ai.clients.HuggingFaceClient;
+import backend.academy.linktracker.ai.clients.dto.HuggingFaceRequest;
 import backend.academy.linktracker.ai.clients.dto.HuggingFaceResponse;
 import backend.academy.linktracker.ai.clients.dto.MessageRequest;
-import backend.academy.linktracker.ai.clients.dto.HuggingFaceRequest;
 import backend.academy.linktracker.ai.properties.FilteringProperties;
 import backend.academy.linktracker.ai.properties.SummarizationProperties;
 import backend.academy.linktracker.ai.services.MessageProcessor;
 import backend.academy.linktracker.infrastructure.avro.BatchLinkUpdateAvro;
 import jakarta.annotation.PostConstruct;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 @Service
 @Slf4j
@@ -39,30 +39,30 @@ public class Summarizator implements MessageProcessor {
 
     @Override
     @Retryable(
-        retryFor = Exception.class,
-        maxAttemptsExpression = "${ai-agent.summarization.max-attempts}",
-        backoff = @Backoff (
-            delayExpression = "${ai-agent.summarization.delay}",
-            multiplierExpression = "${ai-agent.summarization.multiplier}"
-        )
-    )
+            retryFor = Exception.class,
+            maxAttemptsExpression = "${ai-agent.summarization.max-attempts}",
+            backoff =
+                    @Backoff(
+                            delayExpression = "${ai-agent.summarization.delay}",
+                            multiplierExpression = "${ai-agent.summarization.multiplier}"))
     public BatchLinkUpdateAvro process(BatchLinkUpdateAvro batchLinkUpdateAvro) {
-        for(var update : batchLinkUpdateAvro.getUpdates()) {
-            if(update.getDescriptionPreview().split("[^\\p{L}\\p{N}]+").length > summarizationProperties.getThreshold()) {
+        for (var update : batchLinkUpdateAvro.getUpdates()) {
+            if (update.getDescriptionPreview().split("[^\\p{L}\\p{N}]+").length
+                    > summarizationProperties.getThreshold()) {
 
                 HuggingFaceResponse response = huggingFaceClient.requestToModel(new HuggingFaceRequest(
-                    List.of(new MessageRequest(ROLE, prompt + update.getDescriptionPreview())),
-                    summarizationProperties.getModel()
-                ));
+                        List.of(new MessageRequest(ROLE, prompt + update.getDescriptionPreview())),
+                        summarizationProperties.getModel()));
 
-                update.setDescriptionPreview(response.choices().get(FIRST_CHOICE).message().content());
+                update.setDescriptionPreview(
+                        response.choices().get(FIRST_CHOICE).message().content());
             }
         }
 
         log.atInfo()
-            .addKeyValue("event", "summarization")
-            .addKeyValue("batch link update id", batchLinkUpdateAvro.getId())
-            .log();
+                .addKeyValue("event", "summarization")
+                .addKeyValue("batch link update id", batchLinkUpdateAvro.getId())
+                .log();
 
         return batchLinkUpdateAvro;
     }
