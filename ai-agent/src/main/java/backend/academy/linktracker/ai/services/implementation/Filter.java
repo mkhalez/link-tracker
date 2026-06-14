@@ -1,7 +1,7 @@
-package backend.academy.linktracker.ai.service.implementation;
+package backend.academy.linktracker.ai.services.implementation;
 
 import backend.academy.linktracker.ai.properties.FilteringProperties;
-import backend.academy.linktracker.ai.service.MessageProcessor;
+import backend.academy.linktracker.ai.services.MessageProcessor;
 import backend.academy.linktracker.infrastructure.avro.BatchLinkUpdateAvro;
 import backend.academy.linktracker.infrastructure.avro.LinkUpdateAvro;
 import lombok.extern.slf4j.Slf4j;
@@ -34,13 +34,20 @@ public class Filter implements MessageProcessor {
 
         batchLinkUpdateAvro.setUpdates(filteredUpdates);
 
+        log.atInfo()
+            .addKeyValue("event", "filtering")
+            .addKeyValue("batch link update id", batchLinkUpdateAvro.getId())
+            .log();
+
         return batchLinkUpdateAvro.getUpdates().isEmpty() ? batchLinkUpdateAvro : summarizator.process(batchLinkUpdateAvro);
     }
 
     private boolean checkNotHavingStopWords(LinkUpdateAvro linkUpdateAvro) {
         Set<String> stopWords = properties.getStopWords();
 
-        Set<String> wordsOfDescription = Arrays.stream(linkUpdateAvro.getDescriptionPreview().toLowerCase().split("[^\\p{L}\\p{N}]+"))
+        Set<String> wordsOfDescription = Arrays.stream(linkUpdateAvro.getDescriptionPreview()
+                .toLowerCase()
+                .split("[^\\p{L}\\p{N}]+"))
             .collect(Collectors.toSet());
 
         return Collections.disjoint(stopWords, wordsOfDescription);

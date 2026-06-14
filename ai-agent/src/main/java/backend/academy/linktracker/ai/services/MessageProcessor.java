@@ -1,4 +1,4 @@
-package backend.academy.linktracker.ai.service;
+package backend.academy.linktracker.ai.services;
 
 import backend.academy.linktracker.infrastructure.avro.BatchLinkUpdateAvro;
 

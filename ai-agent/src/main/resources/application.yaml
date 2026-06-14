@@ -2,6 +2,8 @@ server:
   port: 8082
 
 spring:
+  config:
+    import: "optional:file:.env[.properties]"
   kafka:
     bootstrap-servers:
       - localhost:29092
@@ -42,6 +44,15 @@ ai-agent:
       - promo
     excluded-authors:
       - bot-user
-    min-length: 20
+    min-length: 5
   summarization:
-    threshold: 500
+    threshold: 20
+    url: https://router.huggingface.co/v1/chat/completions
+    token: ${HUGGING_FACE_TOKEN}
+    prompt: "Данный текст превышает лимит в количество слов ${ai-agent.summarization.threshold}, суммаризируй текст, чтобы он соодержал ${ai-agent.summarization.threshold} или меньше слов, но полностью сохрани смысл. Ответь на том языка на каком написан текст, который надо суммаризировать."
+    model: openai/gpt-oss-120b:fastest
+    rest-client-connection-request-timeout: 3000
+    max-attempts: 3
+    delay: 1000
+    multiplier: 2
+
