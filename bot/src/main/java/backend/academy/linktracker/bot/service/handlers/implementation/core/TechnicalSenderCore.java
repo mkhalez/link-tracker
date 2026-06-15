@@ -18,10 +18,7 @@ import org.springframework.stereotype.Service;
 @Retryable(
         retryFor = StatusRuntimeException.class,
         maxAttemptsExpression = "${app.fault-tolerance.grpc-max-attempts}",
-        exceptionExpression = """
-                            #root.getStatus().getCode().toString() == 'DEADLINE_EXCEEDED' ||
-                            #root.getStatus().getCode().toString() == 'UNAVAILABLE'
-                            """,
+        exceptionExpression = "@retryCondition.shouldRetry(#root)",
         backoff =
                 @Backoff(
                         delayExpression = "${app.fault-tolerance.grpc-delay}",

@@ -51,6 +51,9 @@ app:
     grpc-delay: 1000
     grpc-multiplier: 2
     grpc-max-attempts: 2
+    retryable-exception-codes:
+      - DEADLINE_EXCEEDED
+      - UNAVAILABLE
 
 #  notice-communication: message-broker # synchronized-communication
   telegram:

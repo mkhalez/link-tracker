@@ -59,8 +59,7 @@ public class CommandDispatcher {
             long chatId = update.message().chat().id();
 
             if (!rateLimiter.hasAccess(chatId)) {
-                SendMessage bigNumberOfRequestMessage =
-                        new SendMessage((long) update.message().chat().id(), BIG_NUMBER_OF_REQUEST);
+                SendMessage bigNumberOfRequestMessage = new SendMessage(chatId, BIG_NUMBER_OF_REQUEST);
                 senderMessage.send(update, bigNumberOfRequestMessage);
                 return;
             }
