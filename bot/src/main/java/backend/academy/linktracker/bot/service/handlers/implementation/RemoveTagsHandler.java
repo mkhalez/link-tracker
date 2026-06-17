@@ -9,6 +9,7 @@ import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.TagsRemoveRequest;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,7 +19,7 @@ public class RemoveTagsHandler extends BaseTagHandler {
     private static final String DESCRIPTION = "Удалить определенные теги, прикрепленные к заданной ссылки";
 
     public RemoveTagsHandler(
-            ContextRepository repository,
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil) {

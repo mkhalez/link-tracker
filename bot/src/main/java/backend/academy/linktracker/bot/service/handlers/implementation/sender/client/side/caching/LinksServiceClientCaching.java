@@ -2,8 +2,8 @@ package backend.academy.linktracker.bot.service.handlers.implementation.sender.c
 
 import backend.academy.linktracker.bot.infrastructure.dto.ValKeyLinkDto;
 import backend.academy.linktracker.bot.properties.ValKeyProperty;
+import backend.academy.linktracker.bot.service.handlers.implementation.core.LinksSenderCore;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.LinksClientService;
-import backend.academy.linktracker.bot.service.handlers.implementation.sender.core.LinksSenderCore;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;

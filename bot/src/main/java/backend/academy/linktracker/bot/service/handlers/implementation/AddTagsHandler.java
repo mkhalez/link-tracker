@@ -9,6 +9,7 @@ import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.TagsAddRequest;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,7 +19,7 @@ public class AddTagsHandler extends BaseTagHandler {
     private static final String DESCRIPTION = "Добавить к отслеживаемой ссылке новые теги";
 
     public AddTagsHandler(
-            ContextRepository repository,
+            @Qualifier("faultTolerantContextRepository") ContextRepository repository,
             TagsClientService tagsClientService,
             Validator linkValidator,
             TagUtil tagUtil) {

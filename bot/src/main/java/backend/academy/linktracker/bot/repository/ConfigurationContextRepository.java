@@ -6,7 +6,6 @@ import backend.academy.linktracker.bot.properties.ValKeyProperty;
 import backend.academy.linktracker.bot.repository.inmemory.InMemoryContextRepository;
 import backend.academy.linktracker.bot.repository.valkey.ValKeyContextRepository;
 import io.valkey.springframework.data.valkey.core.ValkeyTemplate;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -14,15 +13,13 @@ import org.springframework.context.annotation.Configuration;
 public class ConfigurationContextRepository {
 
     @Bean
-    @ConditionalOnProperty(prefix = "app", name = "context-repository", havingValue = "valkey")
-    public ContextRepository valKeyContextRepository(
+    public ContextRepository valkeyRepository(
             ValkeyTemplate<String, UserDomain> valkeyTemplate, ValKeyProperty valKeyProperty) {
         return new ValKeyContextRepository(valkeyTemplate, valKeyProperty);
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "app", name = "context-repository", havingValue = "inmemory")
-    public ContextRepository inmemoryContextRepository() {
+    public ContextRepository inMemoryRepository() {
         return new InMemoryContextRepository();
     }
 }

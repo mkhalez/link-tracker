@@ -13,6 +13,16 @@ spring:
           address: "static://localhost:8080"
 
 app:
+  rate-limiter:
+    max-cache-size: 10000
+    cache-ttl-after-access-ss: 1000
+    refill-time-ss: 10
+    max-time-to-request: 100
+  fault-tolerance:
+    grpc-services-timeout-ms: 10000
+    grpc-delay: 1000
+    grpc-multiplier: 2
+    grpc-max-attempts: 3
   context-repository: valkey #inmemory
   notice-communication: synchronized-communication
   telegram:
@@ -30,3 +40,27 @@ scrapper:
 valkey:
   client-side-caching:
     enable: false
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      CircuitBreakerService:
+        failure-rate-threshold: 40
+        minimum-number-of-calls: 5
+        automatic-transition-from-open-to-half-open-enabled: false
+        wait-duration-in-open-state: 5s
+        permitted-number-of-calls-in-half-open-state: 6
+        sliding-window-size: 10
+        sliding-window-type: count_based
+        recordException:
+          - java.io.IOException
+          - io.grpc.StatusRuntimeException
+
+kafka:
+  topics:
+    notification-topic:
+      topic-name: notification-events
+    notification-topic-dlt:
+      topic-name: notification-events-dlt
+      partitions: 3
+      replicas: 1

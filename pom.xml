@@ -87,11 +87,22 @@
         <spring-data-valkey.version>1.0.0</spring-data-valkey.version>
         <valkey-glide.version>2.4.0</valkey-glide.version>
         <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
+        <spring-retry.version>2.0.12</spring-retry.version>
+        <spring-boot-starter-aspectj.version>4.1.0-RC1</spring-boot-starter-aspectj.version>
+        <resilience4j-spring-boot4.version>2.4.0</resilience4j-spring-boot4.version>
+        <spring-boot-starter-aop.version>4.0.0-M2</spring-boot-starter-aop.version>
+        <caffeine.version>3.2.4</caffeine.version>
+        <bucket4j-core.version>8.10.1</bucket4j-core.version>
 
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-aop</artifactId>
+                <version>${spring-boot-starter-aop.version}</version>
+            </dependency>
             <dependency>
                 <groupId>io.valkey</groupId>
                 <artifactId>valkey-glide</artifactId>
@@ -232,6 +243,31 @@
                 <groupId>io.confluent</groupId>
                 <artifactId>kafka-avro-serializer</artifactId>
                 <version>${kafka-avro-serializer.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.retry</groupId>
+                <artifactId>spring-retry</artifactId>
+                <version>${spring-retry.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-aspectj</artifactId>
+                <version>${spring-boot-starter-aspectj.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.resilience4j</groupId>
+                <artifactId>resilience4j-spring-boot4</artifactId>
+                <version>${resilience4j-spring-boot4.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.ben-manes.caffeine</groupId>
+                <artifactId>caffeine</artifactId>
+                <version>${caffeine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bucket4j</groupId>
+                <artifactId>bucket4j-core</artifactId>
+                <version>${bucket4j-core.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

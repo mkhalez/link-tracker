@@ -1,8 +1,8 @@
 package backend.academy.linktracker.bot.service.handlers.implementation.sender.client.side.caching;
 
 import backend.academy.linktracker.bot.properties.ValKeyProperty;
+import backend.academy.linktracker.bot.service.handlers.implementation.core.TagsSenderCore;
 import backend.academy.linktracker.bot.service.handlers.implementation.sender.TagsClientService;
-import backend.academy.linktracker.bot.service.handlers.implementation.sender.core.TagsSenderCore;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.TagsAddRequest;
 import backend.academy.linktracker.grpc.scrapper.TagsRemoveRequest;

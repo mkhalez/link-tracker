@@ -13,6 +13,7 @@ import io.valkey.springframework.data.valkey.core.StringValkeyTemplate;
 import io.valkey.springframework.data.valkey.serializer.StringValkeySerializer;
 import java.util.concurrent.ExecutionException;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.testcontainers.kafka.KafkaContainer;
@@ -84,10 +85,16 @@ class TestcontainersConfiguration {
         return new RedisContainer(DockerImageName.parse("redis:8.2-alpine"));
     }
 
-    // Uncomment to start KafkaContainer
-    // @Bean
-    // @ServiceConnection
+    static final KafkaContainer KAFKA_CONTAINER =
+            new KafkaContainer(DockerImageName.parse("apache/kafka-native:4.1.1"));
+
+    static {
+        KAFKA_CONTAINER.start();
+    }
+
+    @Bean
+    @ServiceConnection
     KafkaContainer kafkaContainer() {
-        return new KafkaContainer(DockerImageName.parse("apache/kafka-native:4.1.1"));
+        return KAFKA_CONTAINER;
     }
 }

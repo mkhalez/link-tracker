@@ -5,6 +5,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -21,6 +23,7 @@ import glide.api.GlideClient;
 import io.github.ss_bhatt.testcontainers.valkey.ValkeyContainer;
 import io.valkey.springframework.data.valkey.core.StringValkeyTemplate;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -110,6 +113,8 @@ public class ValKeyIntegrationTest {
                             }
                             """)));
 
+        when(linkServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(linkServiceBlockingStub);
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
         when(linkServiceBlockingStub.registerLink(addLinkRequest)).thenReturn(null);
 
@@ -172,6 +177,8 @@ public class ValKeyIntegrationTest {
                             }
                             """)));
 
+        when(linkServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(linkServiceBlockingStub);
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
 
         getLinksService.getLinks(1, null);

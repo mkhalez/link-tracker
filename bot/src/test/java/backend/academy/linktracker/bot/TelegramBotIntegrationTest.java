@@ -8,6 +8,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.repository.valkey.ValKeyContextRepository;
@@ -31,6 +33,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.PropertySource;
@@ -58,18 +61,19 @@ class TelegramBotIntegrationTest implements WithAssertions {
     private LinkServiceGrpc.LinkServiceBlockingStub linkServiceBlockingStub;
 
     @Autowired
+    @Qualifier("valkeyRepository")
     private ValKeyContextRepository repository;
 
     @Autowired
-    private static ValkeyContainer valkeyContainer;
+    private ValkeyContainer valkeyContainer;
 
     @Autowired
     private StringValkeyTemplate stringValkeyTemplate;
 
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.valkey.host", () -> valkeyContainer.getHost());
-        registry.add("spring.valkey.port", () -> valkeyContainer.getMappedPort(6379));
+        registry.add(
+                "spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA_CONTAINER::getBootstrapServers);
     }
 
     @BeforeEach
@@ -119,7 +123,9 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
-        when(chatServiceBlockingStub.registerChat(chatIdRequest)).thenReturn(Empty.getDefaultInstance());
+        when(chatServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(chatServiceBlockingStub);
+        when(chatServiceBlockingStub.registerChat(any(ChatIdRequest.class))).thenReturn(Empty.getDefaultInstance());
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("StartCommandScenario")
@@ -568,7 +574,9 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("ScrapperResponseReceived"));
 
-        when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
+        when(linkServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(linkServiceBlockingStub);
+        when(linkServiceBlockingStub.getLinks(any(ChatIdRequest.class))).thenReturn(listLinksResponse);
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .inScenario("CheckListCommandBotTrackLinks")
@@ -649,6 +657,8 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
+        when(linkServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(linkServiceBlockingStub);
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
@@ -738,6 +748,8 @@ class TelegramBotIntegrationTest implements WithAssertions {
                             """))
                 .willSetStateTo("CommandReceived"));
 
+        when(linkServiceBlockingStub.withDeadlineAfter(anyLong(), any(TimeUnit.class)))
+                .thenReturn(linkServiceBlockingStub);
         when(linkServiceBlockingStub.getLinks(chatIdRequest)).thenReturn(listLinksResponse);
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))

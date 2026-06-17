@@ -39,12 +39,12 @@ public class BlackBoxIntegrationTest {
     ValKeyContextRepository repository;
 
     @Autowired
-    static ValkeyContainer valkeyContainer;
+    ValkeyContainer valkeyContainer;
 
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.valkey.host", () -> valkeyContainer.getHost());
-        registry.add("spring.valkey.port", () -> valkeyContainer.getMappedPort(6379));
+        registry.add(
+                "spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA_CONTAINER::getBootstrapServers);
     }
 
     @Test

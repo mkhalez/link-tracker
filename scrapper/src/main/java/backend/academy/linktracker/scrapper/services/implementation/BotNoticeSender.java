@@ -12,13 +12,12 @@ import backend.academy.linktracker.scrapper.services.NoticeSender;
 import backend.academy.linktracker.scrapper.services.converter.ConverterToByte;
 import java.net.URI;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
-@RequiredArgsConstructor
 @Service
 public class BotNoticeSender implements NoticeSender {
     private final SubscriptionRepository subscriptionRepository;
@@ -28,6 +27,21 @@ public class BotNoticeSender implements NoticeSender {
     private static final int START_VALUE_OF_PROCESS_IDENTIFIER = 0;
     private final ConverterToByte converterToBytes;
     private final NotificationEventProperties notificationEventProperties;
+
+    public BotNoticeSender(
+            SubscriptionRepository subscriptionRepository,
+            RepositoryProperties repositoryProperties,
+            LinkRepository linkRepository,
+            NotificationEventRepository notificationEventRepository,
+            @Qualifier("protoConverter") ConverterToByte converterToBytes,
+            NotificationEventProperties notificationEventProperties) {
+        this.subscriptionRepository = subscriptionRepository;
+        this.repositoryProperties = repositoryProperties;
+        this.linkRepository = linkRepository;
+        this.notificationEventRepository = notificationEventRepository;
+        this.converterToBytes = converterToBytes;
+        this.notificationEventProperties = notificationEventProperties;
+    }
 
     @Override
     @Transactional
