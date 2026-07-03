@@ -46,11 +46,13 @@ public class Filter implements MessageProcessor {
     private boolean checkNotHavingStopWords(LinkUpdateAvro linkUpdateAvro) {
         Set<String> stopWords = properties.getStopWords();
 
-        Set<String> wordsOfDescription = Arrays.stream(
-                        linkUpdateAvro.getDescriptionPreview().toLowerCase().split("[^\\p{L}\\p{N}]+"))
-                .collect(Collectors.toSet());
+        for(var word : linkUpdateAvro.getDescriptionPreview().toLowerCase().split("[^\\p{L}\\p{N}]+")) {
+            if(stopWords.contains(word)) {
+                return false;
+            }
+        }
 
-        return Collections.disjoint(stopWords, wordsOfDescription);
+        return true;
     }
 
     private boolean isNotExcludedAuthor(LinkUpdateAvro linkUpdateAvro) {

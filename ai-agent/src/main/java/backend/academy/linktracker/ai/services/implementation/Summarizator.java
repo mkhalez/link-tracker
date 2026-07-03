@@ -47,8 +47,7 @@ public class Summarizator implements MessageProcessor {
                             multiplierExpression = "${ai-agent.summarization.multiplier}"))
     public BatchLinkUpdateAvro process(BatchLinkUpdateAvro batchLinkUpdateAvro) {
         for (var update : batchLinkUpdateAvro.getUpdates()) {
-            if (update.getDescriptionPreview().split("[^\\p{L}\\p{N}]+").length
-                    > summarizationProperties.getThreshold()) {
+            if (checkCurrentNUmberOfWords(update.getDescriptionPreview())) {
 
                 HuggingFaceResponse response = huggingFaceClient.requestToModel(new HuggingFaceRequest(
                         List.of(new MessageRequest(ROLE, prompt + update.getDescriptionPreview())),
@@ -65,5 +64,9 @@ public class Summarizator implements MessageProcessor {
                 .log();
 
         return batchLinkUpdateAvro;
+    }
+
+    private boolean checkCurrentNUmberOfWords(String text) {
+        return text.split("[^\\p{L}\\p{N}]+").length > summarizationProperties.getThreshold();
     }
 }
